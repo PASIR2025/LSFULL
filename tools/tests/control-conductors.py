@@ -1,17 +1,17 @@
-"""Control conductor regression, visual evidence and CPU comparison against a31d34b."""
+"""Control conductor regression, visual evidence and CPU comparison against 4d5591d."""
 import json, subprocess, threading, statistics
 from pathlib import Path
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from playwright.sync_api import sync_playwright
 
 ROOT=Path(__file__).resolve().parents[2]
-OUT=ROOT/'docs'/'conductores'
+OUT=ROOT/'docs'/'conductores-24'
 OUT.mkdir(exist_ok=True)
 class Handler(SimpleHTTPRequestHandler):
     def log_message(self,*args): pass
     def do_GET(self):
         if self.path=='/baseline.html':
-            data=subprocess.check_output(['git','show','a31d34b:control.html'],cwd=ROOT)
+            data=subprocess.check_output(['git','show','4d5591d:control.html'],cwd=ROOT)
             self.send_response(200)
             self.send_header('Content-Type','text/html; charset=utf-8')
             self.end_headers()
@@ -76,7 +76,7 @@ def bench(b):
     pages=[]
     for before in [True,False]:
         p=b.new_page(viewport={'width':1366,'height':768})
-        source=(subprocess.check_output(['git','show','a31d34b:control.html'],cwd=ROOT).decode()
+        source=(subprocess.check_output(['git','show','4d5591d:control.html'],cwd=ROOT).decode()
                 if before else (ROOT/'control.html').read_text())
         # Test-only timing hooks in the HTTP response. No instrumentation in production.
         source=source.replace('window.SimuPLCControlEditor={',
@@ -101,12 +101,12 @@ def bench(b):
                     getComputedStyle(document.querySelector('.wire')).stroke;
                   }
                   return (performance.now()-t)/n
-                }""",[sim,24 if count==3 else 5])
+                }""",[sim,100 if count==3 else 15])
             for p in pages:
                 if sim:p.evaluate('runBtn.click()')
                 sample(p)
             rows=[[],[]]
-            for i in range(11):
+            for i in range(21):
                 for j in ([0,1] if i%2==0 else [1,0]):rows[j].append(sample(pages[j]))
             old,new=map(statistics.median,rows)
             print('timing',len(data['wires']), 'sim' if sim else 'edit',round(old,3),round(new,3),round(100*(new/old-1),1))
@@ -160,7 +160,11 @@ def switching(p,capture=False):
         p.wait_for_function("document.querySelector('.wire[data-id=w2]').classList.contains('live')")
         live=by_id(p)['w2']
         assert live[0]!=off[0] and live[1]>off[1] and live[2]=='1',(live,off)
-        if i==0 and capture:shot(p,'on')
+        if i==0 and capture:
+            shot(p,'on')
+            for mode in ['light','graphite','deep']:
+                theme(p,mode)
+                if mode!='deep':shot(p,'on-'+mode)
         switch.click()
         p.wait_for_function("!document.querySelector('.wire[data-id=w2]').classList.contains('live')")
         assert by_id(p)['w2']==off
@@ -239,6 +243,65 @@ def inspect_device(b,w,h,name):
     print(name,'legacy, edit, zoom, pan, settings, PE and persistence OK')
     p.close()
 
+def tools_check(b,w,h,name):
+    p=setup(b,False,w,h)
+    theme(p,'deep')
+    data=project()
+    data['wires']=[]
+    load(p,data)
+    def select(c):
+        p.click('#wirePaletteBtn')
+        if c=='#dc1717':shot(p,'paleta-'+name)
+        p.click('#wireChoices [data-color="'+c+'"]')
+    def tap(i):
+        pos=p.locator('.wire-hit').nth(i).evaluate('el=>{let pt=el.getPointAtLength(el.getTotalLength()/2).matrixTransform(el.getScreenCTM());return [pt.x,pt.y]}')
+        p.mouse.click(*pos)
+    red,blue='#dc1717','#1251ed'
+    select(red)
+    for i in [1,3,5,7,9,11,13,14]:
+        p.locator('.device[data-id=e%d] .term'%i).first.click()
+    assert colors(p)==[red,red,red,None],colors(p)
+    select(blue)
+    p.click('#wirePaletteBtn')
+    p.click('#wireBrush')
+    tap(0)
+    tap(1)
+    tap(3)
+    assert colors(p)==[blue,blue,red,None],colors(p)
+    p.evaluate('SimuPLCControlEditor.undo()')
+    assert colors(p)==[blue,red,red,None],colors(p)
+    p.evaluate('SimuPLCControlEditor.redo()')
+    select('')
+    if not p.evaluate("document.body.classList.contains('paint-wires')"):
+        p.click('#wirePaletteBtn')
+        p.click('#wireBrush')
+    tap(1)
+    p.keyboard.press('Escape')
+    assert colors(p)==[blue,None,red,None],colors(p)
+    setpref(p,'wireColorL1',red)
+    assert p.locator('.wire.auto-tint').count()==1
+    assert p.locator('.wire.auto-tint').evaluate("n=>getComputedStyle(n).getPropertyValue('--auto-edit').trim()")==red
+    p.evaluate('runBtn.click()')
+    p.wait_for_selector('.wire.live+.wire-halo',state='attached')
+    halos=p.locator('.wire.live+.wire-halo')
+    assert halos.count()==3
+    assert halos.nth(0).evaluate('n=>getComputedStyle(n).stroke')!=halos.nth(1).evaluate('n=>getComputedStyle(n).stroke')
+    for v in [20,90]:
+        setpref(p,'wireIntensity',v)
+        assert abs(float(halos.first.evaluate('n=>getComputedStyle(n).opacity'))-v/100)<.001
+    setpref(p,'wireLight',False)
+    assert not halos.first.evaluate('n=>getComputedStyle(n).display!=="none"')
+    setpref(p,'wireLight',True)
+    assert halos.first.evaluate('n=>getComputedStyle(n).display!=="none"')
+    p.evaluate('runBtn.click()')
+    assert p.locator('.wire-halo').count()==0
+    for replacement in [project(),data,project(1)]:
+        load(p,replacement)
+        assert [row[0] for row in styles(p)]==[wire['id'] for wire in replacement['wires']]
+        assert p.locator('.wire-hit').count()==len(replacement['wires'])
+    print(name,'preset, brush, PE, undo/redo, Auto, halo OK')
+    p.close()
+
 if __name__=='__main__':
     import sys
     with sync_playwright() as pw:
@@ -249,8 +312,17 @@ if __name__=='__main__':
             old=setup(b,True)
             theme(old,'graphite')
             shot(old,'antes')
+            data=project()
+            for wire,c in zip(data['wires'],palette):wire['wireColor']=c
+            load(old,data)
+            theme(old,'deep')
+            old.evaluate('runBtn.click()')
+            old.locator('.device[data-id=e3]').click()
+            old.wait_for_selector('.wire.live[data-id=w2]',state='attached')
+            shot(old,'antes-simulacion')
             old.close()
             for dim in [(1366,768,'pc'),(390,844,'movil'),(820,1180,'tablet')]:
-                inspect_device(b,*dim)
+                tools_check(b,*dim)
+                if '--tools' not in sys.argv:inspect_device(b,*dim)
         b.close()
     server.shutdown()
