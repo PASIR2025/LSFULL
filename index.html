@@ -3298,7 +3298,7 @@ input, textarea, select{
 @media(max-width:420px){.play-plan-btn{align-items:flex-start;flex-direction:column;gap:3px}.play-plan-btn small{text-align:left;white-space:normal}}
 </style>
 
-<link rel="canonical" href="https://simuplc.escuelapasir.com/">
+<link rel="canonical" href="./">
 
 <style id="simuplc-hmi-cross-browser-drag-v24-5">
 /* V24.5: drag HMI estable en Chromium/Edge sin alterar la operación de los controles. */
@@ -3578,7 +3578,7 @@ body.mode-control #editorSelectBtn{display:none!important}
 </script>
 <script>
   (function(){
-    const LOCAL_KEY_FULL = "logicsoft_full_v1";
+    const LOCAL_KEY_FULL = "lsfull_logicsoft_full_v1";
     function syncFullModeClass(){
       let full = false;
       try {
@@ -3729,7 +3729,7 @@ body.mode-control #editorSelectBtn{display:none!important}
     <img src="icons/tiktok.png" alt="TikTok" style="width:24px;height:24px;flex:0 0 auto;">
     <span style="flex:1;text-align:left;">TikTok</span>
   </button>
-  <button onclick="window.open('https://pasir.anibalcopitan.com/login.html','_blank')"
+  <button disabled title="Acceso externo desactivado en LSFULL"
           style="display:flex;align-items:center;gap:6px;justify-content:flex-start;background:#3ea8ff;border:none;border-radius:8px;padding:6px 8px;font-size:13px;font-weight:700;color:#fff;cursor:pointer;width:100%;box-sizing:border-box;">
     <img src="icons/miscursos.png" alt="Ver Mis Cursos" style="width:24px;height:24px;flex:0 0 auto;">
     <span style="flex:1;text-align:left;">Ver Mis Cursos</span>
@@ -4611,7 +4611,7 @@ workspace.addEventListener('touchend', e=>{
 components.forEach(comp=>{
   comp.addEventListener("dragstart", e=>{
     const t = String(comp.dataset.type||"").toLowerCase();
-    const full = (typeof isFullDevice==="function") ? isFullDevice() : (localStorage.getItem("logicsoft_full_v1")==="1");
+    const full = (typeof isFullDevice==="function") ? isFullDevice() : (localStorage.getItem("lsfull_logicsoft_full_v1")==="1");
     const isPrem = (typeof PRO_TYPES!=="undefined") ? PRO_TYPES.includes(t) : (comp.dataset.premium==="1");
     if(isPrem && !full){
       e.preventDefault();
@@ -4632,7 +4632,7 @@ components.forEach(comp=>{
       window.__libGesturePointerId = e.pointerId;
 if(e.button!==0) return;
     const t = String(comp.dataset.type||"").toLowerCase();
-    const full = (typeof isFullDevice==="function") ? isFullDevice() : (localStorage.getItem("logicsoft_full_v1")==="1");
+    const full = (typeof isFullDevice==="function") ? isFullDevice() : (localStorage.getItem("lsfull_logicsoft_full_v1")==="1");
     const isPrem = (typeof PRO_TYPES!=="undefined") ? PRO_TYPES.includes(t) : (comp.dataset.premium==="1");
     if(isPrem && !full){
       comp.classList.add("shake-premium");
@@ -4689,7 +4689,7 @@ if(e.button!==0) return;
 
   comp.addEventListener("click", ()=>{ if(comp.__skipClick){return;} 
     const t = String(comp.dataset.type||"").toLowerCase();
-    const full = (typeof isFullDevice==="function") ? isFullDevice() : (localStorage.getItem("logicsoft_full_v1")==="1");
+    const full = (typeof isFullDevice==="function") ? isFullDevice() : (localStorage.getItem("lsfull_logicsoft_full_v1")==="1");
     const isPrem = (typeof PRO_TYPES!=="undefined") ? PRO_TYPES.includes(t) : (comp.dataset.premium==="1");
     if(isPrem && !full){
       comp.classList.add("shake-premium");
@@ -4717,7 +4717,7 @@ const closePalette = document.getElementById('closePalette');
 
 // Modo FULL guardado en este dispositivo
 var isFull = false;
-try { isFull = localStorage.getItem('logicsoft_full_v1') === '1'; } catch(e){}
+try { isFull = localStorage.getItem('lsfull_logicsoft_full_v1') === '1'; } catch(e){}
 
 // Tipos de bloque (lista completa para la paleta)
 const PALETTE_TYPES_FULL  = ['input','output','analog_constant','analog_input','pwm_output','analog_output','M','and','or','not','nand','nor','xor','xnor','scale','gt','lt','eq','gte','lte','hyst','pid','split_range','cnt','sr','ton','toff'];
@@ -4725,7 +4725,7 @@ const PALETTE_TYPES_FULL  = ['input','output','analog_constant','analog_input','
 const PRO_TYPES = ['sr','ton','toff','cnt','analog_constant','analog_input','scale','gt','lt','eq','gte','lte','hyst','pid','split_range','pwm_output','analog_output'];
 
 function isFullDevice(){
-  try { return localStorage.getItem('logicsoft_full_v1') === '1'; }
+  try { return localStorage.getItem('lsfull_logicsoft_full_v1') === '1'; }
   catch(e){ return !!window.isFull; }
 }
 
@@ -9057,7 +9057,7 @@ document.addEventListener('DOMContentLoaded', function(){
   }
 
   function isFullDevice(){
-    try { return localStorage.getItem('logicsoft_full_v1') === '1'; }
+    try { return localStorage.getItem('lsfull_logicsoft_full_v1') === '1'; }
     catch(e){ return !!window.isFull; }
   }
 
@@ -9178,13 +9178,12 @@ window.addEventListener('pointermove', (e) => {
 <script>
 (function(){
   // URL de la API de Apps Script (suscripciones)
-  const API_URL = "https://script.google.com/macros/s/AKfycbyTbADFU1kLdGeqDFhGjtcVodYI-HvedO5qxiN4IKYUBaVNM_KQkqtumbxybiZa8QHWyw/exec";
-  const LOCAL_KEY_FULL    = "logicsoft_full_v1";
-  const LOCAL_KEY_DEVICE  = "logicsoft_device_id_v1";
-  const LOCAL_KEY_LICENSE = "logicsoft_license_info_v1";
-  const LOCAL_KEY_PLAY_V15 = "simuplc_play_entitlements_v4";
-  const LOCAL_KEY_PLAY_V14 = "simuplc_play_entitlement_v3";
-  const LOCAL_KEY_PLAY_OLD = "simuplc_play_entitlement_v2";
+  const LOCAL_KEY_FULL    = "lsfull_logicsoft_full_v1";
+  const LOCAL_KEY_DEVICE  = "lsfull_logicsoft_device_id_v1";
+  const LOCAL_KEY_LICENSE = "lsfull_logicsoft_license_info_v1";
+  const LOCAL_KEY_PLAY_V15 = "lsfull_simuplc_play_entitlements_v4";
+  const LOCAL_KEY_PLAY_V14 = "lsfull_simuplc_play_entitlement_v3";
+  const LOCAL_KEY_PLAY_OLD = "lsfull_simuplc_play_entitlement_v2";
 
   function isStoredPlayEntitlementActive(meta){
     try{
@@ -9368,80 +9367,7 @@ window.addEventListener('pointermove', (e) => {
 
   // ================== VALIDAR CÓDIGO (MANUAL) ===================
   async function validarCodigoDesdeSheet(codigo){
-    const device = getDeviceId();
-    const payload = { code: (codigo || "").toUpperCase(), deviceId: device };
-
-    let resp;
-    try{
-      const query = `?code=${encodeURIComponent(payload.code)}&deviceId=${encodeURIComponent(payload.deviceId)}`;
-      resp = await fetch(API_URL + query);
-    }catch(e){
-      alert("No se pudo conectar para validar el código. Revisa tu conexión.");
-      return;
-    }
-
-    let data;
-    try{
-      data = await resp.json();
-    }catch(e){
-      console.error("Respuesta no es JSON:", e);
-      alert("Respuesta inesperada del servidor.");
-      return;
-    }
-
-    // Estados que puede devolver Apps Script:
-    // OK, INVALID, INACTIVE, MAX_DEVICES, EXPIRED, ERROR
-    const status = (data.status || "").toUpperCase();
-
-    if (status === "OK"){
-      const tipo  = data.tipo      || "";
-      const vence = data.expiresAt || "";
-
-      const licInfo = {
-        code: payload.code,
-        deviceId: device,
-        tipo: tipo,
-        expiresAt: vence
-      };
-      saveLicense(licInfo);
-
-      // Si por fecha ya estuviera vencida, la tratamos como EXPIRED
-      if (isLicenseExpired(licInfo)){
-        clearLicense();
-        alert("Tu licencia ha vencido." + (licInfo.expiresAt ? "\nVenció el: " + licInfo.expiresAt : ""));
-        return;
-      }
-
-      marcarFull();
-      if (tipo || vence){
-        alert("Licencia válida. Tipo: " + tipo + (vence ? "\nVence: " + vence : ""));
-      }
-      return;
-    }
-
-    if (status === "EXPIRED"){
-      clearLicense();
-      alert("Tu licencia ha vencido." + (data.expiresAt ? "\nVenció el: " + data.expiresAt : ""));
-      return;
-    }
-
-    if (status === "MAX_DEVICES"){
-      alert("Este código ya alcanzó el número máximo de dispositivos permitidos.");
-      return;
-    }
-
-    if (status === "INACTIVE"){
-      alert("Este código está desactivado. Contacta al vendedor.");
-      return;
-    }
-
-    if (status === "INVALID"){
-      alert("Código no encontrado.");
-      return;
-    }
-
-    // Si llega aquí, puede ser ERROR u otro estado desconocido
-    alert(data.message || "Error en el servidor. Intenta más tarde.");
+    alert("Licencias desactivadas en LSFULL.");
   }
 
   // ============== REVISIÓN AUTOMÁTICA AL INICIAR =================
@@ -9471,86 +9397,6 @@ window.addEventListener('pointermove', (e) => {
     // 2) Por defecto la aplicamos localmente (por si no hay Internet)
     aplicarFullSinAlerta();
 
-    // 3) Revalidar contra el servidor (para cambios en activo / fecha / etc.)
-    const code   = (lic.code || lic.Código || "").toUpperCase();
-    const device = getDeviceId();
-    if(!code || !device) return;
-
-    try{
-      const query = `?code=${encodeURIComponent(code)}&deviceId=${encodeURIComponent(device)}`;
-      const resp  = await fetch(API_URL + query);
-      let data;
-      try{
-        data = await resp.json();
-      }catch(e){
-        return; // si no viene JSON, dejamos la licencia local como está
-      }
-
-      const status = (data.status || "").toUpperCase();
-
-      if (status === "OK"){
-        const tipo  = data.tipo      || lic.tipo      || "";
-        const vence = data.expiresAt || lic.expiresAt || "";
-
-        const updated = {
-          code: code,
-          deviceId: device,
-          tipo: tipo,
-          expiresAt: vence
-        };
-        saveLicense(updated);
-
-        // Re-chequeo por si en el Sheet ahora la fecha ya estuviera vencida
-        if (isLicenseExpired(updated)){
-          clearLicense();
-          try{ window.isFull = false; }catch(e){}
-          if (typeof window.syncFullModeClass === "function"){
-            window.syncFullModeClass();
-          }
-          alert("⏰ Tu licencia ha vencido (" + updated.expiresAt + ").\nPor favor, renueva tu suscripción.");
-          return;
-        }
-
-        aplicarFullSinAlerta();
-        return;
-      }
-
-      if (status === "EXPIRED"){
-        clearLicense();
-        try{ window.isFull = false; }catch(e){}
-        if (typeof window.syncFullModeClass === "function"){
-          window.syncFullModeClass();
-        }
-        alert("Tu licencia ha vencido." + (data.expiresAt ? "\nVenció el: " + data.expiresAt : ""));
-        return;
-      }
-
-      if (status === "INACTIVE"){
-        clearLicense();
-        try{ window.isFull = false; }catch(e){}
-        if (typeof window.syncFullModeClass === "function"){
-          window.syncFullModeClass();
-        }
-        alert("Este código está desactivado. Contacta al vendedor.");
-        return;
-      }
-
-      if (status === "INVALID"){
-        clearLicense();
-        try{ window.isFull = false; }catch(e){}
-        if (typeof window.syncFullModeClass === "function"){
-          window.syncFullModeClass();
-        }
-        alert("Código no encontrado.");
-        return;
-      }
-
-      // Para MAX_DEVICES u otros errores en el arranque
-      // no tocamos la licencia local del dispositivo que ya estaba activo.
-    }catch(e){
-      // Sin conexión o error de red: usamos la licencia local
-      return;
-    }
   }
 
   // Ejecutar la revisión automática cuando cargue el documento
@@ -9672,7 +9518,7 @@ if(btnCancel){
 
 <script>
   function activarBloquesFull(){
-    try{ localStorage.setItem("logicsoft_full_v1","1"); }catch(e){}
+    try{ localStorage.setItem("lsfull_logicsoft_full_v1","1"); }catch(e){}
     if (typeof window.syncFullModeClass === "function"){
       window.syncFullModeClass();
     } else {
@@ -12478,7 +12324,7 @@ body.full-mode #btnSoporte{ display:none !important; }
       var btn=document.getElementById('btnSoporte');
       if(!btn) return;
       var full=false;
-      try{ full=localStorage.getItem('logicsoft_full_v1')==='1' || document.body.classList.contains('full-mode'); }catch(e){}
+      try{ full=localStorage.getItem('lsfull_logicsoft_full_v1')==='1' || document.body.classList.contains('full-mode'); }catch(e){}
       btn.style.display = full ? 'none' : '';
       if(!full) btn.textContent='Desbloquear PRO';
     }catch(e){}
@@ -12622,7 +12468,7 @@ body.full-mode #btnSoporte{ display:none !important; }
         var t=String(source.dataset.type||'').toLowerCase();
         var isPrem=String(source.dataset.premium||'')==='1';
         var isFull=false;
-        try{ isFull=(typeof window.isFullDevice==='function') ? window.isFullDevice() : (localStorage.getItem('logicsoft_full_v1')==='1'); }catch(_){ }
+        try{ isFull=(typeof window.isFullDevice==='function') ? window.isFullDevice() : (localStorage.getItem('lsfull_logicsoft_full_v1')==='1'); }catch(_){ }
         if(isPrem && !isFull){
           e.preventDefault();
           e.stopImmediatePropagation();
@@ -12733,7 +12579,7 @@ body.full-mode #btnSoporte{ display:none !important; }
 
   function isProfesionalActive(){
     try{
-      return document.body.classList.contains('full-mode') || localStorage.getItem('logicsoft_full_v1') === '1';
+      return document.body.classList.contains('full-mode') || localStorage.getItem('lsfull_logicsoft_full_v1') === '1';
     }catch(e){
       return document.body.classList.contains('full-mode');
     }
@@ -12811,7 +12657,7 @@ body.full-mode #btnSoporte{ display:none !important; }
 
     function isFull(){
       try{
-        return document.body.classList.contains('full-mode') || localStorage.getItem('logicsoft_full_v1') === '1';
+        return document.body.classList.contains('full-mode') || localStorage.getItem('lsfull_logicsoft_full_v1') === '1';
       }catch(e){
         return document.body.classList.contains('full-mode');
       }
@@ -14048,7 +13894,7 @@ body.simulating .hub-hit{
       return document.body.classList.contains('full-mode') ||
              window.isFull === true ||
              (typeof window.isFullDevice === 'function' && window.isFullDevice()) ||
-             localStorage.getItem('logicsoft_full_v1') === '1';
+             localStorage.getItem('lsfull_logicsoft_full_v1') === '1';
     } catch(e) {
       return document.body.classList.contains('full-mode') || window.isFull === true;
     }
@@ -14184,7 +14030,7 @@ body.simulating .hub-hit{
       return document.body.classList.contains('full-mode') ||
              window.isFull === true ||
              (typeof window.isFullDevice === 'function' && window.isFullDevice()) ||
-             localStorage.getItem('logicsoft_full_v1') === '1';
+             localStorage.getItem('lsfull_logicsoft_full_v1') === '1';
     } catch(e){ return document.body.classList.contains('full-mode') || window.isFull === true; }
   }
   function syncProfesionalToLadder(){
@@ -14231,7 +14077,7 @@ body.simulating .hub-hit{
     const btn = document.getElementById(id);
     if (btn) btn.addEventListener('click', function(){ setTimeout(syncProfesionalToLadder, 250); setTimeout(syncProfesionalToLadder, 900); }, false);
   });
-  window.addEventListener('storage', function(ev){ if (!ev || ev.key === 'logicsoft_full_v1') syncProfesionalToLadder(); });
+  window.addEventListener('storage', function(ev){ if (!ev || ev.key === 'lsfull_logicsoft_full_v1') syncProfesionalToLadder(); });
   window.addEventListener('message', function(ev){
     const msg = ev.data || {};
     if (msg && msg.source === 'ladder' && msg.target === 'simuplc-main' && msg.action === 'showProfesionalModal') {
@@ -16401,7 +16247,7 @@ body.ladder-pro-only.library-collapsed .ladder-library-open-floating{
 <script id="simuplc-analog-pro-gate-v8">
 (function(){
   const ANALOG_TYPES=new Set(['analog_constant','analog_input','scale','gt','lt','eq','gte','lte','hyst','pid','split_range','pwm_output','analog_output']);
-  function isPro(){try{return localStorage.getItem('logicsoft_full_v1')==='1'||window.isFull===true||document.body.classList.contains('full-mode');}catch(_){return window.isFull===true;}}
+  function isPro(){try{return localStorage.getItem('lsfull_logicsoft_full_v1')==='1'||window.isFull===true||document.body.classList.contains('full-mode');}catch(_){return window.isFull===true;}}
   function openGate(){if(typeof window.simuplcOpenPremiumOverlay==='function')window.simuplcOpenPremiumOverlay();else{document.body.classList.add('show-premium');const o=document.getElementById('lockOverlay');if(o)o.style.display='flex';}}
   function nodeType(n){return String((n&&(n.type||(n.el&&n.el.dataset&&n.el.dataset.type)))||'').trim().toLowerCase();}
   function selectedAnalog(){try{return typeof selectedNode!=='undefined'&&selectedNode&&ANALOG_TYPES.has(nodeType(selectedNode));}catch(_){return false;}}
@@ -16468,14 +16314,14 @@ body.ladder-pro-only.library-collapsed .ladder-library-open-floating{
   const PRODUCT_BY_ID = new Map(PRODUCT_LIST.map(p => [p.id, p]));
   const PRODUCT_IDS = PRODUCT_LIST.map(p => p.id);
 
-  const LOCAL_KEY_FULL = 'logicsoft_full_v1';
-  const LOCAL_KEY_LICENSE = 'logicsoft_license_info_v1';
-  const LOCAL_KEY_PLAY_STORE = 'simuplc_play_entitlements_v4';
-  const LOCAL_KEY_PLAY_META_V3 = 'simuplc_play_entitlement_v3';
-  const LOCAL_KEY_PLAY_META_V2 = 'simuplc_play_entitlement_v2';
-  const LOCAL_KEY_PENDING = 'simuplc_play_pending_v15';
-  const LOCAL_KEY_PENDING_OLD = 'simuplc_play_pending_v14';
-  const LOCAL_KEY_AUDIT = 'simuplc_billing_audit_v15';
+  const LOCAL_KEY_FULL = 'lsfull_logicsoft_full_v1';
+  const LOCAL_KEY_LICENSE = 'lsfull_logicsoft_license_info_v1';
+  const LOCAL_KEY_PLAY_STORE = 'lsfull_simuplc_play_entitlements_v4';
+  const LOCAL_KEY_PLAY_META_V3 = 'lsfull_simuplc_play_entitlement_v3';
+  const LOCAL_KEY_PLAY_META_V2 = 'lsfull_simuplc_play_entitlement_v2';
+  const LOCAL_KEY_PENDING = 'lsfull_simuplc_play_pending_v15';
+  const LOCAL_KEY_PENDING_OLD = 'lsfull_simuplc_play_pending_v14';
+  const LOCAL_KEY_AUDIT = 'lsfull_simuplc_billing_audit_v15';
 
   let billingServicePromise = null;
   let restoreInFlight = null;
@@ -16538,7 +16384,7 @@ body.ladder-pro-only.library-collapsed .ladder-library-open-floating{
   }
 
   function billingAvailable(){
-    return ('getDigitalGoodsService' in window) && typeof window.PaymentRequest === 'function';
+    return false; // LSFULL sin acceso a Google Play
   }
 
   function resetBillingService(reason){
@@ -17234,7 +17080,7 @@ body.ladder-pro-only.library-collapsed .ladder-library-open-floating{
 <script id="simuplc-premium-gate-clean-js">
 (function(){
   function isFullDeviceSafe(){
-    try { return localStorage.getItem('logicsoft_full_v1') === '1'; }
+    try { return localStorage.getItem('lsfull_logicsoft_full_v1') === '1'; }
     catch(e){ return !!window.isFull; }
   }
   function isPremiumElement(el){
@@ -18117,7 +17963,7 @@ function init(){
  shell.appendChild(btn);
  function sync(){
   var full=false;
-  try{full=localStorage.getItem('logicsoft_full_v1')==='1'||document.body.classList.contains('full-mode')}catch(_){full=document.body.classList.contains('full-mode')}
+  try{full=localStorage.getItem('lsfull_logicsoft_full_v1')==='1'||document.body.classList.contains('full-mode')}catch(_){full=document.body.classList.contains('full-mode')}
   btn.style.setProperty('display',full?'none':'','important');
  }
  sync();window.addEventListener('simuplc-license-changed',sync);
@@ -19166,7 +19012,7 @@ body.mode-ladder:not(.modular-external-editor) #topbar{display:flex!important}
   function isFBDMode(){ return !document.body.classList.contains('mode-ladder'); }
   function isFullDeviceSafe(){
     try{ if(typeof isFullDevice === 'function') return !!isFullDevice(); }catch(e){}
-    try{ return localStorage.getItem('logicsoft_full_v1') === '1'; }catch(e){ return false; }
+    try{ return localStorage.getItem('lsfull_logicsoft_full_v1') === '1'; }catch(e){ return false; }
   }
   function isProfesionalType(type){
     type = String(type || '').toLowerCase();
@@ -19365,7 +19211,7 @@ body.mode-ladder:not(.modular-external-editor) #topbar{display:flex!important}
 </style>
 <script id="simuplc-premium-final-fix">
 (function(){
-  var LOCAL_KEY_FULL = 'logicsoft_full_v1';
+  var LOCAL_KEY_FULL = 'lsfull_logicsoft_full_v1';
   var allowOpenUntil = 0;
 
   function $(id){ return document.getElementById(id); }
@@ -19951,7 +19797,7 @@ body.mode-hmi #hmiHost{top:0!important}
 
   // ===== PLAN HMI FREE / PRO =====
   // Usa exactamente la misma licencia existente de Apps Script.
-  // La API activa logicsoft_full_v1=1 cuando la licencia devuelve status=OK.
+  // La API activa lsfull_logicsoft_full_v1=1 cuando la licencia devuelve status=OK.
   const HMI_FREE_LIMITS={
     maxFunctional:20,
     pushbuttonNo:3,
@@ -19969,7 +19815,7 @@ body.mode-hmi #hmiHost{top:0!important}
   const HMI_PRO_TEMPLATES=['conveyor-ejector','piston-seq-aabb','piston-seq-abab','box-counter','pid-level'];
 
   function hmiIsPro(){
-    try{return localStorage.getItem('logicsoft_full_v1')==='1'||window.isFull===true;}
+    try{return localStorage.getItem('lsfull_logicsoft_full_v1')==='1'||window.isFull===true;}
     catch(_){return window.isFull===true;}
   }
   function hmiElements(p){return p&&Array.isArray(p.elements)?p.elements.filter(Boolean):[];}
@@ -21298,7 +21144,7 @@ body.mode-hmi #hmiHost{top:0!important}
     function refreshExternalState(){const io=externalIo();if(io&&io.getState){const ext=io.getState();if(ext&&ext.ready){if(project.source!=='control'){Object.keys(ext.inputs||{}).forEach(function(tag){if(project.source==='ladder')ladderPost('setInput',{tag:tag,value:!!ext.inputs[tag]});else setFbdInput(tag,!!ext.inputs[tag]);});Object.keys(ext.analogInputs||{}).forEach(function(tag){if(project.source==='ladder')ladderPost('setAnalogInput',{tag:tag,value:Number(ext.analogInputs[tag])});else setFbdAnalogInput(tag,Number(ext.analogInputs[tag]));});}}}updateRuntimeUi();}
     window.SimuPLCHMI={getProject:function(){return clone(project);},discardStartupRecovery:function(){stopAllSimulations();try{localStorage.removeItem(STORAGE_KEY);}catch(_){}project=normalizeProject(blankTemplate());project.mode='design';selectedId=null;persist();renderCanvas();renderMode();refreshHmiPlanUi();return true;},loadProject:function(data){stopAllSimulations();project=normalizeProject(data);selectedId=null;persist();renderCanvas();renderMode();refreshHmiPlanUi();const check=hmiValidateFreeProject(project);if(!check.ok&&!hmiIsPro())setTimeout(function(){alert('Proyecto cargado en modo solo lectura. '+check.message);},80);return true;},newProject:function(){stopAllSimulations();applyTemplate('blank');},applyMotorTemplate:function(){applyTemplate('motor-start-stop');},applyTankTemplate:function(){applyTemplate('tank-fill');},applyPidLevelTemplate:function(){applyTemplate('pid-level');},applyReversingTemplate:function(){applyTemplate('reversing');},applyStarDeltaTemplate:function(){applyTemplate('star-delta');},applyConveyorEjectorTemplate:function(){applyTemplate('conveyor-ejector');},start:function(){if(hmiProjectLocked()){hmiShowUpgrade(hmiValidateFreeProject(project).message);return false;}return startAllSimulations();},stop:stopAllSimulations,pause:pauseSimulation,setInput:setInput,setAnalogInput:setAnalogInput,setAnalogInputs:setAnalogInputsBatch,syncInputs:syncAllInputs,syncAnalogInputs:syncAllAnalogInputs,refreshExternalState:refreshExternalState,isRunning:function(){return !!simulationRunning;},isOperationMode:function(){return !!(project&&project.mode==='operate');},setTankLevel:function(id,level){const el=project.elements.find(e=>e.id===id&&e.type==='tank');if(el)setTankLevel(el,level,true);},onEditorModeChanged:function(mode){if(mode==='fbd'||mode==='ladder'||mode==='control'){lastProgramEditor=mode;dom.host.classList.remove('hmi-kiosk');}if(mode==='hmi'){if(!['fbd','ladder','control'].includes(project.source))project.source=lastProgramEditor;dom.source.value=project.source;refreshHmiPlanUi();setUiCollapsed(!!project.uiCollapsed);setTimeout(fitCanvas,30);requestRuntime(true);}}};
   }
-  window.addEventListener('storage',function(ev){if(ev&&ev.key==='logicsoft_full_v1')setTimeout(refreshHmiPlanUi,0);});
+  window.addEventListener('storage',function(ev){if(ev&&ev.key==='lsfull_logicsoft_full_v1')setTimeout(refreshHmiPlanUi,0);});
   window.addEventListener('simuplc-license-changed',function(){setTimeout(refreshHmiPlanUi,0);});
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
@@ -22988,7 +22834,7 @@ body.modular-external-editor #editorSelectBtn{display:inline-flex!important;visi
  var host=document.getElementById('simuplcModularEditorHost'), frame=document.getElementById('simuplcModularEditorFrame');
  if(!host||!frame)return;
  var current='';
- function premium(){try{return localStorage.getItem('logicsoft_full_v1')==='1';}catch(e){return !!window.isFull;}}
+ function premium(){try{return localStorage.getItem('lsfull_logicsoft_full_v1')==='1';}catch(e){return !!window.isFull;}}
  function sync(){try{frame.contentWindow&&frame.contentWindow.postMessage({type:'SIMUPLC_PREMIUM_SYNC',full:premium()},'*');}catch(e){}}
  function openEditor(mode){
    /* SOLO HMI es externo. FBD vuelve a vivir dentro del INDEX. */

@@ -4031,7 +4031,7 @@ body.ladder-pro-only .branch-panel {
   function normalizeType(type){ return String(type || '').trim().toUpperCase(); }
   window.isLadderPremiumType = function(type){ return PREMIUM_TYPES.has(normalizeType(type)); };
   window.isLadderPremiumActive = function(){
-    try { return document.body.classList.contains('full-mode') || localStorage.getItem('logicsoft_full_v1') === '1' || state.isPremium === true; }
+    try { return document.body.classList.contains('full-mode') || localStorage.getItem('lsfull_logicsoft_full_v1') === '1' || state.isPremium === true; }
     catch(e){ return document.body.classList.contains('full-mode') || state.isPremium === true; }
   };
   window.setLadderPremiumState = function(value){
@@ -10090,7 +10090,7 @@ body.simuplc-ladder-pdf #simuplcLadderPdfBrand{display:block!important;position:
 </style>
 <script id="ladder-premium-final-fix">
 (function(){
-  var LOCAL_KEY_FULL = 'logicsoft_full_v1';
+  var LOCAL_KEY_FULL = 'lsfull_logicsoft_full_v1';
 
   function isFull(){
     try { return localStorage.getItem(LOCAL_KEY_FULL) === '1' || document.body.classList.contains('full-mode') || !!window.isFull; }
@@ -10197,7 +10197,7 @@ body.simuplc-ladder-pdf #simuplcLadderPdfBrand{display:block!important;position:
 <script id="simuplc-ladder-analog-pro-gate-v8">
 (function(){
   const ANALOG_TYPES=new Set(['analog_constant','analog_input','scale','gt','lt','eq','gte','lte','hyst','pid','pwm_output','analog_output']);
-  function isPro(){try{return localStorage.getItem('logicsoft_full_v1')==='1'||document.body.classList.contains('full-mode')||window.isFull===true||(window.state&&state.isPremium===true);}catch(_){return document.body.classList.contains('full-mode');}}
+  function isPro(){try{return localStorage.getItem('lsfull_logicsoft_full_v1')==='1'||document.body.classList.contains('full-mode')||window.isFull===true||(window.state&&state.isPremium===true);}catch(_){return document.body.classList.contains('full-mode');}}
   function elements(){try{return (window.state&&Array.isArray(state.elements))?state.elements:[];}catch(_){return [];}}
   function hasAnalog(){return elements().some(function(el){return ANALOG_TYPES.has(String(el&&el.type||'').toLowerCase());});}
   function upgrade(){try{if(typeof window.showLadderPremiumRequired==='function')window.showLadderPremiumRequired();else window.parent&&window.parent.postMessage({source:'ladder',target:'simuplc-main',action:'showPremiumModal'},'*');}catch(_){}}

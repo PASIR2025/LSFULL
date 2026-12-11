@@ -8,7 +8,7 @@ let pendingPayloadV252=null;
 function sleep(ms){return new Promise(r=>setTimeout(r,ms))}
 function activeEditor(){const b=document.body;if(b.classList.contains('mode-hmi'))return'hmi';if(b.classList.contains('mode-control'))return'control';if(b.classList.contains('mode-ladder'))return'ladder';return'fbd'}
 function label(m){return m==='ladder'?'LADDER':m==='control'?'CONTROL':m==='hmi'?'HMI':'FBD'}
-function isPro(){try{return localStorage.getItem('logicsoft_full_v1')==='1'||global.isFull===true||document.body.classList.contains('full-mode')}catch(_){return global.isFull===true}}
+function isPro(){try{return localStorage.getItem('lsfull_logicsoft_full_v1')==='1'||global.isFull===true||document.body.classList.contains('full-mode')}catch(_){return global.isFull===true}}
 function currentProjectName(){try{const id=sessionStorage.getItem('simuplc_current_project_id_v19'),a=JSON.parse(localStorage.getItem('logicsoft_circuits_v1')||'[]'),item=Array.isArray(a)&&id?a.find(x=>x&&x.id===id):null;if(item&&item.name)return String(item.name)}catch(_){}return'Proyecto SimuPLC'}
 function alertUser(msg,title){try{if(global.SimuPLCModal&&typeof global.SimuPLCModal.alert==='function')return global.SimuPLCModal.alert(msg,title||'PDF')}catch(_){}alert(msg)}
 function loading(on,editor){

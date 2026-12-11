@@ -1,11 +1,9 @@
 /* SimuPLC V16 - Service Worker offline-first. */
-const CACHE_NAME = 'simuplc-v25-project-stability';
+const CACHE_NAME = 'lsfull-v25-5a89c57';
 const APP_SHELL = [
   "./",
   "./index.html",
   "./.nojekyll",
-  "./.well-known/assetlinks.json",
-  "./CNAME",
   "./HMI_ANALOGICO_PRUEBA.png",
   "./HMI_ANALOGICO_PRUEBA_MOVIL.png",
   "./VERSION.json",
@@ -113,19 +111,19 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.map((key) => key === CACHE_NAME ? Promise.resolve() : caches.delete(key))))
+      .then((keys) => Promise.all(keys.map((key) => !key.startsWith("lsfull-") || key === CACHE_NAME ? Promise.resolve() : caches.delete(key))))
       .then(() => self.clients.claim())
   );
 });
 
 async function localFallback(request, url) {
-  const direct = await caches.match(request);
+  const direct = await (await caches.open(CACHE_NAME)).match(request);
   if (direct) return direct;
   // Las URLs internas suelen llevar ?v=...; la copia precargada no.
   const clean = new Request(url.origin + url.pathname, {method:'GET'});
-  const cleanHit = await caches.match(clean, {ignoreSearch:true});
+  const cleanHit = await (await caches.open(CACHE_NAME)).match(clean, {ignoreSearch:true});
   if (cleanHit) return cleanHit;
-  if (request.mode === 'navigate') return (await caches.match('./index.html'));
+  if (request.mode === 'navigate') return (await (await caches.open(CACHE_NAME)).match('./index.html'));
   return Response.error();
 }
 
