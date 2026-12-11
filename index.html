@@ -3409,6 +3409,132 @@ body.mode-control #editorSelectBtn{display:none!important}
 }
 </style>
 
+<style id="simuplc-android-premium-modal-v1">
+#lockOverlayCard{width:min(94vw,440px)!important;max-width:440px!important;max-height:calc(100dvh - 24px)!important;padding:18px!important;border:1px solid #2e4264!important;border-radius:20px!important;background:#0b1427!important;overflow-y:auto!important;overscroll-behavior:contain!important;box-shadow:0 25px 70px #0009!important;text-align:left!important}
+#lockOverlayCard>div:first-child h3{font-size:clamp(1.1rem,3.5vw,1.35rem)!important;line-height:1.2!important;color:#f8fbff!important}
+.simuplc-android-pro-banner{display:flex;flex-direction:column;gap:5px;margin:14px 0 8px;padding:12px 14px;border-radius:13px;background:#182d4b;border:1px solid #345a89;color:#fff}
+.simuplc-android-pro-banner strong{font-size:.91rem}
+.simuplc-android-pro-banner span{font-size:.78rem;color:#d2e4fa;line-height:1.4}
+#lockOverlayCard .simuplc-android-pro-summary{font-size:.82rem!important;line-height:1.45!important;margin:8px 0!important;color:#d8e5f7!important}
+.simuplc-android-pro-details{margin:8px 0!important;border:1px solid #34465f;border-radius:10px;background:#0a1222}
+.simuplc-android-pro-details summary{cursor:pointer;padding:10px 12px;color:#b7dcff;font-weight:800;font-size:.81rem;list-style-position:inside}
+.simuplc-android-pro-details .pro-benefits{margin:0 8px 8px!important;padding:10px!important}
+.simuplc-android-pro-details .pro-benefits-list{gap:5px!important}
+.simuplc-android-pro-details .pro-benefits-list li{font-size:.76rem!important}
+#lockOverlayCard .simuplc-android-pro-intro{font-size:.8rem!important;margin:10px 0 8px!important;color:#dbeafe!important;text-align:center}
+.simuplc-android-pro-license-notice{margin:8px 0 12px;padding:10px 12px;background:#182a46;border:1px solid #365779;border-radius:11px;font-size:.76rem;line-height:1.4;color:#dceafa}
+#lockOverlayCard .billing-actions{display:flex!important;flex-direction:column!important;gap:9px!important;margin-top:9px!important}
+#lockOverlayCard .play-plan-btn{min-height:63px!important;padding:10px 13px!important;border-radius:13px!important;background:#172b49!important;border:1px solid #42618b!important;box-shadow:none!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important}
+#lockOverlayCard .play-plan-btn.simuplc-android-featured{background:linear-gradient(110deg,#174c91,#1864b4)!important;border-color:#67b5ff!important}
+#lockOverlayCard .play-plan-btn>span{font-size:.9rem!important;font-weight:850!important;color:#fff!important}
+#lockOverlayCard .play-plan-btn>span em{display:block;margin-top:3px;font-size:.68rem;font-style:normal;color:#b5e9ff}
+#lockOverlayCard .play-plan-btn>small{font-size:.85rem!important;font-weight:800!important;color:#fff!important;text-align:right!important;max-width:50%!important}
+#lockOverlayCard .btn-have-license{min-height:40px!important;border-radius:11px!important}
+@media(max-width:420px){#lockOverlayCard{padding:13px!important}#lockOverlayCard .play-plan-btn{padding:9px!important}#lockOverlayCard .play-plan-btn>span{font-size:.82rem!important}#lockOverlayCard .play-plan-btn>small{font-size:.77rem!important}}
+</style>
+<style id="simuplc-play-pro-features-v2">
+#lockOverlayCard .simuplc-features-open{display:flex;align-items:center;justify-content:space-between;width:100%;margin:10px 0;padding:12px 14px;border:1px solid #5285c1;border-radius:12px;background:#17385e;color:#f3f9ff;font-weight:850;font-size:.88rem;cursor:pointer;text-align:left}
+#lockOverlayCard .simuplc-features-open:focus-visible,#simuplcProFeaturesDialog button:focus-visible{outline:3px solid #91cbff;outline-offset:2px}
+#simuplcProFeaturesDialog{box-sizing:border-box;width:min(94vw,650px);max-height:85dvh;overflow-y:auto;border:1px solid #4e8cd5;border-radius:18px;padding:20px;background:#0b1a34;color:#f2f7ff;box-shadow:0 30px 80px #000b}
+#simuplcProFeaturesDialog::backdrop{background:#020817bb}
+#simuplcProFeaturesDialog h3{font-size:1.25rem;margin:0 0 7px;padding-right:75px;line-height:1.3}
+#simuplcProFeaturesDialog .simuplc-features-subtitle{color:#c5dcfa;font-size:.9rem;line-height:1.5;margin:0 0 15px}
+#simuplcProFeaturesDialog .simuplc-features-close{float:right;border:1px solid #6784a7;background:#172e50;color:#fff;border-radius:8px;padding:7px 11px;cursor:pointer}
+#simuplcProFeaturesDialog .simuplc-features-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#simuplcProFeaturesDialog .simuplc-feature-section{padding:14px;background:#172e50;border:1px solid #3d6594;border-radius:13px}
+#simuplcProFeaturesDialog .simuplc-feature-section h4{color:#fff;font-size:1rem;margin:0 0 10px}
+#simuplcProFeaturesDialog .simuplc-feature-section ul{list-style:none;padding:0;margin:0;display:grid;gap:9px}
+#simuplcProFeaturesDialog .simuplc-feature-section li{position:relative;padding-left:21px;color:#e3edfc;font-size:.85rem;line-height:1.45}
+#simuplcProFeaturesDialog .simuplc-feature-section li::before{content:"✓";position:absolute;left:0;top:0;color:#67e6af;font-weight:900}
+#simuplcProFeaturesDialog .simuplc-features-footer{font-size:.78rem;color:#a9c6e8;text-align:center;margin:15px 0 0}
+@media(max-width:600px){#simuplcProFeaturesDialog{padding:15px}#simuplcProFeaturesDialog .simuplc-features-grid{grid-template-columns:1fr;gap:9px}#simuplcProFeaturesDialog .simuplc-feature-section{padding:12px}}
+</style>
+<style id="simuplc-play-pro-modal-compact-v3">
+#lockOverlayCard{padding:15px!important}
+#lockOverlayCard .simuplc-android-pro-banner{margin:11px 0 12px;padding:11px 13px}
+#lockOverlayCard .simuplc-features-open{margin:0 0 13px!important;min-height:51px!important;background:linear-gradient(105deg,#1761a8,#267fd1)!important;border:1px solid #88caff!important;box-shadow:0 3px 12px #1b68af44!important;color:#fff!important;gap:8px!important}
+#lockOverlayCard .simuplc-features-open>span:last-child{font-size:.72rem;font-weight:750;white-space:nowrap;color:#e2f4ff}
+#lockOverlayCard .billing-actions{gap:8px!important;margin-top:0!important}
+#lockOverlayCard .play-plan-btn{box-sizing:border-box;display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;justify-content:initial!important;gap:8px!important;min-height:61px!important;padding:11px 13px!important;text-align:left!important}
+#lockOverlayCard .play-plan-btn>span{min-width:0!important;line-height:1.2!important}
+#lockOverlayCard .play-plan-btn>span em{margin-top:4px!important}
+#lockOverlayCard .play-plan-btn>small{display:block!important;min-width:0!important;max-width:none!important;text-align:right!important;white-space:nowrap!important;overflow:visible!important;line-height:1.2!important;font-size:clamp(.65rem,2.5vw,.85rem)!important}
+@media(max-width:420px){#lockOverlayCard .play-plan-btn{padding:10px!important;gap:5px!important}#lockOverlayCard .play-plan-btn>span{font-size:.78rem!important}#lockOverlayCard .play-plan-btn>small{font-size:clamp(.6rem,2.5vw,.76rem)!important}#lockOverlayCard .simuplc-features-open{padding:10px!important;font-size:.79rem!important}#lockOverlayCard .simuplc-features-open>span:last-child{font-size:.64rem!important}}
+</style>
+<style id="simuplc-play-pro-modal-visual-hierarchy-v4">
+/* Acciones informativas, compra y recuperación con jerarquía visual diferenciada. */
+#lockOverlayCard .simuplc-features-open{background:linear-gradient(105deg,#126a61,#168a7c)!important;border:1px solid #67d8c4!important;box-shadow:0 2px 10px #0b7b7040!important;color:#fff!important}
+#lockOverlayCard .simuplc-features-open:hover{background:linear-gradient(105deg,#168275,#1c9b8b)!important}
+#lockOverlayCard .play-plan-btn{background:#182b47!important;border:1px solid #456489!important;box-shadow:inset 0 1px 0 #ffffff0a!important;transition:border-color .15s,background .15s!important}
+#lockOverlayCard .play-plan-btn.simuplc-android-featured{background:linear-gradient(110deg,#174c91,#1c65b2)!important;border:1px solid #e4bb68!important;box-shadow:inset 0 1px 0 #ffffff16,0 0 0 1px #e4bb6822!important}
+#lockOverlayCard .play-plan-btn.simuplc-android-featured>span em{color:#ffe1a0!important}
+#lockOverlayCard .play-plan-btn:hover{border-color:#9ac9ff!important}
+#lockOverlayCard #btnGooglePlayRestore{background:#23334c!important;border:1px solid #7993b3!important;color:#e7f0ff!important;box-shadow:none!important}
+#lockOverlayCard #btnGooglePlayRestore:hover{background:#2c415e!important}
+#lockOverlayCard #btnHaveLicense{background:#182e2c!important;border:1px solid #4a9c8d!important;color:#d6fff0!important;box-shadow:none!important}
+#lockOverlayCard #btnHaveLicense:hover{background:#23423d!important}
+#lockOverlayCard #btnGooglePlayRestore,#lockOverlayCard #btnHaveLicense{min-height:40px!important}
+</style>
+<style id="simuplc-play-pro-modal-editorial-v5">
+/* Separar información, selección de plan y gestión de acceso. */
+#lockOverlayCard .simuplc-android-pro-banner{background:transparent!important;border:0!important;border-left:3px solid #5c9fe9!important;border-radius:0!important;padding:4px 0 4px 11px!important;margin:12px 0 13px!important}
+#lockOverlayCard .simuplc-android-pro-banner strong{font-size:.94rem!important}
+#lockOverlayCard .simuplc-android-pro-banner span{font-size:.75rem!important;color:#aec4df!important}
+#lockOverlayCard .simuplc-features-open{background:transparent!important;border:1px solid #4e779d!important;color:#bde4ff!important;box-shadow:none!important;min-height:43px!important;margin:0 0 17px!important;font-size:.82rem!important}
+#lockOverlayCard .simuplc-features-open:hover{background:#172b44!important;border-color:#86b9ec!important}
+#lockOverlayCard .simuplc-features-open>span:last-child{color:#8bbbe9!important}
+#lockOverlayCard .simuplc-plan-heading{display:flex;align-items:center;gap:10px;margin:2px 1px 1px;color:#8eabc9;font-size:.68rem;font-weight:850;letter-spacing:.12em}
+#lockOverlayCard .simuplc-plan-heading-line{flex:1;height:1px;background:#324862}
+#lockOverlayCard .simuplc-plan-heading-secondary{margin:12px 1px 1px!important;color:#8297b2!important}
+#lockOverlayCard .billing-actions{gap:7px!important}
+#lockOverlayCard .play-plan-btn{border-radius:10px!important;background:#13243d!important;border:1px solid #3c5576!important;box-shadow:none!important;min-height:55px!important}
+#lockOverlayCard .play-plan-btn.simuplc-android-featured{background:linear-gradient(110deg,#194a85,#1b5a9c)!important;border:1px solid #dbb66b!important;box-shadow:inset 3px 0 0 #edca7d!important}
+#lockOverlayCard .play-plan-btn.simuplc-android-featured>span em{color:#f7d99c!important}
+#lockOverlayCard #btnGooglePlayRestore,#lockOverlayCard #btnHaveLicense{min-height:33px!important;background:transparent!important;border:0!important;border-radius:8px!important;box-shadow:none!important;font-size:.78rem!important;font-weight:750!important}
+#lockOverlayCard #btnGooglePlayRestore{color:#a9c4e4!important}
+#lockOverlayCard #btnHaveLicense{color:#a9e6d4!important}
+#lockOverlayCard #btnGooglePlayRestore:hover,#lockOverlayCard #btnHaveLicense:hover{background:#1a2e49!important}
+#lockOverlayCard #btnGooglePlayRestore:focus-visible,#lockOverlayCard #btnHaveLicense:focus-visible{outline:2px solid #9ccfff;outline-offset:2px}
+@media(max-width:420px){#lockOverlayCard .simuplc-features-open{min-height:42px!important}#lockOverlayCard .play-plan-btn{min-height:52px!important}}
+</style>
+<style id="simuplc-play-pro-modal-pc-palette-v6">
+/* Paleta visual de referencia PC; contenido y compras exclusivos para Android. */
+#lockOverlayCard{background:#06172d!important;border:1px solid #3575c1!important;box-shadow:0 24px 70px #000a!important}
+#lockOverlayCard .simuplc-android-pro-banner{background:#172e50!important;border:1px solid #426fa5!important;border-left:1px solid #426fa5!important;border-radius:13px!important;padding:12px 13px!important;margin:12px 0 15px!important}
+#lockOverlayCard .simuplc-android-pro-banner strong{font-size:.92rem!important;color:#fff!important}
+#lockOverlayCard .simuplc-android-pro-banner span{color:#d2e2f8!important}
+#lockOverlayCard .simuplc-features-open{background:linear-gradient(110deg,#075db8,#2193ff)!important;border:1px solid #72caff!important;color:#fff!important;border-radius:13px!important;box-shadow:0 6px 20px #0078e533!important;min-height:50px!important;margin:0 0 16px!important;font-weight:850!important}
+#lockOverlayCard .simuplc-features-open>span:last-child{color:#fff!important}
+#lockOverlayCard .simuplc-features-open:hover{background:linear-gradient(110deg,#0873d7,#40a7ff)!important}
+#lockOverlayCard .simuplc-plan-heading{margin:2px 2px 4px!important;color:#c8d8ed!important;font-size:.69rem!important;letter-spacing:.09em!important}
+#lockOverlayCard .simuplc-plan-heading-line{background:#365a86!important}
+#lockOverlayCard .billing-actions{gap:9px!important}
+#lockOverlayCard .play-plan-btn{background:#172d4d!important;border:1px solid #5376a5!important;border-radius:13px!important;min-height:64px!important;padding:11px 13px!important;box-shadow:none!important}
+#lockOverlayCard .play-plan-btn>span{color:#fff!important;font-weight:850!important}
+#lockOverlayCard .play-plan-btn>small{color:#fff!important;font-weight:900!important;font-variant-numeric:tabular-nums!important}
+#lockOverlayCard .play-plan-btn.simuplc-android-featured{background:linear-gradient(115deg,#164a8d,#2171c7)!important;border:2px solid #6fc5ff!important;box-shadow:inset 0 1px 0 #ffffff20,0 4px 14px #0056b72b!important}
+#lockOverlayCard .play-plan-btn.simuplc-android-featured>span em{color:#ffe2a5!important}
+#lockOverlayCard .simuplc-plan-heading-secondary{margin:11px 2px 0!important;color:#9bb1cf!important}
+#lockOverlayCard #btnGooglePlayRestore,#lockOverlayCard #btnHaveLicense{min-height:39px!important;background:#071127!important;border:1px solid #536a8b!important;border-radius:12px!important;color:#d7e5f8!important;font-weight:750!important}
+#lockOverlayCard #btnHaveLicense{border-color:#426a9c!important;color:#fff!important}
+#lockOverlayCard #btnGooglePlayRestore:hover,#lockOverlayCard #btnHaveLicense:hover{background:#152a48!important}
+@media(max-width:420px){#lockOverlayCard .play-plan-btn{min-height:59px!important;padding:10px 11px!important}#lockOverlayCard .simuplc-features-open{min-height:47px!important}}
+</style>
+<style id="simuplc-christmas-modal-v1">
+#lockOverlayCard .simuplc-christmas-offer{margin:12px 0 8px;padding:10px 8px;text-align:center;background:#173d34;color:#ffe6a1;border:1px solid #527b61;border-radius:12px;font-weight:850;font-size:1rem}
+#lockOverlayCard .simuplc-android-pro-banner{margin:8px 0 10px!important;padding:9px 11px!important}
+#lockOverlayCard .simuplc-features-open{margin-bottom:9px!important}
+#lockOverlayCard .billing-actions{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px!important}
+#lockOverlayCard .billing-actions>*{grid-column:1/-1;min-width:0}
+#lockOverlayCard #btnGooglePlayAnnual,#lockOverlayCard #btnGooglePlayMonthly{grid-column:auto}
+#lockOverlayCard .play-plan-btn{display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;text-align:start!important;gap:6px!important;white-space:normal!important;min-height:84px!important}
+#lockOverlayCard .play-plan-btn>span{font-size:.95rem!important;white-space:normal!important}
+#lockOverlayCard .play-plan-btn>small{font-size:clamp(1rem,4.5vw,1.45rem)!important;text-align:start!important;white-space:normal!important;overflow-wrap:anywhere;line-height:1.2!important}
+#lockOverlayCard #btnGooglePlayBuy>small{font-size:clamp(1.4rem,6vw,1.9rem)!important}
+#lockOverlayCard #btnGooglePlayBuy{min-height:100px!important}
+#lockOverlayCard .play-plan-btn:focus-visible{outline:2px solid #a9dfff;outline-offset:2px}
+@media(max-width:330px){#lockOverlayCard #btnGooglePlayAnnual,#lockOverlayCard #btnGooglePlayMonthly{grid-column:1/-1}}
+</style>
 </head>
 <body>
 <div id="simuplcBootScreen" aria-label="Cargando SimuPLC">
@@ -3485,32 +3611,21 @@ body.mode-control #editorSelectBtn{display:none!important}
       <h3 style="margin:0">🔓 Desbloquea SimuPLC PRO</h3>
       <button id="lockClose" aria-label="Cerrar" style="border:none;background:transparent;color:#cbd5f5;font-size:18px;font-weight:900;cursor:pointer;line-height:1">✕</button>
     </div>
-    <div class="pro-benefits" aria-label="Beneficios de SimuPLC PRO">
-      <ul class="pro-benefits-list">
-        <li>Entradas y salidas analógicas</li>
-        <li>Temporizadores configurables</li>
-        <li>Variadores de frecuencia (VFD)</li>
-        <li>Programación y simulación avanzada con <strong>Ladder y FBD</strong></li>
-        <li>Módulos de ampliación <strong>LOGO!</strong></li>
-        <li>Modo <strong>Técnico y Protecciones</strong></li>
-        <li><strong>Herramientas avanzadas de Control y Potencia:</strong> banco de condensadores, mejora del factor de potencia y transformadores de alta a baja tensión</li>
-        <li>Procesos <strong>HMI avanzados</strong> sin las limitaciones de FREE</li>
-        <li><strong>Guardar y exportación del proyecto completo</strong></li>
-        <li><strong>Exportar en PDF con cajetín editable y sin marca</strong></li>
-        <li><strong>Nuevas funciones y actualizaciones PRO incluidas</strong></li>
-      </ul>
-    </div>
-    <p>Elige tu plan PRO en Google Play o activa tu licencia si ya cuentas con una.</p>
+    <div class="simuplc-christmas-offer">🎄 ¡Aprovecha la oferta navideña!</div>
+    <div class="simuplc-android-pro-banner"><strong>📱 SimuPLC PRO para Android</strong><span>Licencia exclusiva para Android · Compra segura mediante Google Play</span></div>
+    <button id="simuplcFeaturesOpen" class="simuplc-features-open" type="button" aria-haspopup="dialog"><span>📋 Ver todas las funciones PRO</span><span aria-hidden="true">Ver detalles ›</span></button>
     <div class="billing-actions">
-      <button id="btnGooglePlayMonthly" class="btn-lock btn-google-play play-plan-btn" type="button" data-play-product="simuplc_pro_monthly">
-        <span>PRO Mensual</span><small id="priceGooglePlayMonthly">Consultando precio…</small>
+      <div class="simuplc-plan-heading"><span>ELIGE TU PLAN</span><span class="simuplc-plan-heading-line"></span></div>
+      <button id="btnGooglePlayBuy" class="btn-lock btn-google-play play-plan-btn simuplc-android-featured" type="button" data-play-product="simuplc_pro_lifetime">
+        <span>⭐ ¡OFERTA PRO DE POR VIDA! <em>Pago único · Precio especial</em></span><small id="priceGooglePlayLifetime">Consultando precio…</small>
       </button>
       <button id="btnGooglePlayAnnual" class="btn-lock btn-google-play play-plan-btn" type="button" data-play-product="simuplc_pro_annual">
-        <span>PRO Anual</span><small id="priceGooglePlayAnnual">Consultando precio…</small>
+        <span>PRO anual</span><small id="priceGooglePlayAnnual">Consultando precio…</small>
       </button>
-      <button id="btnGooglePlayBuy" class="btn-lock btn-google-play play-plan-btn" type="button" data-play-product="simuplc_pro_lifetime">
-        <span>PRO de por vida</span><small id="priceGooglePlayLifetime">Consultando precio…</small>
+      <button id="btnGooglePlayMonthly" class="btn-lock btn-google-play play-plan-btn" type="button" data-play-product="simuplc_pro_monthly">
+        <span>PRO mensual</span><small id="priceGooglePlayMonthly">Consultando precio…</small>
       </button>
+      <div class="simuplc-plan-heading simuplc-plan-heading-secondary"><span>¿YA TIENES PRO?</span><span class="simuplc-plan-heading-line"></span></div>
       <button id="btnGooglePlayRestore" class="btn-lock btn-have-license" type="button">Restaurar compras de Google Play</button>
       <button id="btnHaveLicense" class="btn-lock btn-have-license" type="button">Ya tengo licencia</button>
     </div>
@@ -4046,7 +4161,7 @@ body.mode-control #editorSelectBtn{display:none!important}
 </div>
 </div>
 </div>
-<button id="btnSoporte" class="btn-soporte">ACTIVA FUNCIONES</button>
+<button id="btnSoporte" class="btn-soporte">Desbloquear PRO</button>
 <div id="brand">SimuPLC Lab</div>
 <button id="installBtn">Instalar SimuPLC Lab</button>
 <button id="fabPalette">🧩 Bloques</button>
@@ -10613,6 +10728,46 @@ function attachNumberEditor(node){
   }
 
   function openArduinoModal(){
+    // Aviso de seguridad una vez por dispositivo y versión de condiciones.
+    const safetyKey = 'simuplc_electrical_safety_accepted_v1';
+    let safetyAccepted = false;
+    try { safetyAccepted = localStorage.getItem(safetyKey) === 'accepted'; } catch (_) {}
+    if (!safetyAccepted) {
+      if (document.getElementById('simuplcSafetyOverlay')) return;
+      const overlay = document.createElement('div');
+      overlay.id = 'simuplcSafetyOverlay';
+      overlay.setAttribute('role', 'presentation');
+      overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:rgba(15,23,42,.76);display:flex;align-items:center;justify-content:center;padding:18px';
+      const card = document.createElement('section');
+      card.setAttribute('role', 'dialog');
+      card.setAttribute('aria-modal', 'true');
+      card.setAttribute('aria-labelledby', 'simuplcSafetyTitle');
+      card.style.cssText = 'box-sizing:border-box;width:min(440px,100%);max-height:90vh;overflow:auto;background:#fff;color:#17233a;border-radius:16px;padding:22px;font:15px/1.5 system-ui,sans-serif;box-shadow:0 18px 60px #0005';
+      card.innerHTML = '<h2 id="simuplcSafetyTitle" style="margin:0 0 12px;font-size:20px;color:#a52b19">⚠️ Advertencia de seguridad eléctrica</h2>' +
+        '<p>El control de dispositivos físicos requiere conocimientos técnicos en electricidad y el cumplimiento de las medidas de seguridad correspondientes.</p>' +
+        '<p><strong>El usuario es responsable de realizar conexiones seguras. SimuPLC no asume responsabilidad por daños o perjuicios derivados del uso indebido de la aplicación, conexiones incorrectas o incumplimiento de las medidas de seguridad, dentro de los límites permitidos por la ley.</strong></p>' +
+        '<p style="font-size:13px">SimuPLC y Arduino son herramientas educativas; no sustituyen protecciones eléctricas ni sistemas de seguridad industrial.</p>' +
+        '<label style="display:flex;gap:10px;align-items:flex-start;margin:16px 0"><input id="simuplcSafetyCheck" type="checkbox" style="margin-top:5px;flex-shrink:0"> He leído y comprendido la advertencia de seguridad.</label>' +
+        '<div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap"><button type="button" id="simuplcSafetyCancel" style="padding:10px 14px;border:1px solid #cbd5e1;border-radius:9px;background:white;color:#17233a">Cancelar</button><button type="button" id="simuplcSafetyContinue" disabled style="padding:10px 14px;border:0;border-radius:9px;background:#1768ba;color:white;opacity:.5">Aceptar y continuar</button></div>';
+      overlay.appendChild(card);
+      document.body.appendChild(overlay);
+      const check = card.querySelector('#simuplcSafetyCheck');
+      const next = card.querySelector('#simuplcSafetyContinue');
+      const cancel = card.querySelector('#simuplcSafetyCancel');
+      const close = () => { overlay.remove(); };
+      check.addEventListener('change', () => { next.disabled = !check.checked; next.style.opacity = check.checked ? '1' : '.5'; });
+      cancel.addEventListener('click', close);
+      next.addEventListener('click', () => {
+        if (!check.checked) return;
+        try { localStorage.setItem(safetyKey, 'accepted'); } catch (_) {}
+        close();
+        // Abrir el entorno habitual sin alterar compilación, pines ni programación.
+        window.openArduinoModal();
+      });
+      cancel.focus();
+      return;
+    }
+
     ensureArduinoModal();
     renderArduinoPinsUI();
     try{ if(window.renderArduinoOutputConfigUI) window.renderArduinoOutputConfigUI(); }catch(_){ }
@@ -12325,7 +12480,7 @@ body.full-mode #btnSoporte{ display:none !important; }
       var full=false;
       try{ full=localStorage.getItem('logicsoft_full_v1')==='1' || document.body.classList.contains('full-mode'); }catch(e){}
       btn.style.display = full ? 'none' : '';
-      if(!full) btn.textContent='ACTIVAR FUNCIONES';
+      if(!full) btn.textContent='Desbloquear PRO';
     }catch(e){}
   }
   window.syncProfesionalButton=syncProfesionalButton;
@@ -12593,7 +12748,7 @@ body.full-mode #btnSoporte{ display:none !important; }
       btn.classList.add('premium-active');
     }else{
       btn.style.display = '';
-      btn.textContent = 'ACTIVA FUNCIONES';
+      btn.textContent = 'Desbloquear PRO';
       btn.classList.remove('premium-active');
     }
   }
@@ -12670,7 +12825,7 @@ body.full-mode #btnSoporte{ display:none !important; }
         btn.classList.add('premium-active');
       }else{
         btn.style.display = '';
-        btn.textContent = 'ACTIVA FUNCIONES';
+        btn.textContent = 'Desbloquear PRO';
         btn.classList.remove('premium-active');
       }
     }
@@ -17913,6 +18068,63 @@ body.mode-fbd #wires .wire-hit{
 })();
 </script>
 
+<script id="simuplc-play-pro-features-dialog-v2">
+document.addEventListener("DOMContentLoaded",function(){
+ const trigger=document.getElementById("simuplcFeaturesOpen");if(!trigger)return;
+ const dialog=document.createElement("dialog");dialog.id="simuplcProFeaturesDialog";dialog.setAttribute("aria-label","Todas las funciones SimuPLC PRO");
+ dialog.innerHTML='<button type="button" class="simuplc-features-close" aria-label="Cerrar funciones">✕ Cerrar</button><h3>Todo lo que incluye SimuPLC PRO</h3><p class="simuplc-features-subtitle">Herramientas para diseñar, programar, simular y documentar tus proyectos eléctricos y de automatización.</p>';
+ const sections=[
+ {title:"Programación PLC y Arduino",icon:"🧩",items:["Programación y simulación avanzada en Ladder y FBD","Módulos de ampliación LOGO!","Entradas y salidas analógicas","Temporizadores configurables","Programación de Arduino con funciones avanzadas PRO, como temporizadores"]},
+ {title:"Control y potencia",icon:"⚡",items:["Variadores de frecuencia (VFD)","Modo Técnico y Protecciones","Banco de condensadores y mejora del factor de potencia","Transformadores de alta a baja tensión"]},
+ {title:"HMI y proyectos",icon:"🖥️",items:["Procesos HMI avanzados sin las limitaciones de FREE","Guardar y exportar el proyecto completo","Exportar circuitos a PDF con cajetín editable y sin marca"]},
+ {title:"Actualizaciones",icon:"✨",items:["Nuevas funciones y actualizaciones PRO incluidas"]}
+ ];
+ const grid=document.createElement("div");grid.className="simuplc-features-grid";
+ sections.forEach(function(section){const card=document.createElement("section");card.className="simuplc-feature-section";const heading=document.createElement("h4");heading.textContent=section.icon+" "+section.title;card.appendChild(heading);const ul=document.createElement("ul");section.items.forEach(function(item){const li=document.createElement("li");li.textContent=item;ul.appendChild(li)});card.appendChild(ul);grid.appendChild(card)});
+ dialog.appendChild(grid);const footer=document.createElement("p");footer.className="simuplc-features-footer";footer.textContent="Las compras realizadas mediante Google Play son válidas únicamente para Android.";dialog.appendChild(footer);document.body.appendChild(dialog);
+ function closeDialog(){if(typeof dialog.close==="function"&&dialog.open)dialog.close();else dialog.removeAttribute("open");trigger.focus()}
+ trigger.addEventListener("click",function(){if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","")});
+ dialog.querySelector(".simuplc-features-close").addEventListener("click",closeDialog);
+ dialog.addEventListener("click",function(e){if(e.target===dialog)closeDialog()});
+ dialog.addEventListener("keydown",function(e){if(e.key==="Escape"&&typeof dialog.close!=="function"){e.preventDefault();closeDialog()}});
+});
+</script>
+<!-- SIMUPLC PRO CTA / HMI layout 2026-11-09 -->
+<style id="simuplc-pro-cta-unified-v2">
+#btnSoporte{background:linear-gradient(135deg,#38bdf8,#0284c7)!important;color:#ffffff!important;border:1px solid #7dd3fc!important;font-weight:900!important;box-shadow:0 7px 22px rgba(2,132,199,.32)!important;white-space:nowrap!important}
+#btnSoporte::before{content:'👑 ';white-space:pre}
+body.mode-hmi #hmiProUnlockBtn{display:flex!important}
+#hmiProUnlockBtn{display:none;position:absolute;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:530;align-items:center;justify-content:center;min-height:46px;padding:0 14px;border:1px solid #7dd3fc;border-radius:999px;background:linear-gradient(135deg,#38bdf8,#0284c7);color:#ffffff;font:900 13px Arial,sans-serif;box-shadow:0 7px 22px rgba(2,132,199,.32);white-space:nowrap;cursor:pointer}
+#hmiProUnlockBtn::before{content:'👑 ';white-space:pre}
+body.full-mode #hmiProUnlockBtn{display:none!important}
+#hmiHost .hmi-zoom-controls{left:auto!important;right:12px!important;transform:none!important}
+#hmiHost.hmi-has-selection .hmi-zoom-controls{display:none!important;pointer-events:none!important}
+#hmiHost .hmi-float-settings-btn{right:12px!important;bottom:calc(68px + env(safe-area-inset-bottom,0px))!important}
+@media(max-width:560px){#hmiHost .hmi-zoom-controls button[data-hmi-zoom="fit"]{display:inline-flex!important}#hmiProUnlockBtn{font-size:12px;padding:0 10px}}
+</style>
+<script id="simuplc-hmi-pro-cta-v2">
+(function(){
+function init(){
+ var shell=document.querySelector('#hmiHost .hmi-app-shell');
+ if(!shell||document.getElementById('hmiProUnlockBtn'))return;
+ var btn=document.createElement('button');
+ btn.id='hmiProUnlockBtn';btn.type='button';btn.textContent='Desbloquear PRO';
+ btn.addEventListener('click',function(ev){
+   ev.preventDefault();ev.stopPropagation();
+   var original=document.getElementById('btnSoporte');
+   if(original)original.click();
+ });
+ shell.appendChild(btn);
+ function sync(){
+  var full=false;
+  try{full=localStorage.getItem('logicsoft_full_v1')==='1'||document.body.classList.contains('full-mode')}catch(_){full=document.body.classList.contains('full-mode')}
+  btn.style.setProperty('display',full?'none':'','important');
+ }
+ sync();window.addEventListener('simuplc-license-changed',sync);
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>
 </body></html>');
   doc.close();
 
@@ -19177,7 +19389,7 @@ body.mode-ladder:not(.modular-external-editor) #topbar{display:flex!important}
           btn.classList.add('premium-active');
         }else{
           btn.style.display = '';
-          btn.textContent = 'ACTIVA FUNCIONES';
+          btn.textContent = 'Desbloquear PRO';
           btn.classList.remove('premium-active');
         }
       }
@@ -19391,8 +19603,6 @@ body.mode-ladder:not(.modular-external-editor) #topbar{display:flex!important}
 <script src="./assets/js/codegen/variable-manager.js"></script>
 <script src="./assets/js/core/plc-profile-ui.js?v=16"></script>
 
-
-<script src="./assets/js/arduino-uno-programmer-v1.js?v=1"></script>
 
 <!-- ===== SimuPLC 1.2: HMI integrado desde V41.8 ===== -->
 <style id="simuplc-hmi-v1-style">
@@ -19819,9 +20029,8 @@ body.mode-hmi #hmiHost{top:0!important}
   }
   function hmiProjectLocked(){return !hmiIsPro()&&!hmiValidateFreeProject(project).ok;}
   function hmiShowUpgrade(message){
-    const msg=(message||'Esta función requiere SimuPLC Pro.')+'\n\nLa versión Free conserva tu proyecto y permite arranque directo, inversión de giro, estrella-triángulo y procesos con hasta 2 tanques.';
-    alert(msg);
-    try{if(typeof window.simuplcOpenPremiumOverlay==='function')window.simuplcOpenPremiumOverlay();else document.body.classList.add('show-premium');}catch(_){}
+    // Los elementos bloqueados permanecen inactivos sin mostrar avisos ni abrir compras.
+    return;
   }
   function refreshHmiPlanUi(){
     const pro=hmiIsPro(),locked=hmiProjectLocked();
@@ -23539,6 +23748,51 @@ html body.mode-ladder:not(.modular-external-editor){
     isArmed:function(){ return armed; },
     close:function(){ if(findComposerFrame() || armed) closeComposerFromBack(); }
   };
+})();
+</script>
+
+<script id="simuplc-project-backup-v1">
+(function(){
+'use strict';
+if(window.__simuplcBackupV1)return;window.__simuplcBackupV1=true;
+const keys=['logicsoft_circuits_v1','simuplc_native_saved_projects_v1','simuplc_control_saved_circuits_v1','ladder_test_phase9_projects_v1'];
+const dateKey='simuplc_backup_verified_date_v1', dbName='simuplc_backup_handle_v1';
+let handle=null, baseline=null, busy=false, status, auto=false;
+function snapshot(){const data={};for(const k of keys){const raw=localStorage.getItem(k);if(raw===null)continue;const a=JSON.parse(raw);if(!Array.isArray(a)||a.some(x=>!x||typeof x!=='object'||Array.isArray(x)))throw Error('Lista de proyectos no válida: '+k);data[k]=a;}return data;}
+function count(d){return Object.values(d).reduce((n,a)=>n+a.length,0);}
+function payload(d){return JSON.stringify({format:'SimuPLC-project-backup',version:1,createdAt:new Date().toISOString(),projects:d},null,2);}
+function setStatus(t){if(status)status.textContent=t;}
+function lastDate(){try{return localStorage.getItem(dateKey)||'';}catch(_){return '';}}
+function verified(){const d=new Date().toISOString();try{localStorage.setItem(dateKey,d);}catch(_){}setStatus('Último respaldo actualizado: '+new Date(d).toLocaleString());}
+function db(){return new Promise((resolve,reject)=>{const r=indexedDB.open(dbName,1);r.onupgradeneeded=()=>r.result.createObjectStore('settings');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
+async function setting(write,value){const d=await db();try{return await new Promise((resolve,reject)=>{const t=d.transaction('settings',write?'readwrite':'readonly');const s=t.objectStore('settings');const r=write?s.put(value,'linked'):s.get('linked');t.oncomplete=()=>resolve(r.result);t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error);});}finally{d.close();}}
+async function writeFile(h,d){const w=await h.createWritable();try{await w.write(payload(d));await w.close();}catch(e){try{await w.abort();}catch(_){}throw e;}baseline=JSON.stringify(d);verified();try{await setting(true,{handle:h,baseline});}catch(_){setStatus('Respaldo actualizado. Puede ser necesario vincularlo nuevamente al reiniciar.');}}
+function download(d){const stamp=new Date().toISOString().replace(/[:.]/g,'-');const a=document.createElement('a');const url=URL.createObjectURL(new Blob([payload(d)],{type:'application/json'}));a.href=url;a.download='SimuPLC_Respaldo_'+stamp+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);setStatus('Descarga solicitada. Comprueba que el archivo esté en Descargas.');}
+async function save(forceDownload){if(busy)return;busy=true;try{const d=snapshot();if(!count(d)){setStatus('No hay proyectos guardados para respaldar.');return;}if(!forceDownload&&typeof window.showSaveFilePicker==='function'){let h=handle;if(h&&await h.queryPermission({mode:'readwrite'})!=='granted'){if(await h.requestPermission({mode:'readwrite'})!=='granted')h=null;}if(!h){h=await window.showSaveFilePicker({suggestedName:'SimuPLC_Respaldo.json',types:[{description:'Respaldo SimuPLC',accept:{'application/json':['.json']}}]});}await writeFile(h,d);handle=h;auto=true;}else download(d);}catch(e){if(e.name!=='AbortError')setStatus('No se pudo actualizar el archivo. Usa Descargar copia: '+e.message);}finally{busy=false;}}
+function decode(raw){const p=JSON.parse(raw);if(!p||p.format!=='SimuPLC-project-backup'||p.version!==1||!p.projects||typeof p.projects!=='object'||Array.isArray(p.projects))throw Error('Archivo de respaldo no compatible');const d={};for(const k of Object.keys(p.projects)){if(!keys.includes(k)||!Array.isArray(p.projects[k])||p.projects[k].some(x=>!x||typeof x!=='object'||Array.isArray(x)))throw Error('Contenido de respaldo no válido');d[k]=p.projects[k];}return d;}
+async function restore(file){if(busy||!file)return;busy=true;try{if(file.size>50*1024*1024)throw Error('El respaldo supera 50 MB');const incoming=decode(await file.text());const current=snapshot();const next={};let added=0;for(const k of Object.keys(incoming)){const list=(current[k]||[]).slice();for(const item of incoming[k]){if(list.some(x=>JSON.stringify(x)===JSON.stringify(item)))continue;const duplicate=item.id!=null&&list.some(x=>x.id===item.id);list.push(duplicate?Object.assign({},item,{id:'backup-'+Date.now()+'-'+Math.random().toString(36).slice(2),name:(item.name||'Proyecto')+' (recuperado)'}):item);added++;}next[k]=list;}if(!added){setStatus('No hay proyectos nuevos para restaurar.');return;}if(!confirm('Se añadirán '+added+' registros sin eliminar los proyectos actuales. ¿Continuar?'))return;const previous={};const written=[];try{for(const k of Object.keys(next)){previous[k]=localStorage.getItem(k);localStorage.setItem(k,JSON.stringify(next[k]));written.push(k);}}catch(e){for(const k of written){try{if(previous[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,previous[k]);}catch(_){} }throw e;}auto=false;try{window.refreshCircuitList&&window.refreshCircuitList();}catch(_){}setStatus('Restauración completada. '+added+' registros añadidos. Cierra y vuelve a abrir Mis proyectos; si es necesario, reinicia SimuPLC.');}catch(e){setStatus('No se pudo restaurar: '+e.message);}finally{busy=false;}}
+function init(){const list=document.getElementById('circuitsList');if(!list)return;const panel=document.createElement('section');panel.style.cssText='padding:10px 0;display:grid;gap:7px;border-top:1px solid #94a3b8;';const heading=document.createElement('strong');heading.textContent='Copia de seguridad de proyectos';panel.appendChild(heading);const controls=document.createElement('div');controls.style.cssText='display:flex;gap:6px;flex-wrap:wrap';panel.appendChild(controls);function button(label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='padding:8px 10px;border:1px solid #64748b;border-radius:8px;background:#174c91;color:white;cursor:pointer;font:inherit';b.addEventListener('click',fn);controls.appendChild(b);}button('Guardar respaldo',()=>save(false));button('Descargar copia',()=>save(true));const input=document.createElement('input');input.type='file';input.accept='.json,application/json';input.hidden=true;input.addEventListener('change',()=>{const f=input.files[0];input.value='';restore(f);});panel.appendChild(input);button('Restaurar proyectos',()=>input.click());status=document.createElement('small');status.setAttribute('role','status');panel.appendChild(status);setStatus(lastDate()?'Último respaldo actualizado: '+new Date(lastDate()).toLocaleString():'Crea un respaldo externo antes de borrar los datos de Chrome.');list.parentNode.insertBefore(panel,list);setting(false).then(v=>{if(v&&v.handle){handle=v.handle;baseline=v.baseline;auto=true;}}).catch(()=>{});}
+async function tick(){if(!auto||!handle||busy||document.hidden)return;busy=true;try{const d=snapshot();if(!count(d)||JSON.stringify(d)===baseline)return;if(await handle.queryPermission({mode:'readwrite'})!=='granted'){setStatus('Hay cambios sin respaldo. Pulsa Guardar respaldo para autorizarlo.');return;}const previous=baseline?JSON.parse(baseline):{};if(keys.some(k=>(previous[k]||[]).length>(d[k]||[]).length)){auto=false;setStatus('La lista de proyectos se redujo. Pulsa Guardar respaldo si deseas actualizar la copia.');return;}await writeFile(handle,d);}catch(e){auto=false;setStatus('Respaldo automático detenido. Pulsa Guardar respaldo.');}finally{busy=false;}}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();setInterval(tick,5000);
+const noticeKey='simuplc_backup_notice_v1';
+let noticeShown=false, observed=null;
+function showBackupNotice(){
+ if(noticeShown)return;
+ noticeShown=true;
+ const overlay=document.createElement('div');overlay.style.cssText='position:fixed;inset:0;z-index:2147483647;background:rgba(15,23,42,.65);display:grid;place-items:center;padding:16px';
+ const card=document.createElement('div');card.setAttribute('role','dialog');card.setAttribute('aria-modal','true');card.setAttribute('aria-label','Protege tus proyectos');card.style.cssText='box-sizing:border-box;width:min(420px,100%);background:white;color:#0f172a;padding:22px;border-radius:16px;box-shadow:0 12px 45px #0005;font:15px/1.5 Arial,sans-serif';
+ const title=document.createElement('h2');title.textContent='⚠ Protege tus proyectos';title.style.cssText='font-size:21px;margin:0 0 10px';card.appendChild(title);
+ const p=document.createElement('p');p.textContent='Tus proyectos se guardan en el dispositivo. Si borras los datos de Chrome o del navegador, podrías perderlos. Guarda una copia de seguridad externa y actualízala cuando realices cambios.';card.appendChild(p);
+ const actions=document.createElement('div');actions.style.cssText='display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end';card.appendChild(actions);
+ function close(){try{localStorage.setItem(noticeKey,'1');}catch(_){}overlay.remove();}
+ function btn(label,primary,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='padding:10px 14px;border-radius:9px;border:1px solid #2563eb;font:600 14px Arial;cursor:pointer;background:'+(primary?'#2563eb':'white')+';color:'+(primary?'white':'#174c91');b.onclick=fn;actions.appendChild(b);return b;}
+ btn('Más tarde',false,close);const create=btn('Crear respaldo',true,()=>{close();try{window.openCircuitsModal&&window.openCircuitsModal();}catch(_){}save(false);});
+ overlay.appendChild(card);document.body.appendChild(overlay);create.focus();
+}
+function checkNotice(){try{const d=snapshot(), serialized=JSON.stringify(d);if(!count(d)){observed=serialized;return;}if(!localStorage.getItem(noticeKey)&&!lastDate()&&!noticeShown&&(observed===null||observed!==serialized)){if(document.hidden)return;showBackupNotice();}observed=serialized;}catch(_){}}
+function startNotice(){setTimeout(checkNotice,1800);setInterval(checkNotice,1800);}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',startNotice,{once:true});else startNotice();
+
 })();
 </script>
 </body>
