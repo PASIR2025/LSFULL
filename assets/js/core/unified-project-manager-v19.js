@@ -17,9 +17,6 @@
   var cancelBtn=null;
   var forceSaveAs=false;
   var currentId=null;
-  var pendingHmiProject=null;
-  var pendingHmiTimer=0;
-  var hmiReady=false;
   var newModal=null;
   var newChoiceStage=null;
   var newConfirmStage=null;
@@ -157,39 +154,12 @@
   async function getLadder(){try{if(global.SimuPLCSeparateEditors&&global.SimuPLCSeparateEditors.getLadderState)return clone(await global.SimuPLCSeparateEditors.getLadderState());}catch(_){ }return null;}
   async function getControl(){try{if(global.SimuPLCControlHost&&global.SimuPLCControlHost.getProject)return clone(await global.SimuPLCControlHost.getProject());}catch(_){ }return null;}
 
-  function hmiFrame(){return document.getElementById('simuplcModularEditorFrame');}
-  function hmiSend(cmd,data,timeout){
-    timeout=timeout||1000;
-    return new Promise(function(resolve){
-      var frame=hmiFrame(),target=frame&&frame.contentWindow;
-      if(!target){resolve({ok:false,error:'no-frame'});return;}
-      var requestId='hmi_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),done=false;
-      var tm=setTimeout(function(){finish({ok:false,error:'timeout'});},timeout);
-      function finish(v){if(done)return;done=true;clearTimeout(tm);global.removeEventListener('message',onMsg);resolve(v);}
-      function onMsg(ev){var m=ev.data||{};if(!m.__simuplcHmiHost||m.requestId!==requestId)return;finish(m);}
-      global.addEventListener('message',onMsg);
-      try{target.postMessage({__simuplcHmiHost:true,requestId:requestId,cmd:cmd,data:data},'*');}catch(e){finish({ok:false,error:String(e)});}
-    });
+  // The integrated editor owns the live state and its isolated draft.
+  function getHmi(){
+    return global.SimuPLCHMI.getProject();
   }
-  async function getHmi(){
-    var frame=hmiFrame(),src=frame&&String(frame.getAttribute('src')||'');
-    if(!frame||src.indexOf('hmi.html')<0)return undefined;
-    var res=await hmiSend('getProject',null,650);
-    if(res&&res.ok)return clone(res.data);
-    return undefined;
-  }
-  async function setHmi(project){
-    if(!project)return true;
-    var res=await hmiSend('setProject',clone(project),900);
-    if(res&&res.ok)return true;
-    pendingHmiProject=clone(project);return false;
-  }
-  async function tryApplyPendingHmi(){
-    if(!pendingHmiProject||pendingHmiTimer)return;
-    var data=clone(pendingHmiProject);
-    pendingHmiTimer=setTimeout(function(){pendingHmiTimer=0;},250);
-    var res=await hmiSend('setProject',data,1200);
-    if(res&&res.ok){pendingHmiProject=null;clearTimeout(pendingHmiTimer);pendingHmiTimer=0;}
+  function setHmi(project){
+    return global.SimuPLCHMI.loadProject(project)!==false;
   }
 
   async function captureEditor(mode){
@@ -205,7 +175,7 @@
     if(values[0]!=null)base.editors.fbd=values[0];
     if(values[1]!=null)base.editors.ladder=values[1];
     if(values[2]!=null)base.editors.control=values[2];
-    if(values[3]!==undefined&&values[3]!=null)base.editors.hmi=values[3];
+    base.editors.hmi=values[3];
     base.type=FORMAT;base.version=FORMAT_VERSION;base.name=safeName(name);base.savedAt=new Date().toISOString();base.activeEditor=activeEditor();
     try{if(global.SimuPLCVariableManager&&global.SimuPLCVariableManager.exportConfig)base.hardware=clone(global.SimuPLCVariableManager.exportConfig());}catch(_){ }
     return base;
@@ -215,7 +185,7 @@
   async function loadControl(data){if(!data)return true;try{if(global.SimuPLCControlHost&&global.SimuPLCControlHost.setProject)return (await global.SimuPLCControlHost.setProject(clone(data)))!==false;}catch(_){ }return false;}
   async function loadSingle(mode,data){
     var ok=false;
-    if(mode==='hmi'){pendingHmiProject=clone(data);setEditor('hmi');setTimeout(tryApplyPendingHmi,120);return true;}
+    if(mode==='hmi'){ok=setHmi(data);setEditor('hmi');return ok;}
     if(mode==='control'){ok=await loadControl(data);setEditor('control');return ok;}
     if(mode==='ladder'){ok=await loadLadder(data);setEditor('ladder');return ok;}
     ok=await loadFbd(data);setEditor('fbd');return ok;
@@ -225,11 +195,10 @@
     // Abrir un proyecto guardado tiene prioridad sobre cualquier borrador de recuperación anterior.
     try{if(global.SimuPLCControlHost&&global.SimuPLCControlHost.discardStartupRecovery)await global.SimuPLCControlHost.discardStartupRecovery();}catch(_){}
     var results=await Promise.all([loadFbd(e.fbd),loadLadder(e.ladder),loadControl(e.control)]);
-    if(e.hmi)pendingHmiProject=clone(e.hmi);
+    results.push(setHmi(e.hmi));
     try{if(project.hardware&&global.SimuPLCVariableManager&&global.SimuPLCVariableManager.importConfig)global.SimuPLCVariableManager.importConfig(clone(project.hardware));}catch(_){ }
     var mode=(project.activeEditor==='ladder'||project.activeEditor==='control'||project.activeEditor==='hmi')?project.activeEditor:'fbd';
     setEditor(mode);
-    if(e.hmi){if(mode==='hmi')setTimeout(tryApplyPendingHmi,120);else tryApplyPendingHmi();}
     return results.every(function(v){return v!==false;});
   }
 
@@ -237,7 +206,11 @@
     var item=getItem(id);if(!item){alert('No se encontró el proyecto.');return false;}
     var p=clone(item.simuplcProject),e=projectEditors(item),keys=['fbd','ladder','control','hmi'].filter(function(k){return !!e[k];});
     var ok=true;
-    if(keys.length<=1){var mode=keys[0]||item.primaryEditor||'fbd';ok=await loadSingle(mode,e[mode]);}
+    if(keys.length<=1){
+      var mode=keys[0]||item.primaryEditor||'fbd';
+      ok=await loadSingle(mode,e[mode]);
+      if(ok && mode!=='hmi')ok=setHmi(null);
+    }
     else ok=await loadComplete(p);
     if(ok!==false){sessionSet(item.id);refreshLibrary();closeLibrary();toast('Proyecto cargado: '+item.name);return true;}
     alert('No se pudo cargar el proyecto completo.');return false;
@@ -546,43 +519,10 @@
       }
       return false;
     }
-    if(mode==='hmi'){
-      var frame=hmiFrame();
-      pendingHmiProject=null;
-      if(pendingHmiTimer){clearTimeout(pendingHmiTimer);pendingHmiTimer=0;}
-
-      /* V24: Nuevo proyecto borra HMI en memoria y su autosave. */
-      try{localStorage.removeItem('simuplc_hmi_project_v1');}catch(_){}
-      if(!frame)return true;
-
-      var r=await hmiSend('clear',null,1800);
-      if(r&&r.ok){
-        var check=await hmiSend('getProject',null,700);
-        var els=check&&check.ok&&check.data&&Array.isArray(check.data.elements)?check.data.elements:[];
-        if(!els.length){
-          try{localStorage.removeItem('simuplc_hmi_project_v1');}catch(_){}
-          return true;
-        }
-      }
-
-      /* Respaldo fuerte si el HMI no respondió o conservó elementos. */
-      try{localStorage.removeItem('simuplc_hmi_project_v1');}catch(_){}
-      try{
-        var wasHmi=document.body&&document.body.classList.contains('mode-hmi');
-        frame.src='about:blank';
-        await new Promise(function(resolve){setTimeout(resolve,40);});
-        if(wasHmi){
-          frame.src='hmi.html?v=24-project-reset';
-          hmiReady=false;
-        }
-        return true;
-      }catch(_){return false;}
-    }
+    if(mode==='hmi')return setHmi(null);
     return false;
   }
   async function resetWholeProject(){
-    pendingHmiProject=null;
-    try{localStorage.removeItem('simuplc_hmi_project_v1');}catch(_){}
     try{if(global.SimuPLCRecoveryManager&&global.SimuPLCRecoveryManager.acknowledge)await global.SimuPLCRecoveryManager.acknowledge('nuevo-proyecto');}catch(_){}
     var okFbd=await resetEditorOnly('fbd');
     var okLadder=await resetEditorOnly('ladder');
@@ -962,7 +902,6 @@
       else if(d.action==='import')clearCurrent();
       return;
     }
-    if(d.type==='SIMUPLC_EDITOR_READY'&&d.editor==='hmi'){hmiReady=true;setTimeout(tryApplyPendingHmi,80);}
   }
 
   function init(){

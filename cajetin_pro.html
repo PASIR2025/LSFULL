@@ -1,6 +1,15 @@
 <!doctype html>
 <html lang="es">
 <head>
+<script src="./assets/js/core/lsfull-storage.js"></script>
+<script>
+// Fail closed if the isolation script is unavailable during an offline update.
+if (!window.LSFULLStorageReady) {
+  for (const name of ['localStorage', 'sessionStorage', 'indexedDB']) {
+    Object.defineProperty(window, name, {value: undefined});
+  }
+}
+</script>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
 <title>SimuPLC · Compositor PDF / Cajetín PRO</title>

@@ -1,6 +1,15 @@
 <!DOCTYPE html>
 
 <html lang="es" class="simuplc-booting"><head>
+<script src="./assets/js/core/lsfull-storage.js"></script>
+<script>
+// Fail closed if the isolation script is unavailable during an offline update.
+if (!window.LSFULLStorageReady) {
+  for (const name of ['localStorage', 'sessionStorage', 'indexedDB']) {
+    Object.defineProperty(window, name, {value: undefined});
+  }
+}
+</script>
 <script>window.__SIMUPLC_MCU_CONTROLLER_ACTIVE__ = true;</script><meta content="text/html; charset=utf-8" http-equiv="Content-Type"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>SimuPLC Lab — TON / TOFF</title>
@@ -12743,7 +12752,7 @@ body.full-mode #btnSoporte{ display:none !important; }
     }
 
     syncButton();
-    window.addEventListener('storage', syncButton);
+    window.addEventListener('lsfull:storage', syncButton);
     document.addEventListener('visibilitychange', function(){ if(!document.hidden) syncButton(); });
     setTimeout(syncButton, 300);
     setTimeout(syncButton, 1200);
@@ -14077,7 +14086,7 @@ body.simulating .hub-hit{
     const btn = document.getElementById(id);
     if (btn) btn.addEventListener('click', function(){ setTimeout(syncProfesionalToLadder, 250); setTimeout(syncProfesionalToLadder, 900); }, false);
   });
-  window.addEventListener('storage', function(ev){ if (!ev || ev.key === 'lsfull_logicsoft_full_v1') syncProfesionalToLadder(); });
+  window.addEventListener('lsfull:storage', function(ev){ if (!ev || ev.detail.key === 'lsfull_logicsoft_full_v1') syncProfesionalToLadder(); });
   window.addEventListener('message', function(ev){
     const msg = ev.data || {};
     if (msg && msg.source === 'ladder' && msg.target === 'simuplc-main' && msg.action === 'showProfesionalModal') {
@@ -19349,7 +19358,7 @@ body.mode-ladder:not(.modular-external-editor) #topbar{display:flex!important}
 
   setTimeout(function(){ bindMainButton(); syncFullVisual(); }, 300);
   setTimeout(function(){ bindMainButton(); syncFullVisual(); }, 1200);
-  window.addEventListener('storage', syncFullVisual);
+  window.addEventListener('lsfull:storage', syncFullVisual);
   window.addEventListener('message', function(ev){
     var msg = ev.data || {};
     if(msg && msg.type === 'SIMUPLC_OPEN_PREMIUM'){
@@ -21142,9 +21151,16 @@ body.mode-hmi #hmiHost{top:0!important}
     if(!dom.canvas)return;let saved=null;try{saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||'null');}catch(e){}project=normalizeProject(saved);simulationRunning=false;simulationPaused=false;hardStopped=true;bind();renderCanvas();renderMode();refreshHmiPlanUi();requestRuntime(true);
     window.startAllSimulations=startAllSimulations;window.stopAllSimulations=stopAllSimulations;
     function refreshExternalState(){const io=externalIo();if(io&&io.getState){const ext=io.getState();if(ext&&ext.ready){if(project.source!=='control'){Object.keys(ext.inputs||{}).forEach(function(tag){if(project.source==='ladder')ladderPost('setInput',{tag:tag,value:!!ext.inputs[tag]});else setFbdInput(tag,!!ext.inputs[tag]);});Object.keys(ext.analogInputs||{}).forEach(function(tag){if(project.source==='ladder')ladderPost('setAnalogInput',{tag:tag,value:Number(ext.analogInputs[tag])});else setFbdAnalogInput(tag,Number(ext.analogInputs[tag]));});}}}updateRuntimeUi();}
-    window.SimuPLCHMI={getProject:function(){return clone(project);},discardStartupRecovery:function(){stopAllSimulations();try{localStorage.removeItem(STORAGE_KEY);}catch(_){}project=normalizeProject(blankTemplate());project.mode='design';selectedId=null;persist();renderCanvas();renderMode();refreshHmiPlanUi();return true;},loadProject:function(data){stopAllSimulations();project=normalizeProject(data);selectedId=null;persist();renderCanvas();renderMode();refreshHmiPlanUi();const check=hmiValidateFreeProject(project);if(!check.ok&&!hmiIsPro())setTimeout(function(){alert('Proyecto cargado en modo solo lectura. '+check.message);},80);return true;},newProject:function(){stopAllSimulations();applyTemplate('blank');},applyMotorTemplate:function(){applyTemplate('motor-start-stop');},applyTankTemplate:function(){applyTemplate('tank-fill');},applyPidLevelTemplate:function(){applyTemplate('pid-level');},applyReversingTemplate:function(){applyTemplate('reversing');},applyStarDeltaTemplate:function(){applyTemplate('star-delta');},applyConveyorEjectorTemplate:function(){applyTemplate('conveyor-ejector');},start:function(){if(hmiProjectLocked()){hmiShowUpgrade(hmiValidateFreeProject(project).message);return false;}return startAllSimulations();},stop:stopAllSimulations,pause:pauseSimulation,setInput:setInput,setAnalogInput:setAnalogInput,setAnalogInputs:setAnalogInputsBatch,syncInputs:syncAllInputs,syncAnalogInputs:syncAllAnalogInputs,refreshExternalState:refreshExternalState,isRunning:function(){return !!simulationRunning;},isOperationMode:function(){return !!(project&&project.mode==='operate');},setTankLevel:function(id,level){const el=project.elements.find(e=>e.id===id&&e.type==='tank');if(el)setTankLevel(el,level,true);},onEditorModeChanged:function(mode){if(mode==='fbd'||mode==='ladder'||mode==='control'){lastProgramEditor=mode;dom.host.classList.remove('hmi-kiosk');}if(mode==='hmi'){if(!['fbd','ladder','control'].includes(project.source))project.source=lastProgramEditor;dom.source.value=project.source;refreshHmiPlanUi();setUiCollapsed(!!project.uiCollapsed);setTimeout(fitCanvas,30);requestRuntime(true);}}};
+    window.SimuPLCHMI={getProject:function(){return clone(project);},discardStartupRecovery:function(){stopAllSimulations();try{localStorage.removeItem(STORAGE_KEY);}catch(_){}project=normalizeProject(blankTemplate());project.mode='design';selectedId=null;persist();renderCanvas();renderMode();refreshHmiPlanUi();return true;},loadProject:function(data){
+      // Old projects may have no HMI. Never inherit a previous screen or the demo.
+      if(!data || (Array.isArray(data) && !data.length) ||
+         (!data.type && !Object.keys(data).length) ||
+         (!data.type && Array.isArray(data.elements) && !data.elements.length)){
+        return window.SimuPLCHMI.discardStartupRecovery();
+      }
+      stopAllSimulations();project=normalizeProject(data);selectedId=null;persist();renderCanvas();renderMode();refreshHmiPlanUi();const check=hmiValidateFreeProject(project);if(!check.ok&&!hmiIsPro())setTimeout(function(){alert('Proyecto cargado en modo solo lectura. '+check.message);},80);return true;},newProject:function(){stopAllSimulations();applyTemplate('blank');},applyMotorTemplate:function(){applyTemplate('motor-start-stop');},applyTankTemplate:function(){applyTemplate('tank-fill');},applyPidLevelTemplate:function(){applyTemplate('pid-level');},applyReversingTemplate:function(){applyTemplate('reversing');},applyStarDeltaTemplate:function(){applyTemplate('star-delta');},applyConveyorEjectorTemplate:function(){applyTemplate('conveyor-ejector');},start:function(){if(hmiProjectLocked()){hmiShowUpgrade(hmiValidateFreeProject(project).message);return false;}return startAllSimulations();},stop:stopAllSimulations,pause:pauseSimulation,setInput:setInput,setAnalogInput:setAnalogInput,setAnalogInputs:setAnalogInputsBatch,syncInputs:syncAllInputs,syncAnalogInputs:syncAllAnalogInputs,refreshExternalState:refreshExternalState,isRunning:function(){return !!simulationRunning;},isOperationMode:function(){return !!(project&&project.mode==='operate');},setTankLevel:function(id,level){const el=project.elements.find(e=>e.id===id&&e.type==='tank');if(el)setTankLevel(el,level,true);},onEditorModeChanged:function(mode){if(mode==='fbd'||mode==='ladder'||mode==='control'){lastProgramEditor=mode;dom.host.classList.remove('hmi-kiosk');}if(mode==='hmi'){if(!['fbd','ladder','control'].includes(project.source))project.source=lastProgramEditor;dom.source.value=project.source;refreshHmiPlanUi();setUiCollapsed(!!project.uiCollapsed);setTimeout(fitCanvas,30);requestRuntime(true);}}};
   }
-  window.addEventListener('storage',function(ev){if(ev&&ev.key==='lsfull_logicsoft_full_v1')setTimeout(refreshHmiPlanUi,0);});
+  window.addEventListener('lsfull:storage',function(ev){if(ev&&ev.detail.key==='lsfull_logicsoft_full_v1')setTimeout(refreshHmiPlanUi,0);});
   window.addEventListener('simuplc-license-changed',function(){setTimeout(refreshHmiPlanUi,0);});
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
@@ -22054,9 +22070,9 @@ body.mode-hmi #hmiHost{top:0!important}
       loadedBase=await window.SimuPLCProject.loadUnifiedProject(baseObj);
     }
     const controlData=editors.control||obj.control||null;
-    const hmiData=editors.hmi||obj.hmi||null;
+    const hmiData=Object.prototype.hasOwnProperty.call(editors,'hmi')?editors.hmi:obj.hmi;
     if(controlData&&window.SimuPLCControlHost&&window.SimuPLCControlHost.setProject) await window.SimuPLCControlHost.setProject(controlData);
-    if(hmiData&&window.SimuPLCHMI&&window.SimuPLCHMI.loadProject) window.SimuPLCHMI.loadProject(hmiData);
+    window.SimuPLCHMI.loadProject(hmiData);
     if(obj.activeEditor==='hmi'&&hmiData) setEditor('hmi');
     else if(obj.activeEditor==='control'&&controlData) setEditor('control');
     else if(obj.activeEditor==='ladder') setEditor('ladder');
@@ -23451,7 +23467,7 @@ html body.mode-ladder:not(.modular-external-editor){
 <!-- SIMUPLC FBD AI INPUT SIGNAL SELECTOR V2: selector informativo 0-3.3V / 0-5V / 0-10V / 0-20mA / 4-20mA; RAW y escalado sin cambios -->
 
 <!-- ===== SimuPLC V19: sistema unificado de guardado FBD/Ladder/CONTROL/HMI ===== -->
-<script src="./assets/js/core/unified-project-manager-v19.js?v=25.1"></script>
+<script src="./assets/js/core/unified-project-manager-v19.js?v=25.2"></script>
 <script src="./assets/js/core/pdf-composer-v25.js?v=25.4"></script>
 <script id="simuplc-cajetin-history-back-v1">
 (function(){
@@ -23602,7 +23618,7 @@ html body.mode-ladder:not(.modular-external-editor){
 'use strict';
 if(window.__simuplcBackupV1)return;window.__simuplcBackupV1=true;
 const keys=['logicsoft_circuits_v1','simuplc_native_saved_projects_v1','simuplc_control_saved_circuits_v1','ladder_test_phase9_projects_v1'];
-const dateKey='simuplc_backup_verified_date_v1', dbName='simuplc_backup_handle_v1';
+const dateKey='simuplc_backup_verified_date_v1', dbName='lsfull:simuplc_backup_handle_v1';
 let handle=null, baseline=null, busy=false, status, auto=false;
 function snapshot(){const data={};for(const k of keys){const raw=localStorage.getItem(k);if(raw===null)continue;const a=JSON.parse(raw);if(!Array.isArray(a)||a.some(x=>!x||typeof x!=='object'||Array.isArray(x)))throw Error('Lista de proyectos no válida: '+k);data[k]=a;}return data;}
 function count(d){return Object.values(d).reduce((n,a)=>n+a.length,0);}

@@ -1,6 +1,15 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<script src="./assets/js/core/lsfull-storage.js"></script>
+<script>
+// Fail closed if the isolation script is unavailable during an offline update.
+if (!window.LSFULLStorageReady) {
+  for (const name of ['localStorage', 'sessionStorage', 'indexedDB']) {
+    Object.defineProperty(window, name, {value: undefined});
+  }
+}
+</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <script id="simuplc-embedded-frame-early">try{if(window.self!==window.top)document.documentElement.classList.add('simuplc-embedded-frame')}catch(e){}</script>
@@ -10191,7 +10200,7 @@ body.simuplc-ladder-pdf #simuplcLadderPdfBrand{display:block!important;position:
   else init();
   setTimeout(init, 300);
   setTimeout(syncFull, 1200);
-  window.addEventListener('storage', syncFull);
+  window.addEventListener('lsfull:storage', syncFull);
 })();
 </script>
 <script id="simuplc-ladder-analog-pro-gate-v8">

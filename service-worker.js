@@ -1,8 +1,9 @@
 /* SimuPLC V16 - Service Worker offline-first. */
-const CACHE_NAME = 'lsfull-v25-5a89c57';
+const CACHE_NAME = 'lsfull-storage-v1';
 const APP_SHELL = [
   "./",
   "./index.html",
+  "./assets/js/core/lsfull-storage.js",
   "./.nojekyll",
   "./HMI_ANALOGICO_PRUEBA.png",
   "./HMI_ANALOGICO_PRUEBA_MOVIL.png",
@@ -110,8 +111,7 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.map((key) => !key.startsWith("lsfull-") || key === CACHE_NAME ? Promise.resolve() : caches.delete(key))))
+    caches.delete('lsfull-v25-5a89c57')
       .then(() => self.clients.claim())
   );
 });
@@ -162,6 +162,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  if (!url.href.startsWith(self.registration.scope)) return;
   const isNavigation = request.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('.html');
   event.respondWith(isNavigation ? networkFirst(request, url) : cacheFirst(request, url));
 });

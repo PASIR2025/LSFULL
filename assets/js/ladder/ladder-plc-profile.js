@@ -93,7 +93,7 @@
     updateUi();
     // El parent comparte localStorage; si Ladder se abre solo, mantiene el perfil persistido.
     try {
-      const parentApi = global.parent && global.parent !== global && global.parent.SimuPLCPLCProfile;
+      const parentApi = global.parent && global.parent !== global && global.parent.LSFULLStorageReady && global.parent.SimuPLCPLCProfile;
       if (parentApi && parentApi.getId) setProfileFromParent(parentApi.getId());
     } catch (_) {}
   }
