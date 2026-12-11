@@ -141,7 +141,10 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as browser:
       document.getElementById('modeFBDBtn').click();await deserializeFBD(f);
       await SimuPLCSeparateEditors.loadLadderState(l);
       await SimuPLCControlHost.setProject({type:'simuplc-control-v1',version:30,
-        elements:[{id:'e1',type:'line_l',x:200,y:100,w:60,h:60,rotation:0,label:'L'}],wires:[]});
+        elements:[{id:'e1',type:'line_l',x:200,y:100},{id:'e2',type:'pb_no',x:180,y:240},
+          {id:'e3',type:'pe_independent',x:400,y:100},{id:'e4',type:'physical_earth',x:393,y:340}],
+        wires:[{id:'w1',a:{e:'e1',t:'1'},b:{e:'e2',t:'3'},wireColor:'#8437da'},
+          {id:'w2',a:{e:'e3',t:'PE'},b:{e:'e4',t:'PE'}}]});
       SimuPLCHMI.applyTankTemplate();
       const panel=SimuPLCHMI.getProject();
       Object.assign(panel.elements[1],{x:333,y:217,tag:'Q4',label:'Bomba prueba'});
@@ -160,7 +163,9 @@ with tempfile.TemporaryDirectory() as profile, sync_playwright() as browser:
     def check(p,x):
         actual=ev(summary,p['editors'])
         print('combined',actual)
-        assert actual==[4,3,4,3,1,11,x]
+        assert actual==[4,3,4,3,4,11,x]
+        wires=p['editors']['control']['wires']
+        assert wires[0]['wireColor']=='#8437da' and wires[1]['a']['t']==wires[1]['b']['t']=='PE'
     check(item['simuplcProject'],40)
     check(ev("SimuPLCHMIProject.makeComplete('Test')"),40)
     ev("""()=>{nodes[0].el.style.left='177px';document.body.dispatchEvent(new Event('change',{bubbles:true}))}""")
