@@ -272,12 +272,18 @@ window.FBDRoutes = (function(){
         svg.append(crest);
       }
     }
-    drawDots(wires);
+    const labels=connections.filter(c=>c.mode==='label'&&c.srcBranch?.path.isConnected && routes.has(c.srcBranch.path))
+      .map(c=>({from:c.from,path:c.srcBranch.path}));
+    drawDots(wires.concat(labels));
   }
   let pending=0;
   new MutationObserver(records=>{
     if(pending || !records.some(r=>[...r.addedNodes,...r.removedNodes].some(n=>n.classList?.contains('wire-hit')))) return;
     pending=requestAnimationFrame(()=>{pending=0;decorate();});
   }).observe(svg,{childList:true});
-  return {bind,startDrag,connectInput};
+  function label(path,points){
+    routes.set(path,compact(points));
+    if(!pending) pending=requestAnimationFrame(()=>{pending=0;decorate();});
+  }
+  return {bind,startDrag,connectInput,label};
 })();

@@ -6934,6 +6934,7 @@ body.simuplc-ladder-pdf #simuplcLadderPdfBrand{display:block!important;position:
     };
 
     function markModelDirty(){
+      window.EditorHistory?.schedule();
       if(!state.proPerf) return;
       state.proPerf.modelDirty = true;
       state.proPerf.uiDirty = true;
@@ -7069,6 +7070,7 @@ body.simuplc-ladder-pdf #simuplcLadderPdfBrand{display:block!important;position:
     };
 
     window.tryLoadModel = tryLoadModel = function(model){
+      window.EditorHistory?.reset();
       if(model && (model.type === 'ladder-free-pro' || model.type === 'ladder-free-pro-industrial')){
         state.ladder = normalizeFreeModel(model);
         state.proWires = Array.isArray(model.proWires) ? model.proWires : [];
@@ -10689,3 +10691,6 @@ html.simuplc-embedded-frame body.ladder-embedded #simuplcChildRibbonLaneV1{displ
 <!-- ===== FIN SIMUPLC LADDER AO SELECTOR V1 ===== -->
 
 <!-- SIMUPLC LADDER AI INPUT SIGNAL SELECTOR V2: selector informativo; lógica RAW/escalado sin cambios -->
+
+<link rel="stylesheet" href="./assets/css/edit-tools.css">
+<script src="./assets/js/shared/edit-history.js"></script>

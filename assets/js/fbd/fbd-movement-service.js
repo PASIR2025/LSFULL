@@ -23,7 +23,7 @@
     var sx=0,sy=0,ix=0,iy=0,dragging=false,raf=0,px=0,py=0;
 
     // Measure once on the first move, never on a simple tap or per frame.
-    let guides=null;
+    let guides=null,moveSet=null;
     function measure(){
       const scale=adapter.getScale(), rect=el.getBoundingClientRect();
       const xs=[],ys=[];
@@ -33,7 +33,7 @@
         return {output:pin.classList.contains('output'),y:r.top+r.height/2};
       });
       for(const other of document.querySelectorAll('#workspace .node')){
-        if(other===el) continue;
+        if(other===el||other.classList.contains('batch')) continue;
         const r=other.getBoundingClientRect();
         xs.push(ix+(r.left+r.width/2-rect.left-rect.width/2)/scale);
         for(const pin of pins(other)){
@@ -63,6 +63,7 @@
     function applyPos(){
       raf=0;
       var point=position();
+      if(moveSet) moveSet(point.x-ix,point.y-iy);
       el.style.left=point.x+'px';
       el.style.top=point.y+'px';
       try{ document.body.classList.add('dragging-node'); }catch(_e){}
@@ -73,6 +74,8 @@
       if(!raf) raf=requestAnimationFrame(applyPos);
     }
     function begin(clientX,clientY){
+      moveSet=global.FBDGroups?.begin(node);
+      if(moveSet===false)return;
       guides=null;
       sx=clientX; sy=clientY;
       ix=parseFloat(el.style.left)||0; iy=parseFloat(el.style.top)||0;
@@ -84,6 +87,7 @@
       try{ global.__libGestureActive=false; }catch(_e){}
       if(raf){ cancelAnimationFrame(raf); raf=0; }
       var point=position();
+      if(moveSet) moveSet(point.x-ix,point.y-iy);
       el.style.left=point.x+'px'; el.style.top=point.y+'px';
       adapter.flushConnections();
       try{ document.body.classList.remove('dragging-node'); }catch(_e){}
@@ -108,6 +112,7 @@
       if(adapter.getSimulation() || adapter.getSelectedNode()!==node) return;
       event.preventDefault();
       begin(event.clientX,event.clientY);
+      if(!dragging) return;
       document.addEventListener('mousemove',onMouseMove);
       document.addEventListener('mouseup',onMouseUp);
     });
@@ -134,6 +139,7 @@
       var touch=event.changedTouches && event.changedTouches[0];
       if(!touch) return;
       begin(touch.clientX,touch.clientY);
+      if(!dragging) return;
       document.addEventListener('touchmove',onTouchMove,{passive:false});
       document.addEventListener('touchend',onTouchEnd);
       document.addEventListener('touchcancel',onTouchEnd);

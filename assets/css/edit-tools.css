@@ -1,0 +1,16 @@
+#topbar #undoBtn::before,#topbar #redoBtn::before,#topbar #fbdSelect::before{content:none!important}
+#topbar :is(#undoBtn,#redoBtn,#fbdSelect),body .toolbar-group :is(#undoBtn,#redoBtn){
+ font:700 23px/1 system-ui!important;min-width:42px!important;flex-shrink:0!important;padding:6px!important;
+}
+body:not(.mode-fbd) #topbar #fbdSelect,body:not(.mode-fbd):not(.mode-ladder) #topbar #redoBtn{display:none!important}
+:is(#undoBtn,#redoBtn):disabled{opacity:.45}
+#fbdGroupMenu{position:fixed;z-index:200000;background:#fff;padding:5px;border:1px solid #aac2df;
+ border-radius:12px;box-shadow:0 6px 24px #102f5544;width:218px;max-height:75vh;overflow:auto}
+#fbdGroupMenu button{display:block;width:100%;background:white;color:#193251;border:0;font:600 14px system-ui;padding:11px;text-align:left}
+#fbdGroupMenu button:hover{background:#dcefff}
+#fbdBox{display:none;position:fixed;pointer-events:none;z-index:190000;background:#008aff18;border:2px dashed #008aff}
+#workspace .node.batch,#topbar #fbdSelect.batch{outline:4px dashed #009cff!important;outline-offset:4px}
+#workspace .node.position-lock::after{content:'🔒';position:absolute;right:3px;bottom:3px;font-size:17px}
+html body.mode-fbd #workspace .conn-tag{background:#0047ff!important;color:white!important;border:3px solid #0047ff!important;touch-action:none}
+html body.mode-fbd #workspace .conn-tag::before,html body.mode-fbd #workspace .conn-tag::after{display:none!important}
+html body.mode-fbd #workspace .conn-tag.signal{background:#007d50!important;border-color:#007d50!important}

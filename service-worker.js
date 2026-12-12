@@ -1,6 +1,8 @@
-/* SimuPLC LSFULL 3.9.1 · refrescar trazado Ladder y FBD sin purgar datos. */
+/* SimuPLC LSFULL 3.9.3 · edición e historial Ladder y FBD sin purgar datos. */
 const CACHE_NAME = 'lsfull-storage-v1';
 const EDITOR_SHELL = [
+  './assets/js/fbd/fbd-labels.js','./assets/js/fbd/fbd-groups.js',
+  './assets/css/edit-tools.css','./assets/js/shared/edit-history.js',
   './','./index.html','./control.html','./ladder_mobile_compact.html',
   './control.html?v=25.12-project-stability','./ladder_mobile_compact.html?v=25.2',
   './assets/js/fbd/fbd-movement-service.js',

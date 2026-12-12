@@ -5230,6 +5230,7 @@ function attachDragToTag(branch){
   const tag = branch.tagEl;
   let dragging=false, sx=0, sy=0, ox=0, oy=0;
   const start=(ev)=>{
+    if(simulation)return;
     ev.stopPropagation();
     dragging=true;
     const pt=(ev.touches? ev.touches[0]:ev);
@@ -5244,8 +5245,7 @@ function attachDragToTag(branch){
     if(!dragging) return;
     const pt=(ev.touches? ev.touches[0]:ev);
     const wp=clientToWorkspace(pt.clientX, pt.clientY);
-    branch.tx = ox + (wp.x - sx);
-    branch.ty = oy + (wp.y - sy);
+    FBDLabels.snap(branch,ox+wp.x-sx,oy+wp.y-sy);
     renderBranch(branch);
     ev.preventDefault?.();
   };
@@ -5289,6 +5289,7 @@ function createBranch({fromHub, hub, fromPin, pinEl, text}){
   path.addEventListener('touchstart', onLP, {passive:false});
   hit .addEventListener('mousedown', onLP);
   hit .addEventListener('touchstart', onLP, {passive:false});
+  FBDLabels.place(branch);
   attachDragToTag(branch);
   renderBranch(branch);
   const onSel=(e)=>{ e.stopPropagation(); selectedBranch=branch; selectTag(tag); };
@@ -5297,6 +5298,7 @@ function createBranch({fromHub, hub, fromPin, pinEl, text}){
   return branch;
 }
 function renderBranch(branch){
+  if(!branch.fromHub) return FBDLabels.render(branch);
   const sx = branch.fromHub ? branch.hub.x : terminalEdge(branch.pinEl).x;
   const sy = branch.fromHub ? branch.hub.y : terminalEdge(branch.pinEl).y;
   const ex = branch.tx, ey = branch.ty;
@@ -6024,6 +6026,7 @@ console.log("SIMUPASIR listo: biblioteca en menú, guardar/importar JSON con nom
       if(!document.body || !document.body.classList.contains('mode-fbd')) return;
       e.preventDefault();
       e.stopImmediatePropagation();
+      if(window.FBDGroups?.remove()) return;
       __delDbg('keydown ' + e.key);
       try {
         var documentationApi=window.SimuPLCFbdDocumentation;
@@ -9414,39 +9417,10 @@ document.addEventListener('DOMContentLoaded', function(){
 })();
 
 // --- 1) Sistema de historial (instantáneas) ---
-let __history = [];
-let __historyPtr = -1;
-let __historyBusy = false;
-
-function pushHistory(label=''){
-  if(__historyBusy) return; // evita push durante import
-  try{
-    const snap = exportState();
-    // cortar rama futura si deshicimos
-    if(__historyPtr < __history.length - 1){
-      __history = __history.slice(0, __historyPtr + 1);
-    }
-    __history.push({ data: snap, label });
-    __historyPtr = __history.length - 1;
-  }catch(e){
-    console.warn('No se pudo hacer snapshot:', e);
-  }
-}
-
-function undo(){
-  if(__historyPtr <= 0) return;
-  __historyPtr--;
-  const entry = __history[__historyPtr];
-  if(!entry) return;
-  importState(entry.data);
-}
-
-document.addEventListener('keydown', (e)=>{
-  if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='z'){
-    e.preventDefault();
-    undo();
-  }
-});
+let __historyBusy=false;
+function pushHistory(){window.EditorHistory?.schedule();}
+function undo(){window.EditorHistory?.step(-1);}
+function redo(){window.EditorHistory?.step(1);}
 
 // --- 2) Exportar/Importar estado (ligero) ---
 function exportState(){
@@ -15309,6 +15283,8 @@ body.ladder-pro-only.library-collapsed .ladder-library-open-floating{
           active: el && el.classList && el.classList.contains('active') ? 1 : 0,
           reference: el && el.dataset ? (el.dataset.reference || n.reference || el.dataset.ioLabel || null) : (n.reference || null),
           params: {
+            ...(n.groupId?{groupId:n.groupId}:{}),
+            ...(n.locked?{locked:true}:{}),
             reference: el && el.dataset ? (el.dataset.reference || n.reference || el.dataset.ioLabel || null) : (n.reference || null),
             ioLabel: el && el.dataset ? (el.dataset.reference || el.dataset.ioLabel || n.reference || null) : (n.reference || null),
             inputMode: el && el.dataset ? (el.dataset.inputMode || el.dataset.mode || null) : null,
@@ -15332,8 +15308,8 @@ body.ladder-pro-only.library-collapsed .ladder-library-open-floating{
           toPin: toIndex >= 0 ? toIndex + 1 : 1,
           mode: c.mode || 'wire',
           bends: arr(c.bends).map(b => ({ x:num(b.x), y:num(b.y) })),
-          srcTag: c.srcBranch ? { tx:num(c.srcBranch.tx), ty:num(c.srcBranch.ty) } : null,
-          dstTag: c.dstBranch ? { tx:num(c.dstBranch.tx), ty:num(c.dstBranch.ty) } : null
+          srcTag: c.srcBranch ? { tx:num(c.srcBranch.tx), ty:num(c.srcBranch.ty), bends:arr(c.srcBranch.bends) } : null,
+          dstTag: c.dstBranch ? { tx:num(c.dstBranch.tx), ty:num(c.dstBranch.ty), bends:arr(c.dstBranch.bends) } : null
         };
       }).filter(c => c.fromId && c.toId),
       settings: {
@@ -15404,6 +15380,7 @@ body.ladder-pro-only.library-collapsed .ladder-library-open-floating{
 
   function loadFBD(data){
     data = normalizeFBD(clone(data));
+    window.FBDGroups?.clear();
     clearFBD();
 
     const counts = (data.settings && data.settings.counts) || data.counts || {};
@@ -15437,6 +15414,8 @@ body.ladder-pro-only.library-collapsed .ladder-library-open-floating{
       if (!n || !n.el) return;
 
       n.id = ns.id;
+      if(ns.params?.groupId) n.groupId=ns.params.groupId;
+      if(ns.params?.locked) n.locked=true;
       if (ns.name) n.name = ns.name;
       if (ns.code) {
         n.code = ns.code;
@@ -15538,11 +15517,13 @@ body.ladder-pro-only.library-collapsed .ladder-library-open-floating{
         if (cs.srcTag && conn.srcBranch) {
           conn.srcBranch.tx = num(cs.srcTag.tx);
           conn.srcBranch.ty = num(cs.srcTag.ty);
+          conn.srcBranch.bends=arr(cs.srcTag.bends);
           try { if (typeof renderBranch === 'function') renderBranch(conn.srcBranch); } catch(e){}
         }
         if (cs.dstTag && conn.dstBranch) {
           conn.dstBranch.tx = num(cs.dstTag.tx);
           conn.dstBranch.ty = num(cs.dstTag.ty);
+          conn.dstBranch.bends=arr(cs.dstTag.bends);
           try { if (typeof renderBranch === 'function') renderBranch(conn.dstBranch); } catch(e){}
         }
       } else {
@@ -15550,6 +15531,8 @@ body.ladder-pro-only.library-collapsed .ladder-library-open-floating{
       }
     });
 
+    window.FBDGroups?.show();
+    window.EditorHistory?.reset();
     const view = (data.settings && data.settings.view) || data.view || {};
     try {
       if (typeof scale !== 'undefined' && typeof view.scale === 'number') scale = view.scale;
@@ -19111,6 +19094,7 @@ body.mode-ladder:not(.modular-external-editor) #topbar{display:flex!important}
 <script src="./assets/js/fbd/fbd-simulation-service.js"></script>
 <script src="./assets/js/fbd/fbd-selection-service.js"></script>
 <script src="./assets/js/fbd/fbd-wire-geometry.js"></script>
+<script src="./assets/js/fbd/fbd-labels.js"></script>
 <script src="./assets/js/fbd/fbd-segments.js"></script>
 <script src="./assets/js/fbd/fbd-wiring-service.js"></script>
 <script src="./assets/js/fbd/fbd-movement-service.js"></script>
@@ -22398,7 +22382,9 @@ body.mode-fbd #wires .bend-handle{fill:#f59e0b!important;stroke:#7c4a03!importan
       document.getElementById('burger'),
       document.getElementById('btnEdit'),
       document.getElementById('deleteBtn'),
+      document.getElementById('fbdSelect'),
       document.getElementById('undoBtn'),
+      document.getElementById('redoBtn'),
       document.getElementById('simulate'),
       document.getElementById('stop'),
       document.getElementById('btnCleanMode'),
@@ -23334,5 +23320,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
 })();
 </script>
+<script src="./assets/js/fbd/fbd-groups.js"></script>
+<link rel="stylesheet" href="./assets/css/edit-tools.css">
+<script src="./assets/js/shared/edit-history.js"></script>
 </body>
 </html>
