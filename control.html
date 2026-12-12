@@ -946,9 +946,18 @@ left:calc(50% + 3px);
 @media(max-width:600px){.tx-control-panel{bottom:8px;width:calc(100vw - 12px);padding:10px 11px;border-radius:13px}.tx-control-slider-wrap{gap:6px}.tx-control-slider{height:42px}.tx-control-head b{font-size:11px}.tx-control-readout{font-size:10px}}
 
 /* === SimuPLC VFD V3 · motor dinámico, control LOCAL/EXTERNO y rampas === */
-.motor-rotor{width:48%!important;border:2px solid rgba(15,118,110,.55)!important;border-radius:50%!important;background:conic-gradient(from 0deg,rgba(5,150,105,.96) 0 11%,transparent 11% 24%,rgba(5,150,105,.96) 24% 36%,transparent 36% 49%,rgba(5,150,105,.96) 49% 61%,transparent 61% 74%,rgba(5,150,105,.96) 74% 86%,transparent 86% 100%)!important;box-shadow:0 0 0 3px rgba(255,255,255,.72) inset,0 0 8px rgba(5,150,105,.38)!important;opacity:.96}
+/* Unequal sectors and a single index keep the shaft readable on video. */
+.motor-rotor{width:48%!important;border:2px solid #08765f!important;border-radius:50%!important;background:conic-gradient(from -22deg,#049668 0 57deg,transparent 57deg 119deg,#188c7680 119deg 149deg,transparent 149deg 222deg,#188c7659 222deg 245deg,transparent 245deg)!important;box-shadow:inset 0 0 0 2px #ffffffb0!important}
+.motor-tail{position:absolute;inset:0;border-radius:50%;background:conic-gradient(transparent 257deg,#10b981 352deg,transparent 352deg);mask-image:radial-gradient(transparent 47%,black 49%);opacity:0}
+.motor-left .motor-tail{transform:scaleX(-1)}
+.motor-running .motor-rotor[data-trail="1"] .motor-tail{opacity:.22}
+.motor-running .motor-rotor[data-trail="2"] .motor-tail{opacity:.47}
+.motor-running .motor-rotor[data-trail="3"] .motor-tail{opacity:.76}
+.motor-direction{display:none;position:absolute;transform:translate(42%,-234%);width:16%;aspect-ratio:1;pointer-events:none;z-index:5;color:white;background:#065f50;border:1px solid white;border-radius:50%}
+.simulating .motor-running .motor-direction{display:block}
+.motor-left .motor-direction{transform:translate(42%,-234%) scaleX(-1)}
 .motor-rotor::before{content:"";position:absolute;left:50%;top:50%;width:26%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:#ecfdf5;border:2px solid #047857;box-shadow:0 0 0 2px rgba(255,255,255,.72)}
-.motor-rotor::after{content:""!important;position:absolute!important;left:50%!important;top:3%!important;right:auto!important;width:5px!important;height:31%!important;transform:translateX(-50%)!important;border:0!important;border-radius:4px!important;background:#064e3b!important;box-shadow:0 0 3px rgba(255,255,255,.8)!important}
+.motor-rotor::after{content:""!important;position:absolute!important;left:50%!important;top:3%!important;right:auto!important;width:12%!important;height:30%!important;transform:translateX(-50%)!important;border:0!important;border-radius:4px!important;background:#ffdc56!important;box-shadow:0 0 0 1px #064e3b!important}
 .simulating .device.motor-running .motor-rotor{display:block;animation-timing-function:linear!important;animation-iteration-count:infinite!important}
 .device.motor-running .symbol-stage{filter:drop-shadow(0 0 5px rgba(5,150,105,.42))!important}
 .simulating .device.vfd-control .device-body-hit{pointer-events:none!important}
@@ -2440,6 +2449,8 @@ body.solid-earth #paper #wires .wire:is(.protective-earth,.pe-live){stroke-dasha
         <label class="editor-settings-check"><input id="alignmentGuides" type="checkbox"> <span>Mostrar guías de alineación</span></label>
         <label class="editor-settings-check"><input id="segmentMagnet" type="checkbox"> <span>Alinear tramos al mover cables</span></label>
         <label class="editor-settings-check"><input id="terminalMagnet" type="checkbox"> <span>Alinear bornes al mover componentes</span></label>
+        <div class="editor-settings-section-title">Animación de motores</div>
+        <label>Velocidad visual<select id="motorAnimation"><option value="slow">Suave</option><option value="balanced">Equilibrada</option><option value="fast">Rápida</option></select></label>
         <div class="editor-settings-section-title">Conductores · Diseño</div>
         <label>Representación<select id="wireDesign">
           <option value="neutral">Neutro</option><option value="custom">Colores personalizados</option>
@@ -4030,7 +4041,12 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
       else z.classList.add(sameElementTerminalConnection(state.pending,dest)||state.wires.some(w=>
         (endpointEq(w.a,dest)&&endpointEq(w.b,state.pending))||(endpointEq(w.b,dest)&&endpointEq(w.a,state.pending)))?'invalid-end':'valid-end');
     }const lab=mk('span','term-label','');if(pp&&pp.vfdControl&&String(displayLabel||'').includes('\n')){const bits=String(displayLabel||'').split('\n');lab.appendChild(mk('span','vfd-term-main',bits.shift()||''));lab.appendChild(mk('span','vfd-term-secondary',bits.join(' ')||''));}else lab.textContent=displayLabel||'';z.appendChild(lab);z.addEventListener('pointerdown',ev=>{ev.stopPropagation();const node=z.closest('.device');if(node)beginSelectedTermDragCandidate(ev,e,node);});z.addEventListener('click',ev=>termClick(ev,e,t));return z;}
-  function renderSvg(n,e,p){const st=mk('div','symbol-stage');st.style.transform=`rotate(${e.rotation||0}deg)`;const im=new Image();const key=symbolImage(p,e),tk=tintKind(e,p);im.alt=p.name||e.type;im.dataset.svgKey=key||p.img||'';im.src=SVG[key]||SVG[p.img]||'';if(tk==='source')im.classList.add('live-tint');else if(tk==='return')im.classList.add('return-tint');im.onerror=function(){this.style.display='none';const fb=mk('div','symbol-fallback',e.tag||p.name||'?');fb.style.cssText='position:absolute;inset:12px;border:2px solid #172331;background:#fff;display:grid;place-items:center;font:900 12px Arial;color:#172331';st.appendChild(fb);};st.appendChild(im);if(p.motor){const rotor=mk('div','motor-rotor');const rc=p.motorRotorCenter||{x:e.w/2,y:e.h/2};rotor.style.left=(100*rc.x/Math.max(1,p.size?p.size.w:e.w)).toFixed(4)+'%';rotor.style.top=(100*rc.y/Math.max(1,p.size?p.size.h:e.h)).toFixed(4)+'%';rotor.dataset.motorId=e.id;st.appendChild(rotor);const cfg=mk('div','motor-connection-symbol',e.motorConnection==='TRIÁNGULO'?'△':e.motorConnection==='ESTRELLA'?'Y':'');cfg.style.left=rotor.style.left;cfg.style.top=rotor.style.top;st.appendChild(cfg);}n.appendChild(st);(p.transformer3p?transformer3pTerms(e,p):(p.terms||[])).forEach(t=>n.appendChild(renderTerm(e,t)));}
+  function renderSvg(n,e,p){const st=mk('div','symbol-stage');st.style.transform=`rotate(${e.rotation||0}deg)`;const im=new Image();const key=symbolImage(p,e),tk=tintKind(e,p);im.alt=p.name||e.type;im.dataset.svgKey=key||p.img||'';im.src=SVG[key]||SVG[p.img]||'';if(tk==='source')im.classList.add('live-tint');else if(tk==='return')im.classList.add('return-tint');im.onerror=function(){this.style.display='none';const fb=mk('div','symbol-fallback',e.tag||p.name||'?');fb.style.cssText='position:absolute;inset:12px;border:2px solid #172331;background:#fff;display:grid;place-items:center;font:900 12px Arial;color:#172331';st.appendChild(fb);};st.appendChild(im);if(p.motor){const rotor=mk('div','motor-rotor');const rc=p.motorRotorCenter||{x:e.w/2,y:e.h/2};rotor.style.left=(100*rc.x/Math.max(1,p.size?p.size.w:e.w)).toFixed(4)+'%';rotor.style.top=(100*rc.y/Math.max(1,p.size?p.size.h:e.h)).toFixed(4)+'%';rotor.dataset.motorId=e.id;rotor.appendChild(mk('span','motor-tail'));
+    const direction=mk('div','motor-direction');
+    direction.style.left=rotor.style.left;
+    direction.style.top=rotor.style.top;
+    direction.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-3 7M14 10l6 2 1-6"/></svg>';
+    st.append(rotor,direction);const cfg=mk('div','motor-connection-symbol',e.motorConnection==='TRIÁNGULO'?'△':e.motorConnection==='ESTRELLA'?'Y':'');cfg.style.left=rotor.style.left;cfg.style.top=rotor.style.top;st.appendChild(cfg);}n.appendChild(st);(p.transformer3p?transformer3pTerms(e,p):(p.terms||[])).forEach(t=>n.appendChild(renderTerm(e,t)));}
 
   let motorVisualClock={raf:0,last:0,angle:new Map()};
   function stopMotorVisualLoop(){if(motorVisualClock.raf){cancelAnimationFrame(motorVisualClock.raf);motorVisualClock.raf=0;}motorVisualClock.last=0;}
@@ -4038,12 +4054,18 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
     motorVisualClock.raf=0;if(state.mode!=='simulate'){motorVisualClock.last=0;return;}
     const rotors=d.paper?d.paper.querySelectorAll('.device.motor-device.motor-running .motor-rotor'):[];
     if(!rotors.length){motorVisualClock.last=0;return;}
-    const now=Number(ts)||performance.now(),dt=Math.min(.05,Math.max(0,(now-(motorVisualClock.last||now))/1000));motorVisualClock.last=now;
+    const now=Number(ts)||performance.now(),dt=Math.min(.1,Math.max(0,(now-(motorVisualClock.last||now))/1000));motorVisualClock.last=now;
+    const speed=window.__simuplcEditorPrefs?.motorAnimation;
+    const degreesPerHz=speed==='slow'?8:speed==='fast'?24:12;
     const byId=new Map(state.elements.map(e=>[String(e.id),e]));
     rotors.forEach(rotor=>{
       const id=String(rotor.dataset.motorId||rotor.closest('.device')?.dataset.id||''),e=byId.get(id);if(!e)return;
-      const hz=Math.max(0,Number(e.motorVisualHz)||Number(e.motorFrequency)||0),dir=e.motorDirection==='left'?-1:1;let a=Number(motorVisualClock.angle.get(id))||0;
-      a=(a+dir*dt*hz*24)%360;motorVisualClock.angle.set(id,a);rotor.style.transform='translate3d(-50%,-50%,0) rotate('+a.toFixed(3)+'deg)';
+      const hz=Math.max(0,Number(e.motorVisualHz??e.motorFrequency)||0),dir=e.motorDirection==='left'?-1:1;let a=Number(motorVisualClock.angle.get(id))||0;
+      const trail=hz<7?'0':hz<22?'1':hz<42?'2':'3';
+      if(rotor.dataset.trail!==trail)rotor.dataset.trail=trail;
+      // Compress overspeed visually to keep the index readable beyond 60 Hz.
+      const visualHz=hz<=60||speed==="fast"?hz:60+24*(hz-60)/(hz-36);
+      a=(a+dir*dt*visualHz*degreesPerHz)%360;motorVisualClock.angle.set(id,a);rotor.style.transform='translate3d(-50%,-50%,0) rotate('+a.toFixed(3)+'deg)';
     });
     motorVisualClock.raf=requestAnimationFrame(motorVisualFrame);
   }
@@ -8100,7 +8122,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   'use strict';
   if(window.__SIMUPLC_EDITOR_PREFS_V1__)return;window.__SIMUPLC_EDITOR_PREFS_V1__=true;
   const KEY='simuplc_control_editor_preferences_v1';
-  const DEFAULTS={theme:'light',darkCanvas:'graphite',gridStyle:'lines',gridSize:20,snapToGrid:false,wireDirect:true,wireBridges:true,alignmentGuides:true,segmentMagnet:true,terminalMagnet:true,wireDesign:'neutral',simColors:true,simManual:true,peDashes:true,wireLight:true,wireIntensity:50,wirePrintMode:'color',wireL1:'#d81c1c',wireL2:'#d79a22',wireL3:'#2563eb',wireN:'#126fbe',wirePE:'#159447',wireDCPlus:'#dc2626',wireDCMinus:'#334155'};
+  const DEFAULTS={motorAnimation:'balanced',theme:'light',darkCanvas:'graphite',gridStyle:'lines',gridSize:20,snapToGrid:false,wireDirect:true,wireBridges:true,alignmentGuides:true,segmentMagnet:true,terminalMagnet:true,wireDesign:'neutral',simColors:true,simManual:true,peDashes:true,wireLight:true,wireIntensity:50,wirePrintMode:'color',wireL1:'#d81c1c',wireL2:'#d79a22',wireL3:'#2563eb',wireN:'#126fbe',wirePE:'#159447',wireDCPlus:'#dc2626',wireDCMinus:'#334155'};
   const $=id=>document.getElementById(id);
   const goodColor=(v,f)=>/^#[0-9a-f]{6}$/i.test(String(v||''))?String(v):f;
   function load(){let p={};try{p=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(_){}const legacyTheme=p.theme;
@@ -8139,6 +8161,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     $('alignmentGuides').checked=prefs.alignmentGuides!==false;
     $('wireLight').checked=prefs.wireLight!==false;
     $('wireIntensity').value=prefs.wireIntensity;
+    $('motorAnimation').value=prefs.motorAnimation;
     $('wireDesign').value=prefs.wireDesign;
     for(const k of ['simColors','simManual','peDashes'])$(k).checked=prefs[k];
     $('wirePrintMode').value=prefs.wirePrintMode==='mono'?'mono':'color';
@@ -8156,6 +8179,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     prefs.alignmentGuides=$('alignmentGuides').checked;
     prefs.wireLight=$('wireLight').checked;
     prefs.wireIntensity=Number($('wireIntensity').value);
+    prefs.motorAnimation=$('motorAnimation').value;
     prefs.wireDesign=$('wireDesign').value;
     for(const k of ['simColors','simManual','peDashes'])prefs[k]=$(k).checked;
     prefs.wirePrintMode=$('wirePrintMode').value;
@@ -8165,7 +8189,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   }
   function show(){const m=$('editorSettingsModal');if(!m)return;syncForm();m.classList.add('show');m.setAttribute('aria-hidden','false');}
   function hide(){const m=$('editorSettingsModal');if(!m)return;m.classList.remove('show');m.setAttribute('aria-hidden','true');}
-  function bind(){apply();syncForm();const btn=$('editorSettingsBtn'),m=$('editorSettingsModal');if(btn)btn.addEventListener('click',show);if($('editorSettingsClose'))$('editorSettingsClose').addEventListener('click',hide);if($('editorSettingsDone'))$('editorSettingsDone').addEventListener('click',hide);if(m)m.addEventListener('pointerdown',ev=>{if(ev.target===m)hide();});['editorThemeSelect','editorDarkCanvasSelect','editorGridStyle','editorGridSize','segmentMagnet','wireDirect','wireBridges','alignmentGuides','editorSnapToGrid','terminalMagnet','wireDesign','simColors','simManual','peDashes','wireLight','wireIntensity','wirePrintMode','wireColorL1','wireColorL2','wireColorL3','wireColorN','wireColorPE','wireColorDCPlus','wireColorDCMinus'].forEach(id=>{const el=$(id);if(el)el.addEventListener('input',readForm);});if($('editorSettingsReset'))$('editorSettingsReset').addEventListener('click',()=>{prefs=Object.assign({},DEFAULTS);save();window.SimuThemes.choose("original");});document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&m&&m.classList.contains('show'))hide();});}
+  function bind(){apply();syncForm();const btn=$('editorSettingsBtn'),m=$('editorSettingsModal');if(btn)btn.addEventListener('click',show);if($('editorSettingsClose'))$('editorSettingsClose').addEventListener('click',hide);if($('editorSettingsDone'))$('editorSettingsDone').addEventListener('click',hide);if(m)m.addEventListener('pointerdown',ev=>{if(ev.target===m)hide();});['editorThemeSelect','editorDarkCanvasSelect','editorGridStyle','editorGridSize','segmentMagnet','wireDirect','wireBridges','alignmentGuides','editorSnapToGrid','terminalMagnet','motorAnimation','wireDesign','simColors','simManual','peDashes','wireLight','wireIntensity','wirePrintMode','wireColorL1','wireColorL2','wireColorL3','wireColorN','wireColorPE','wireColorDCPlus','wireColorDCMinus'].forEach(id=>{const el=$(id);if(el)el.addEventListener('input',readForm);});if($('editorSettingsReset'))$('editorSettingsReset').addEventListener('click',()=>{prefs=Object.assign({},DEFAULTS);save();window.SimuThemes.choose("original");});document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&m&&m.classList.contains('show'))hide();});}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind,{once:true});else bind();
 })();
 </script>
