@@ -3031,6 +3031,11 @@ body.ladder-pro-only .branch-panel {
       }
       const pos = getPointerPos(evt);
 
+      if(evt.type==='pointercancel' && state.proWireEditDrag){
+        state.proWireEditDrag=null;
+        draw();
+        return;
+      }
       if (handleProPointerUp(pos)) return;
 
       if (state.simulationOn) {
@@ -4608,7 +4613,7 @@ body.ladder-pro-only .pro-badge{
     canvas.addEventListener('pointerdown', function(e){
       if(!isPro() || e.pointerType !== 'touch') return;
       pointers.set(e.pointerId, {pointerId:e.pointerId, clientX:e.clientX, clientY:e.clientY});
-      if(pointers.size >= 2){ stopEvent(e); beginPinch(); return; }
+      if(pointers.size >= 2){ state.proWireEditDrag=null; stopEvent(e); beginPinch(); return; }
       if(!isEditableTarget(e.clientX, e.clientY)){ stopEvent(e); beginPan(e); }
     }, true);
 
@@ -7507,6 +7512,8 @@ body.simuplc-ladder-pdf #simuplcLadderPdfBrand{display:block!important;position:
 
     function wirePointsFor(wire){
       if(!wire) return [];
+      const drag=state.proWireEditDrag;
+      if(drag && drag.wire===wire && drag.preview) return drag.preview;
       var a=getProPinById(wire.from), b=getProPinById(wire.to);
       if(!a || !b) return [];
       var internal=storedInternalRoute(wire);
@@ -7668,14 +7675,59 @@ body.simuplc-ladder-pdf #simuplcLadderPdfBrand{display:block!important;position:
     function moveVerticalBranch(){ return false; }
     window.moveVerticalBranch=moveVerticalBranch;
 
-    function beginWireRouteDrag(){
+    function beginWireRouteDrag(hit,pos){
       state.proWireEditDrag=null;
-      return false;
+      const route=wirePointsFor(hit.wire), i=hit.segmentIndex;
+      const a=route[i], b=route[i+1];
+      if(!b || a.x!==b.x || a.y===b.y) return;
+      const guides=[];
+      for(const w of state.proWires){
+        if(w===hit.wire) continue;
+        const pts=wirePointsFor(w);
+        for(let j=1;j<pts.length;j++){
+          const u=pts[j-1], v=pts[j];
+          if(u.x===v.x && u.y!==v.y) guides.push(u.x);
+        }
+      }
+      state.proWireEditDrag={wire:hit.wire,route,i,start:pos.x,guides};
     }
-    function updateWireRouteDrag(){ return false; }
-    function finishWireRouteDrag(){
+
+    function updateWireRouteDrag(pos){
+      const drag=state.proWireEditDrag;
+      if(!drag) return false;
+      const {route,i,start,guides}=drag, delta=pos.x-start;
+      if(Math.abs(delta)<4/getProZoom()){
+        drag.preview=null;
+      }else{
+        const raw=route[i].x+delta;
+        let x=snapWireCoordinate(raw), distance=7/getProZoom();
+        for(const guide of guides){
+          if(Math.abs(guide-raw)<distance){
+            distance=Math.abs(guide-raw);
+            x=guide;
+          }
+        }
+        // Retain both terminals even if the original run was entirely vertical.
+        drag.preview=compactRoutePoints([
+          ...route.slice(0,Math.max(1,i)), {x,y:route[i].y}, {x,y:route[i+1].y},
+          ...route.slice(Math.min(i+2,route.length-1))
+        ]);
+      }
+      drawCanvasOnly();
+      return true;
+    }
+
+    function finishWireRouteDrag(pos){
+      const drag=state.proWireEditDrag;
+      if(!drag) return false;
+      updateWireRouteDrag(pos);
       state.proWireEditDrag=null;
-      return false;
+      if(drag.preview && state.proWires.includes(drag.wire)){
+        saveWireFullRoute(drag.wire,drag.preview);
+        markModelDirty();
+      }
+      draw();
+      return true;
     }
 
     function nearestWireHit(x,y){
@@ -8120,9 +8172,6 @@ body.simuplc-ladder-pdf #simuplcLadderPdfBrand{display:block!important;position:
 
     function isWireEnergizedFree(w){ return !!(state.simulationOn && state.freeWireEnergy && state.freeWireEnergy[w.id]); }
 
-    function drawWireEditHandles(){
-      // Los puntos de control y el desplazamiento manual de cables están deshabilitados.
-    }
 
     function drawFreeWire(w){
       var a=getProPinById(w.from), b=getProPinById(w.to); if(!a || !b) return;
@@ -8137,7 +8186,6 @@ body.simuplc-ladder-pdf #simuplcLadderPdfBrand{display:block!important;position:
       drawOrthogonalPath(pts, {color:color, width:selected ? px(6) : px(4.5)});
       if(energized) drawOrthogonalPath(pts, {color:'#ff0000', width:px(2.4), dash:[px(16),px(10)]});
       else if(analogWire && state.simulationOn && Number.isFinite(analogValue)) drawOrthogonalPath(pts, {color:'#18a9c3', width:px(2.2), dash:[px(14),px(9)]});
-      drawWireEditHandles(w,pts);
     }
 
     function wireIncidenceByEndpoint(){
@@ -8586,8 +8634,6 @@ body.simuplc-ladder-pdf #simuplcLadderPdfBrand{display:block!important;position:
 
       var wireHit=nearestWireHit(pos.x,pos.y);
       if(wireHit){
-        // El cable se puede seleccionar para eliminarlo, pero no se arrastra
-        // ni se usa para crear puntos o derivaciones manuales.
         if(state.proWireStart){
           statusText.textContent='Selecciona un terminal de destino. Los nodos y derivaciones se generan automáticamente desde terminales compartidos.';
           draw();
@@ -8595,11 +8641,11 @@ body.simuplc-ladder-pdf #simuplcLadderPdfBrand{display:block!important;position:
         }
         state.selectedWireId=wireHit.wire.id;
         state.proWireTapPoint=null;
-        state.proWireEditDrag=null;
+        beginWireRouteDrag(wireHit,pos);
         state.proJunctionPointerGesture=null;
         state.freeSelectedId=null;
         state.selectedId=null;
-        statusText.textContent='Conductor seleccionado. Puedes eliminarlo; su recorrido se ajusta automáticamente al mover elementos.';
+        statusText.textContent='Conductor seleccionado. Arrastra un tramo vertical hacia la izquierda o la derecha.';
         draw();
         return true;
       }
@@ -8634,6 +8680,7 @@ body.simuplc-ladder-pdf #simuplcLadderPdfBrand{display:block!important;position:
 
     window.handleProPointerMove = handleProPointerMove = function(pos){
       if(!isProMode() || state.simulationOn) return false;
+      if(updateWireRouteDrag(pos)) return true;
       var now=performance.now ? performance.now() : Date.now();
       if(state.proPerf && !state.proWireStart && !state.freeDrag && (now-state.proPerf.lastPointerMoveAt)<24) return false;
       if(state.proPerf) state.proPerf.lastPointerMoveAt=now;
@@ -8677,6 +8724,7 @@ body.simuplc-ladder-pdf #simuplcLadderPdfBrand{display:block!important;position:
 
     window.handleProPointerUp = handleProPointerUp = function(pos){
       if(!isProMode() || state.simulationOn) return false;
+      if(finishWireRouteDrag(pos)) return true;
       if(state.proWireStart){
         var gesture=state.proWirePointerGesture;
         if(gesture && gesture.moved){

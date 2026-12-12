@@ -44,3 +44,21 @@ html.night-sheet body.mode-fbd #canvas{background:var(--shared-panel)!important}
     -webkit-backdrop-filter:none!important;
   }
 }
+@media screen{
+  html body.mode-fbd #workspace .node .terminal.pin-selected::before{
+    background:#007aff!important;
+    box-shadow:0 0 0 3px white,0 0 0 7px #0059c9!important;
+    opacity:1!important;
+  }
+  body.mode-fbd #wires .fbd-outline{
+    fill:none;stroke:#075ac6;stroke-width:15px;stroke-dasharray:9 6;
+    vector-effect:non-scaling-stroke;
+  }
+  html.night-sheet body.mode-fbd #wires .fbd-outline{stroke:#79e5ff}
+  body.mode-fbd #wires .fbd-outline:not(:has(+ .selected)){display:none}
+  body.mode-fbd #wires .bend-hit{r:15px}
+  body.mode-fbd #wires .bend-handle{r:6px}
+}
+#wires .fbd-outline,#wires .fbd-crest{pointer-events:none!important}
+@media print{.fbd-outline{display:none}}
+body.mode-fbd #wires :is(.wire-hit,.wire-path){touch-action:none}

@@ -5451,23 +5451,20 @@ function renderConnection(conn){
   path.setAttribute("d",d); path.setAttribute("class","wire-path");
   if(conn.selected) path.classList.add('selected');
   const val=getSourceNodeValue(conn);
-  const onSelect=(ev)=>{ ev.stopPropagation(); if(simulation) return; selectConnection(conn); };
-  hit.addEventListener('click',onSelect);
-  hit.addEventListener('touchstart',onSelect,{passive:true});
-  hit.addEventListener('contextmenu',(ev)=>{ ev.preventDefault(); ev.stopPropagation(); });
   function onPathDown(ev){
-    if(simulation) return;
-    if(ev.type==='mousedown' && ev.button!==0) return;
+    if(simulation || ev.button!==0 || !ev.isPrimary) return;
     ev.stopPropagation();
-    if (ev.cancelable) ev.preventDefault();
+    ev.preventDefault();
     selectConnection(conn);
+    window.FBDRoutes?.startDrag(conn,ev);
   }
-  path.addEventListener('mousedown',onPathDown);
-  path.addEventListener('touchstart',onPathDown,{passive:false});
-  hit .addEventListener('mousedown',onPathDown);
-  hit .addEventListener('touchstart',onPathDown,{passive:false});
+  for(const target of [hit,path]){
+    target.addEventListener('pointerdown',onPathDown);
+    target.addEventListener('contextmenu',ev=>ev.preventDefault());
+  }
   wiresSVG.appendChild(hit); wiresSVG.appendChild(path);
   conn.hit=hit; conn.path=path;
+  window.FBDRoutes?.bind(conn,s,e);
   applySignalStyles(conn, val);
   if(conn.selected && !simulation){
     conn.handles=[];
@@ -5478,7 +5475,7 @@ function renderConnection(conn){
       const c=document.createElementNS("http://www.w3.org/2000/svg","circle");
       c.setAttribute('cx',b.x); c.setAttribute('cy',b.y); c.setAttribute('r',11); c.setAttribute('class','bend-handle');
       g.appendChild(hitC); g.appendChild(c); wiresSVG.appendChild(g);
-      conn.handles.push(c);
+      conn.handles.push(g);
       const start=(ev)=>{ 
         if(simulation) return; 
         // Si la conexión ya no existe en el arreglo lógico, no hacer nada (evita que reviva un cable borrado)
@@ -19292,6 +19289,7 @@ body.mode-ladder:not(.modular-external-editor) #topbar{display:flex!important}
 <script src="./assets/js/fbd/fbd-simulation-service.js"></script>
 <script src="./assets/js/fbd/fbd-selection-service.js"></script>
 <script src="./assets/js/fbd/fbd-wire-geometry.js"></script>
+<script src="./assets/js/fbd/fbd-segments.js"></script>
 <script src="./assets/js/fbd/fbd-wiring-service.js"></script>
 <script src="./assets/js/fbd/fbd-movement-service.js"></script>
 <script src="./assets/js/fbd/fbd-component-service.js"></script>
