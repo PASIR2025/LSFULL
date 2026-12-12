@@ -69,7 +69,12 @@ def check(browser,w,h):
     wait()
     assert ev("connections[1].path.getAttribute('d').includes(' a') && document.querySelectorAll('.junction-dot').length===2")
     page.screenshot(path=f'/tmp/crossing-{w}.png')
-    print(w,'same-source bridge OK')
+    for enabled in (False,True):
+        ev("document.getElementById('controlFrame').contentDocument.getElementById('wireBridges').click()")
+        page.wait_for_function("on=>connections[1].path.getAttribute('d').includes(' a')===on",arg=enabled)
+        assert ev("document.querySelectorAll('.junction-dot').length===2 && connections.length===3")
+        assert ev("!!document.querySelector('.fbd-crest')")==enabled
+    print(w,'same-source bridge toggle OK')
     for i in [1,2]:
         ev('i=>convertWireToLabel(connections[i])',i)
         wait()

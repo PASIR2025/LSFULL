@@ -219,12 +219,25 @@ window.FBDRoutes = (function(){
     const cls=path.getAttribute("class")+" fbd-crest";
     if(crest.getAttribute("class")!==cls) crest.setAttribute("class",cls);
   }
+  const prefsKey='simuplc_control_editor_preferences_v1';
+  function readBridges(){
+    try{return JSON.parse(localStorage.getItem(prefsKey))?.wireBridges!==false;}
+    catch{return true;}
+  }
+  let bridges=readBridges();
+  window.addEventListener('lsfull:storage',event=>{
+    if(event.detail.key!==prefsKey)return;
+    const next=readBridges();
+    if(next===bridges)return;
+    bridges=next;
+    if(!pending)pending=requestAnimationFrame(()=>{pending=0;decorate();});
+  });
   function decorate(){
     signals.disconnect();
     svg.querySelectorAll('.fbd-crest,.fbd-outline').forEach(el=>el.remove());
     const wires=connections.filter(c=>c.mode!=='label' && c.path?.isConnected && routes.has(c.path));
     const vertical=[];
-    for(const c of wires){
+    if(bridges) for(const c of wires){
       const pts=routes.get(c.path);
       for(let i=1;i<pts.length;i++){
         const a=pts[i-1],b=pts[i];
@@ -238,7 +251,7 @@ window.FBDRoutes = (function(){
       let d='M'+pts[0].x+','+pts[0].y, arcs='';
       for(let i=1;i<pts.length;i++){
         const a=pts[i-1],b=pts[i], y=a.y;
-        if(same(y,b.y)){
+        if(bridges && same(y,b.y)){
           const dir=Math.sign(b.x-a.x), r=Math.max(14,Math.min(26,10/scale));
           // Only interior crossings bridge. Shared prefixes and T endpoints
           // are handled by drawDots, even on branches of the same output.
