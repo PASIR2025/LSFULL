@@ -2145,6 +2145,40 @@ body.editor-theme-dark #wirePalette{background:#202831;border-color:#536272;colo
 #wireSwatches button[aria-checked=true]{border-color:#2197ea}
 #wirePalette p{font-size:12px;font-weight:400;margin:10px 0 0;line-height:1.4}
 body:not(.simulating):not(.paint-wires) .device.selected .device-body-hit{z-index:37!important}
+#paper{--focus-blue:#0063eb;--focus-tint:rgba(0,111,255,.12)}
+body.editor-theme-dark #paper{--focus-blue:#46caff;--focus-tint:rgba(38,159,255,.20)}
+body:not(.simulating):not(.pdf-exporting) #paper .device.selected{
+  background-color:var(--focus-tint)!important;outline:2px dashed var(--focus-blue);outline-offset:4px;border-radius:4px
+}
+body:not(.simulating) #paper .device.selected::after{display:none!important}
+body:not(.simulating) #paper .device.selected .symbol-stage img{filter:brightness(0) saturate(100%) invert(29%) sepia(99%) saturate(4300%) hue-rotate(211deg)!important}
+body.editor-theme-dark:not(.simulating) #paper .device.selected .symbol-stage img{filter:brightness(0) saturate(100%) invert(76%) sepia(72%) saturate(1646%) hue-rotate(164deg)!important}
+body:not(.simulating) #paper .device.selected :is(.tag,.term-label){color:var(--focus-blue)!important}
+body:not(.simulating) #paper .device.selected .term::after{background:var(--focus-blue);border-color:var(--focus-blue)}
+#paper #wires .junction{r:var(--dot-radius,5px);stroke:none!important;pointer-events:none;fill:var(--custom,var(--auto-edit,var(--rest-wire,#172331)))}
+body.editor-theme-dark #paper #wires .junction{fill:var(--night,var(--auto-edit,#cbd5e1))}
+body.neutral-wires #paper #wires .junction{fill:var(--rest-wire,#64748b)}
+body.simulating #paper #wires .junction:is(.live,.return-live,.star-live,.capacitor-live){filter:drop-shadow(0 0 3px var(--lit,#339aff))}
+body.simulating:not(.neutral-wires) #paper #wires .junction:is(.live,.return-live){fill:var(--lit,var(--node-phase,var(--wire-l1)))!important}
+.junction.return-live{--node-phase:var(--wire-n)}
+.junction.phase-l2{--node-phase:var(--wire-l2)}
+.junction.phase-l3{--node-phase:var(--wire-l3)}
+.junction.phase-dcplus{--node-phase:var(--wire-dcplus)}
+.junction.phase-dcminus{--node-phase:var(--wire-dcminus)}
+body.no-wire-light #paper #wires .junction{filter:none!important}
+#paper #wires .junction-hit{r:var(--dot-hit,12px);stroke:none!important;fill:transparent;pointer-events:all}
+#paper #wires .pending-junction{fill:var(--focus-blue)!important}
+#paper #wires .origin-ring{r:var(--origin-size,10px);fill:none;stroke:var(--focus-blue);stroke-width:2;vector-effect:non-scaling-stroke;pointer-events:none}
+body.wiring #paper .device .term.pending::after{background:var(--focus-blue)!important;border:2px solid white!important;box-shadow:0 0 0 3px var(--focus-blue)!important;width:12px;height:12px}
+body.wiring #paper .valid-end{--candidate:#0daf62}
+body.wiring #paper .invalid-end{--candidate:#ed343b}
+body.wiring #paper .term:is(.valid-end,.invalid-end):is(:hover,:active)::after{background:var(--candidate)!important;box-shadow:0 0 0 3px var(--candidate)!important}
+body.wiring #paper #wires .junction-hit:is(.valid-end,.invalid-end):is(:hover,:active){fill:var(--candidate);fill-opacity:.6}
+#paper #wires .junction.earth-dot{fill:var(--earth,#138342)!important}
+body.editor-theme-dark #paper #wires .junction.earth-dot{fill:#49d787!important}
+body:not(.simulating) #paper #wires .junction.pending-junction{fill:var(--focus-blue)!important}
+#paper[data-wire-print=mono] #wires .junction.junction{fill:black!important}
+@media print{.wire-focus,.origin-ring,.junction-hit{display:none!important}}
 .alignment-guide{stroke:#059bc9;stroke-width:1.5;stroke-dasharray:6 4;vector-effect:non-scaling-stroke;pointer-events:none}
 body.editor-theme-dark .alignment-guide{stroke:#57e7ff}
 #wires .wire-hit{touch-action:none;vector-effect:non-scaling-stroke}
@@ -2366,6 +2400,7 @@ body.editor-theme-dark #paper #wires .wire:is(.protective-earth,.pe-live){stroke
         <label>Cuadrícula<select id="editorGridStyle"><option value="lines">Cuadritos</option><option value="dots">Puntos</option><option value="none">Sin cuadrícula</option></select></label>
         <label>Tamaño de cuadrícula<select id="editorGridSize"><option value="10">10 px</option><option value="20">20 px</option><option value="25">25 px</option><option value="40">40 px</option></select></label>
         <label class="editor-settings-check"><input id="editorSnapToGrid" type="checkbox"> <span>Ajustar componentes a la cuadrícula</span></label>
+        <label class="editor-settings-check"><input id="wireBridges" type="checkbox"> <span>Puentes en cruces sin unión</span></label>
         <label class="editor-settings-check"><input id="alignmentGuides" type="checkbox"> <span>Mostrar guías de alineación</span></label>
         <label class="editor-settings-check"><input id="segmentMagnet" type="checkbox"> <span>Alinear tramos al mover cables</span></label>
         <label class="editor-settings-check"><input id="terminalMagnet" type="checkbox"> <span>Alinear bornes al mover componentes</span></label>
@@ -3282,7 +3317,12 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
   }
   function cancelPlace(){state.placing=null;d.viewport.classList.remove('placing');document.querySelectorAll('.part-btn').forEach(b=>b.classList.remove('placing'));}
   function worldPoint(clientX,clientY){const r=d.viewport.getBoundingClientRect();return {x:(clientX-r.left-state.panX)/state.zoom,y:(clientY-r.top-state.panY)/state.zoom};}
-  function applyCamera(){d.world.style.transform=`translate(${state.panX}px,${state.panY}px) scale(${state.zoom})`;d.zoomBadge.textContent=Math.round(state.zoom*100)+'%';}
+  function applyCamera(){
+    d.paper.style.setProperty('--focus-unit',1/state.zoom+'px');
+    d.paper.style.setProperty('--dot-radius',Math.max(4.5,3.8/state.zoom)+'px');
+    d.paper.style.setProperty('--origin-size',Math.max(10,10/state.zoom)+'px');
+    d.paper.style.setProperty('--dot-hit',Math.max(7,12/state.zoom)+'px');
+    d.world.style.transform=`translate(${state.panX}px,${state.panY}px) scale(${state.zoom})`;d.zoomBadge.textContent=Math.round(state.zoom*100)+'%';}
   function zoomAt(cx,cy,z){z=clamp(z,.3,2.5);const r=d.viewport.getBoundingClientRect();const wx=(cx-r.left-state.panX)/state.zoom,wy=(cy-r.top-state.panY)/state.zoom;state.panX=(cx-r.left)-wx*z;state.panY=(cy-r.top)-wy*z;state.zoom=z;applyCamera();}
   function getCircuitBounds(margin=60){
     let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
@@ -3371,7 +3411,14 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
     return e;
   }
   function addElement(type,x,y){const p=part(type);if(!p)return;if(isPremiumLibraryType(type)&&!timerFeatureEnabled()){requestPremiumUpgrade(type);return null;}const size=p.special==='controller'?(p.size||{w:690,h:260}):(p.size||{w:82,h:82});const e={id:uid(),type,tag:nextAutoTag(p.tag||'',type),label:p.label||p.name,x:editorSnap(x-size.w/2),y:editorSnap(y-size.h/2),w:size.w,h:size.h,rotation:0,active:false,q:{}};sourceElectricalDefaults(e);loadElectricalDefaults(e);motorElectricalDefaults(e);capacitorElectricalDefaults(e);centrifugalSwitchDefaults(e);transformerElectricalDefaults(e);if(p.centrifugalSwitch&&!e.centrifugalMotorId){const ms=state.elements.filter(m=>{const mp=part(m.type);return mp&&['1ph4','3wire','6wire'].includes(mp.motor);});if(ms.length===1)e.centrifugalMotorId=String(ms[0].id);}protectionElectricalDefaults(e);phaseMonitorDefaults(e);if(p.load==='pilot')e.pilotColor='green';if(p.timerCoil)e.timerDelaySec=5;if(Array.isArray(p.selectorPositions)){e.switchPosition=String(p.defaultPosition!=null?p.defaultPosition:p.selectorPositions[0]);delete e._selectorStepDir;}if(terminalLabelsEditable(p))e.termLabels={};if(p.analogTransmitter){e.txSignal='4-20mA';e.txEngMin=0;e.txEngMax=100;e.txUnit='%';e.txValue=50;e.txPowered=false;e.txLinkedAddress='';}if(p.analogActuator){e.actSignal='4-20mA';e.actEngMin=0;e.actEngMax=100;e.actUnit='%';e.actValue=0;e.actPercent=0;e.actPowered=false;e.actConnected=false;e.actSourceTag='';e.actSourceKind='';}if(p.vfdPower){vfdElectricalDefaults(e);e.vfdMaxHz=60;e.vfdFrequency=0;e.vfdActualHz=0;e.vfdReferenceHz=0;e.vfdReference=0;e.vfdRunning=false;e.vfdReady=false;e.vfdDirection='';e.vfdActualDirection='';e.vfdDesiredDirection='';e.vfdAnalogAddress='';e.vfdLastRampTs=0;e.vfdThermalTrip=false;e.vfdGroundTrip=false;e.vfdGroundPath=false;e.vfdGroundTerminals=[];e.vfdFaultCause='';e.vfdThermalTripMessage='';e.vfdMeasuredMotorCurrent=0;e._vfdHeat=0;}if(p.vfdControl){e.vfdControlMode='external';e.vfdDigitalSupply='internal';e.vfdCommandMode='3wire';e.vfdDiCount=3;e.vfdDi1Function='fwd';e.vfdDi2Function='stop';e.vfdDi3Function='rev';e.vfdDi4Function='reset';e.vfdDi5Function='none';e.vfdDi6Function='none';e.vfdDi1PresetHz=10;e.vfdDi2PresetHz=20;e.vfdDi3PresetHz=30;e.vfdDi4PresetHz=40;e.vfdDi5PresetHz=25;e.vfdDi6PresetHz=40;e.w=mm(150);e.h=mm(105);e.vfdMaxHz=60;e.vfdAccelSec=3;e.vfdDecelSec=3;e.vfdLocalHz=30;e.vfdCommandFwd=false;e.vfdCommandRev=false;e.vfdAnalogAddress='';e.vfdAnalogRatio=0;e.vfdAnalogSignal='';e.vfdFaultCause='';}if(p.special==='controller'){e.q=blankControllerQ(p);e.powered=false;e.inputs={};if(p.expansion||p.analogExpansion||p.analogOutputExpansion)e.coupled=false;}const aligned=elementSnapPosition(e,x-size.w/2,y-size.h/2);e.x=aligned.x;e.y=aligned.y;state.elements.push(e);if(p.type==='pe_independent')associateIndependentPe(e,true);selectElement(e.id);persist();render();if(electricalLevel!=='basic'&&isConfigurableSupplyPart(p)){setTimeout(()=>{if(state.mode==='design'&&state.selected===e.id)openSelectedProperties();},0);}else if(electricalLevel!=='basic'){const info=technicalDataText(e,p,false);if(info)setTimeout(()=>toast((e.tag||p.name)+' agregado · '+info),0);}return e;}
-  function cancelPendingSilent(){state.pending=null;document.body.classList.remove('wiring');}
+  function cancelPendingSilent(){
+    if(state.pending){
+      d.paper.querySelectorAll('.pending,.pending-junction,.valid-end,.invalid-end').forEach(n=>
+        n.classList.remove('pending','pending-junction','valid-end','invalid-end'));
+      d.wires.querySelectorAll('.origin-ring').forEach(n=>n.remove());
+    }
+    pendingBranch=null;state.pending=null;document.body.classList.remove('wiring');
+  }
   function selectElement(id){cancelPendingSilent();state.selected=id;state.selectedWire=null;state.lastSelectedElement=id;state.lastSelectedWire=null;document.body.classList.remove('properties-open');const e=state.elements.find(x=>x.id===id);if(e)fillProperties(e);}
   function clearSelection(){cancelPendingSilent();state.selected=null;state.selectedWire=null;state.selectedFreeText=null;state.lastSelectedElement=null;state.lastSelectedWire=null;document.body.classList.remove('properties-open');renderSelectionOnly();}
   function setPropertiesApplyState(mode){
@@ -3750,7 +3797,7 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
     });
   }
   function render(){if(state.mode==='design'&&typeof invalidateSolveTopologyCache==='function')invalidateSolveTopologyCache();if(state._simRaf){cancelAnimationFrame(state._simRaf);state._simRaf=0;}normalizeV4DeviceGeometry();normalizeLogoExpansionAddresses();d.paper.querySelectorAll('.device,.control-free-text').forEach(n=>n.remove());state.elements.forEach(e=>{if(part(e.type))renderElement(e);});renderFreeTexts();renderWires();if(d.elementCount)d.elementCount.textContent=state.elements.length+' ELEMENTO'+(state.elements.length===1?'':'S');document.body.dataset.dataView=technicalDataMode;document.body.classList.toggle('simulating',state.mode==='simulate');d.modeBadge.textContent=state.mode==='simulate'?'SIMULACIÓN':'DISEÑO';d.modeBadge.classList.toggle('on',state.mode==='simulate');d.statusMode.textContent=state.mode==='simulate'?'SIMULACIÓN':'DISEÑO';d.runBtn.classList.toggle('running',state.mode==='simulate');d.runBtn.textContent=state.mode==='simulate'?'■':'▶';d.runBtn.title=state.mode==='simulate'?'Detener simulación y resetear':'Iniciar simulación';d.runBtn.setAttribute('aria-label',d.runBtn.title);applyCamera();renderFaultBanner();state._simVisualSig=state.mode==='simulate'?simulationVisualSignature():'';if(state.mode==='simulate')ensureMotorVisualLoop();else stopMotorVisualLoop();}
-  function renderSelectionOnly(){d.paper.querySelectorAll('.device').forEach(n=>{n.classList.toggle('selected',n.dataset.id===state.selected);n.classList.toggle('group-selected',(state.groupSelected||[]).includes(n.dataset.id));});updateFreeTextSelection();d.wires.querySelectorAll('.wire').forEach(n=>n.classList.toggle('selected',n.dataset.id===state.selectedWire));if(d.wires){d.wires.style.zIndex='36';if(!state.selectedWire)d.wires.querySelectorAll('.wire-handle,.wire-add-handle,.wire-add-handle-plus').forEach(n=>n.remove());}}
+  function renderSelectionOnly(){d.paper.querySelectorAll('.device').forEach(n=>{n.classList.toggle('selected',n.dataset.id===state.selected);n.classList.toggle('group-selected',(state.groupSelected||[]).includes(n.dataset.id));});updateFreeTextSelection();d.wires.querySelectorAll('.wire').forEach(n=>n.classList.toggle('selected',n.dataset.id===state.selectedWire));if(d.wires){d.wires.style.zIndex='36';if(!state.selectedWire)d.wires.querySelectorAll('.wire-focus,.wire-handle,.wire-add-handle,.wire-add-handle-plus').forEach(n=>n.remove());}}
   function normalizeDeviceTag(tag){return String(tag==null?'':tag).trim().replace(/\s+/g,'').toUpperCase();}
   function taggedCoilActive(tag,coilMap=state.coil){const wanted=normalizeDeviceTag(tag);if(!wanted||!coilMap)return false;return Object.keys(coilMap).some(k=>normalizeDeviceTag(k)===wanted&&!!coilMap[k]);}
   function timerKey(mode,tag){return String(mode||'').toUpperCase()+':'+normalizeDeviceTag(tag);}
@@ -3925,7 +3972,12 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
     if(ev.target&&ev.target.closest&&ev.target.closest('#app')){ev.preventDefault();ev.stopPropagation();}
   },{capture:true});
   function renderElement(e){const p=part(e.type);if(!p)return;if(p.transformer3p)transformerElectricalDefaults(e);if(p.vfdControl)vfdControlDefaults(e);if((p.analogTransmitter||p.analogActuator)&&p.size){e.w=p.size.w;e.h=p.size.h;}const proFeatureLocked=isPremiumLockedElement(e),proTimerLocked=isProTimerType(e.type)&&!timerFeatureEnabled(),electricallyLive=isElementLive(e),timerVisualLive=!!(p.timerCoil&&state.mode==='simulate'&&timerOutput(p.timerMode,e.tag)),live=p.timerCoil?timerVisualLive:electricallyLive,retLive=live&&e.liveKind==='return',peLive=state.mode==='simulate'&&state._pe&&(p.transformer3p?transformer3pTerms(e,p):(p.terms||[])).some(t=>state._pe.has(nodeKey(e.id,t.id)));let extra=(state.selected===e.id?' selected':'')+((state.groupSelected||[]).includes(e.id)?' group-selected':'')+(proTimerLocked?' pro-timer-locked':'')+(proFeatureLocked?' pro-feature-locked':'')+(live?' live':'')+(retLive?' return-live':'')+(peLive?' pe-live':'')+((isContactClosed(e)||powerSwitchActive(e,p))?' closed':'')+((p.type==='thermal_relay_3p'&&e.active)?' thermal-tripped':'')+(e.tripFault==='short'?' fault-trip':'')+(e.tripFault==='ground'?' ground-fault-trip':'')+(e.tripFault==='motor'?' motor-protection-trip':'')+(p.phaseMonitor?(e.phaseMonitorActuated?' phase-monitor-ok':' phase-monitor-fault'):'')+(e.dcSupplyFault?' dc-supply-fault':'')+(e.loadSupplyFault?' load-supply-fault':'')+((p.motor&&(e.motorElectricalTripMessage||e.motorStarExpired||((e.motorElectricalMessage)&&!e.motorStarStart)))?' motor-electrical-fault':'')+((p.motor&&((e.motorStarStart&&!e.motorStarExpired)||e.motorElectricalTransient))?' motor-electrical-info':'')+((p.motor&&e.motorElectricalInfo&&!e.motorElectricalTransient&&!e.motorElectricalMessage&&!e.motorElectricalTripMessage)?' motor-electrical-ok':'')+((p.vfdPower&&e.vfdGroundTrip)?' vfd-ground-fault':'')+(((p.transformer1p||p.transformer1pDc||p.transformer3p||p.transformer3pDc)&&e.transformerDamaged)?' transformer-damaged':((p.transformer1p||p.transformer1pDc||p.transformer3p||p.transformer3pDc)&&Number(e.transformerThermalPct)>=80)?' transformer-critical':((p.transformer1p||p.transformer1pDc||p.transformer3p||p.transformer3pDc)&&Number(e.transformerThermalPct)>=35)?' transformer-hot':'');if(p.motor){extra+=' motor-device'+(e.motorRunning?' motor-running':'')+(e.motorDirection==='left'?' motor-left':' motor-right')+(e.motorVibrating?' motor-vibrating':'')+(e.motorStalled?' motor-stalled':'')+(e.motorDamaged?' motor-damaged':'');}if(p.capacitor||p.capacitorBank3p){extra+=(e.capacitorEnergized?' capacitor-energized':'')+(e.capacitorInMotorAuxPath?' capacitor-aux-path':'')+(e.capacitorWarning?' capacitor-warning':'')+(e.capacitorDamaged?' capacitor-damaged':'');}if(p.vfdPower){extra+=(e.vfdReady?' vfd-ready':'')+(e.vfdRunning?' vfd-running':'')+((e.vfdReady&&(e.vfdThermalTrip||e.vfdGroundTrip))?' vfd-overload':'');}const n=mk('div','device '+p.cls+extra);n.dataset.id=e.id;n.classList.add('badge-side-'+badgeSideForElement(e));if(proFeatureLocked&&!proTimerLocked)n.appendChild(mk('div','pro-import-lock-badge','🔒 PRO · NO HABILITADO'));if(p.load==='pilot'){const pc=['green','red','amber','blue','white'].includes(e.pilotColor)?e.pilotColor:'green',colors={green:['#22c55e','rgba(34,197,94,.20)'],red:['#ef4444','rgba(239,68,68,.20)'],amber:['#f59e0b','rgba(245,158,11,.22)'],blue:['#3b82f6','rgba(59,130,246,.20)'],white:['#f8fafc','rgba(248,250,252,.28)']};n.dataset.pilotColor=pc;n.style.setProperty('--pilot-glow',colors[pc][0]);n.style.setProperty('--pilot-glow-bg',colors[pc][1]);}n.style.left=e.x+'px';n.style.top=e.y+'px';n.style.width=e.w+'px';n.style.height=e.h+'px';if(p.special==='controller')renderPLC(n,e);else if(p.analogTransmitter)renderAnalogTransmitter(n,e,p);else if(p.analogActuator)renderAnalogActuator(n,e,p);else if(p.vfdPower)renderVfdPower(n,e,p);else if(p.vfdControl)renderVfdControl(n,e,p);else if(p.connector)renderConnector(n,e,p);else renderSvg(n,e,p);const bodyHit=mk('div','device-body-hit');bodyHit.setAttribute('aria-hidden','true');n.appendChild(bodyHit);if(e.tag){const sn=mk('div','side-name'+labelOffsetClass(e.type));sn.appendChild(mk('span','tag',e.tag));n.appendChild(sn);}if(p.motor){n.appendChild(mk('div','motor-state-badge',motorStateBadgeText(e)));}if(p.centrifugalSwitch){const cb=mk('div','centrifugal-state-badge'+(e.centrifugalWarning?' warning':e.active?' open':''),centrifugalSwitchBadgeText(e));n.appendChild(cb);}if(p.phaseMonitor){n.appendChild(mk('div','phase-monitor-state-badge',phaseMonitorStateBadgeText(e)));}if(p.type==='pe_independent'){const src=state.elements.find(x=>String(x.id)===String(e.peSourceId||''));const txt=src?('PE → '+peSupplyDisplayName(src)):'PE · SIN ASOCIAR';n.appendChild(mk('div','pe-association-badge'+(src?'':' unassigned'),txt));}installElementLongPressName(n,e,p);renderTechnicalDataBadge(n,e,p);applyThermalVisualState(n,e,p);applyItmVisualState(n,e,p);applyTransformerVisualState(n,e,p);if(p.timerCoil)n.appendChild(mk('div','timer-internal-time',timerDisplayValue(e,p)));n.addEventListener('pointerdown',ev=>deviceDown(ev,e,n));if(p.vfdPower)n.addEventListener('pointerup',ev=>vfdPowerTouchTap(ev,e));n.addEventListener('click',ev=>{if(ev.target.closest('.term,.plc-qbox'))return;if(state.mode==='design'){ev.stopPropagation();selectElement(e.id);renderSelectionOnly();}});n.addEventListener('dblclick',ev=>{if(state.mode==='simulate'&&p.vfdPower){ev.preventDefault();ev.stopPropagation();toggleVfdThermalFromPower(e);return;}if(state.mode!=='design')return;ev.stopPropagation();selectElement(e.id);openSelectedProperties();});d.paper.appendChild(n);}
-  function renderTerm(e,t){const q=rotatePoint(t.x,t.y,e.w,e.h,e.rotation||0),z=mk('div','term');const pp=part(e.type),displayLabel=terminalDisplayLabel(e,t);if(pp&&(pp.type==='plc_logo8'||pp.type==='plc_simuplc'||pp.type==='logo_dm16'||pp.type==='logo_dm8')){if((Number(t.y)||0)<=.01)z.classList.add('logo-term-top');else if((Number(t.y)||0)>=(Number(e.h)||0)-.01)z.classList.add('logo-term-bottom');}if(pp&&(pp.type==='logo_am2'||pp.type==='logo_am2_rtd'||pp.type==='logo_am2_aq')){if((Number(t.y)||0)<=.01)z.classList.add('analog-term-top');else if((Number(t.y)||0)>=(Number(e.h)||0)-.01)z.classList.add('analog-term-bottom');else if(t.kind==='pe')z.classList.add('analog-term-pe');}if(pp&&pp.vfdControl){if((Number(t.y)||0)<=.01)z.classList.add('vfd-term-top');else if((Number(t.y)||0)>=(Number(e.h)||0)-.01)z.classList.add('vfd-term-bottom');}z.dataset.e=e.id;z.dataset.t=t.id;z.style.left=q.x+'px';z.style.top=q.y+'px';if(state.pending&&endpointEq(state.pending,termEndpoint(e.id,t.id)))z.classList.add('pending');const lab=mk('span','term-label','');if(pp&&pp.vfdControl&&String(displayLabel||'').includes('\n')){const bits=String(displayLabel||'').split('\n');lab.appendChild(mk('span','vfd-term-main',bits.shift()||''));lab.appendChild(mk('span','vfd-term-secondary',bits.join(' ')||''));}else lab.textContent=displayLabel||'';z.appendChild(lab);z.addEventListener('pointerdown',ev=>{ev.stopPropagation();const node=z.closest('.device');if(node)beginSelectedTermDragCandidate(ev,e,node);});z.addEventListener('click',ev=>termClick(ev,e,t));return z;}
+  function renderTerm(e,t){const q=rotatePoint(t.x,t.y,e.w,e.h,e.rotation||0),z=mk('div','term');const pp=part(e.type),displayLabel=terminalDisplayLabel(e,t);if(pp&&(pp.type==='plc_logo8'||pp.type==='plc_simuplc'||pp.type==='logo_dm16'||pp.type==='logo_dm8')){if((Number(t.y)||0)<=.01)z.classList.add('logo-term-top');else if((Number(t.y)||0)>=(Number(e.h)||0)-.01)z.classList.add('logo-term-bottom');}if(pp&&(pp.type==='logo_am2'||pp.type==='logo_am2_rtd'||pp.type==='logo_am2_aq')){if((Number(t.y)||0)<=.01)z.classList.add('analog-term-top');else if((Number(t.y)||0)>=(Number(e.h)||0)-.01)z.classList.add('analog-term-bottom');else if(t.kind==='pe')z.classList.add('analog-term-pe');}if(pp&&pp.vfdControl){if((Number(t.y)||0)<=.01)z.classList.add('vfd-term-top');else if((Number(t.y)||0)>=(Number(e.h)||0)-.01)z.classList.add('vfd-term-bottom');}z.dataset.e=e.id;z.dataset.t=t.id;z.style.left=q.x+'px';z.style.top=q.y+'px';if(state.pending){
+      const dest=termEndpoint(e.id,t.id);
+      if(endpointEq(state.pending,dest)){if(!pendingBranch)z.classList.add('pending');}
+      else z.classList.add(sameElementTerminalConnection(state.pending,dest)||state.wires.some(w=>
+        (endpointEq(w.a,dest)&&endpointEq(w.b,state.pending))||(endpointEq(w.b,dest)&&endpointEq(w.a,state.pending)))?'invalid-end':'valid-end');
+    }const lab=mk('span','term-label','');if(pp&&pp.vfdControl&&String(displayLabel||'').includes('\n')){const bits=String(displayLabel||'').split('\n');lab.appendChild(mk('span','vfd-term-main',bits.shift()||''));lab.appendChild(mk('span','vfd-term-secondary',bits.join(' ')||''));}else lab.textContent=displayLabel||'';z.appendChild(lab);z.addEventListener('pointerdown',ev=>{ev.stopPropagation();const node=z.closest('.device');if(node)beginSelectedTermDragCandidate(ev,e,node);});z.addEventListener('click',ev=>termClick(ev,e,t));return z;}
   function renderSvg(n,e,p){const st=mk('div','symbol-stage');st.style.transform=`rotate(${e.rotation||0}deg)`;const im=new Image();const key=symbolImage(p,e),tk=tintKind(e,p);im.alt=p.name||e.type;im.dataset.svgKey=key||p.img||'';im.src=SVG[key]||SVG[p.img]||'';if(tk==='source')im.classList.add('live-tint');else if(tk==='return')im.classList.add('return-tint');im.onerror=function(){this.style.display='none';const fb=mk('div','symbol-fallback',e.tag||p.name||'?');fb.style.cssText='position:absolute;inset:12px;border:2px solid #172331;background:#fff;display:grid;place-items:center;font:900 12px Arial;color:#172331';st.appendChild(fb);};st.appendChild(im);if(p.motor){const rotor=mk('div','motor-rotor');const rc=p.motorRotorCenter||{x:e.w/2,y:e.h/2};rotor.style.left=(100*rc.x/Math.max(1,p.size?p.size.w:e.w)).toFixed(4)+'%';rotor.style.top=(100*rc.y/Math.max(1,p.size?p.size.h:e.h)).toFixed(4)+'%';rotor.dataset.motorId=e.id;st.appendChild(rotor);const cfg=mk('div','motor-connection-symbol',e.motorConnection==='TRIÁNGULO'?'△':e.motorConnection==='ESTRELLA'?'Y':'');cfg.style.left=rotor.style.left;cfg.style.top=rotor.style.top;st.appendChild(cfg);}n.appendChild(st);(p.transformer3p?transformer3pTerms(e,p):(p.terms||[])).forEach(t=>n.appendChild(renderTerm(e,t)));}
 
   let motorVisualClock={raf:0,last:0,angle:new Map()};
@@ -4332,9 +4384,6 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
   function routeForWire(w){const a=endpointPoint(w.a),b=endpointPoint(w.b);if(!a||!b)return null;return wireRoute(w,a,b,endpointElement(w.a),endpointElement(w.b));}
   function ensureManualRoute(w){if(!w||w.manualRoute===true)return routeForWire(w);const r=routeForWire(w);if(r)setWirePolyline(w,r.points);return routeForWire(w);}
   function closestPointOnSegment(p,a,b){if(Math.abs(a.x-b.x)<.01)return{x:a.x,y:clamp(p.y,Math.min(a.y,b.y),Math.max(a.y,b.y))};if(Math.abs(a.y-b.y)<.01)return{x:clamp(p.x,Math.min(a.x,b.x),Math.max(a.x,b.x)),y:a.y};return null;}
-  function projectPointToWire(w,p){const r=routeForWire(w);if(!r)return null;let best=null;(r.points||[]).slice(0,-1).forEach((a,i)=>{const b=r.points[i+1];if(Math.hypot(b.x-a.x,b.y-a.y)<.5)return;const q=closestPointOnSegment(p,a,b);if(!q)return;const dist=Math.hypot(p.x-q.x,p.y-q.y);if(!best||dist<best.dist)best={wire:w,route:r,segIndex:i,point:q,dist};});return best;}
-  function pointOnWire(w,p,tol=2){const pr=projectPointToWire(w,p);return !!pr&&pr.dist<=tol;}
-  function orderedInteriorVertices(w,ep){const r=routeForWire(w);if(!r)return[];const fromA=endpointEq(w.a,ep),pts=fromA?r.points:[...r.points].reverse();return pts.slice(1,-1);}
   function repairSharedTerminalBranches(){
     /* CABLEADO INDEPENDIENTE:
        Dos cables pueden compartir coordenadas o cruzarse visualmente sin quedar unidos.
@@ -4343,7 +4392,7 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
     pruneUnusedJunctions();
   }
   function createWire(a,b){a=normalizeEndpoint(a);b=normalizeEndpoint(b);if(!a||!b||endpointEq(a,b)||sameElementTerminalConnection(a,b))return null;const exists=state.wires.some(w=>(endpointEq(w.a,a)&&endpointEq(w.b,b))||(endpointEq(w.a,b)&&endpointEq(w.b,a)));if(exists)return null;const w={id:uid('w'),a:clone(a),b:clone(b)},pa=endpointPoint(a),pb=endpointPoint(b);wireElectricalDefaults(w);if(!pa||!pb)return null;state.wires.push(w);const r=wireRoute(w,pa,pb,endpointElement(a),endpointElement(b));if(r&&r.preset)w.routePreset=r.preset;setWirePolyline(w,r.points);return w;}
-  function startPending(ep){ep=normalizeEndpoint(ep);if(!ep)return;state.pending=clone(ep);document.body.classList.add('wiring');render();}
+  function startPending(ep,branch=null){state.selected=state.selectedWire=state.lastSelectedElement=state.lastSelectedWire=null;pendingBranch=branch;ep=normalizeEndpoint(ep);if(!ep)return;state.pending=clone(ep);document.body.classList.add('wiring');render();}
   function cancelPending(){cancelPendingSilent();render();}
   function allowedSameControllerBridge(a,b){
     a=normalizeEndpoint(a);b=normalizeEndpoint(b);if(!a||!b||a.kind!=='term'||b.kind!=='term'||a.e!==b.e)return false;
@@ -4365,7 +4414,7 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
     return false;
   }
   function sameElementTerminalConnection(a,b){a=normalizeEndpoint(a);b=normalizeEndpoint(b);if(!a||!b||a.kind!=='term'||b.kind!=='term'||a.e!==b.e)return false;return !(allowedSameControllerBridge(a,b)||allowedSamePowerDeviceBridge(a,b));}
-  function finishConnection(target){
+  function finishConnection(target,branch=null){
     if(!state.pending)return;
     const a=normalizeEndpoint(state.pending),b=normalizeEndpoint(target);
     if(!a||!b||endpointEq(a,b)){cancelPending();return;}
@@ -4376,6 +4425,7 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
     }
     const w=createWire(a,b);
     if(w){
+      if(pendingBranch||branch)followSelectedBranches(w,pendingBranch,branch);
       repairSharedTerminalBranches();
       const earth=activeColor&&protectiveNodes();
       if(activeColor&&!(earth&&earth.has(endpointKey(a))))w.wireColor=activeColor;
@@ -4383,14 +4433,171 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
     cancelPendingSilent();persist();solve();render();toast('Cable conectado');
   }
   function selectWireForEdit(w){cancelPendingSilent();state.selected=null;state.selectedWire=w.id;state.lastSelectedElement=null;state.lastSelectedWire=w.id;document.body.classList.remove('properties-open');renderWires();renderSelectionOnly();}
-  function derivedBranchNodes(){
-    const groups=new Map(),nodes=[];
-    state.wires.forEach(w=>[w.a,w.b].forEach(raw=>{const ep=normalizeEndpoint(raw);if(!ep||ep.kind!=='term')return;const k=endpointKey(ep);if(!groups.has(k))groups.set(k,{ep,wires:[]});groups.get(k).wires.push(w);}));
-    const pushNode=(q,key)=>{if(!q)return;if(!nodes.some(n=>Math.hypot(n.x-q.x,n.y-q.y)<2))nodes.push({x:q.x,y:q.y,key});};
-    groups.forEach(g=>{if(g.wires.length<2)return;const tp=endpointPoint(g.ep);if(!tp)return;const candidates=[];
-      g.wires.forEach(w=>orderedInteriorVertices(w,g.ep).forEach(q=>{let count=0;g.wires.forEach(other=>{if(pointOnWire(other,q,1.25))count++;});if(count>=2&&Math.hypot(q.x-tp.x,q.y-tp.y)>3)candidates.push({x:q.x,y:q.y,d:Math.hypot(q.x-tp.x,q.y-tp.y)});}));
-      if(candidates.length){candidates.sort((a,b)=>b.d-a.d);pushNode(candidates[0],endpointKey(g.ep));}
-    });return nodes;
+  // These points only describe the display. Shared geometry alone never joins nets.
+  const displayKey=p=>Math.round(p.x*1000)+','+Math.round(p.y*1000);
+  function wireArtwork(){
+    const routes=new Map(),groups=new Map(),nodes=new Map(),horizontal=[],vertical=[];
+    for(const w of state.wires){
+      const r=routeForWire(w);
+      if(!r)continue;
+      routes.set(w,r);
+      for(const ep of [w.a,w.b]){
+        const key=endpointKey(ep);
+        if(!groups.has(key))groups.set(key,[]);
+        groups.get(key).push(w);
+      }
+      if(!wirePreference('wireBridges'))continue;
+      for(let i=1;i<r.points.length;i++){
+        const a=r.points[i-1],b=r.points[i];
+        if(a.y===b.y&&Math.abs(a.x-b.x)>22)horizontal.push({a,b,i,r});
+        if(a.x===b.x&&Math.abs(a.y-b.y)>26)vertical.push({a,b,i,r});
+      }
+    }
+    for(const j of state.junctions){
+      const ep=junctionEndpoint(j.id),key=endpointKey(ep),list=groups.get(key);
+      if(list?.length>=3)nodes.set(displayKey(j),{x:j.x,y:j.y,ep,key,wire:list[0]});
+    }
+    for(const [key,list] of groups){
+      if(list.length<2)continue;
+      const ep=normalizeEndpoint(endpointKey(list[0].a)===key?list[0].a:list[0].b);
+      // At each elbow check for a shared incoming leg and distinct outgoing legs.
+      const paths=list.map(w=>{
+        const points=simplifyPolyline(routes.get(w).points);
+        return endpointKey(w.a)===key?points:points.reverse();
+      });
+      paths.forEach((points,n)=>{
+        for(let i=1;i<points.length-1;i++){
+          const q=points[i],prev=points[i-1],next=points[i+1],id=displayKey(q);
+          if(nodes.has(id))continue;
+          const axis=prev.y===q.y?'x':'y',fixed=axis==='x'?'y':'x';
+          const dir=Math.sign(q[axis]-prev[axis]);
+          const shared=paths.some((other,m)=>m!==n&&other.some((b,k)=>{
+            if(!k)return false;
+            const a=other[k-1];
+            if(Math.abs(a[fixed]-q[fixed])>.001||Math.abs(b[fixed]-q[fixed])>.001)return false;
+            if((q[axis]-a[axis])*dir<=.001)return false;
+            const beyond=(b[axis]-q[axis])*dir;
+            return beyond>.001||(Math.abs(beyond)<=.001&&other[k+1]&&
+              (other[k+1][fixed]-q[fixed])*(next[fixed]-q[fixed])<0);
+          }));
+          if(shared)nodes.set(id,{x:q.x,y:q.y,key,ep,wire:list[n],prefix:points.slice(0,i+1)});
+        }
+      });
+    }
+    if(horizontal.length&&vertical.length)bridgeCrossings(horizontal,vertical,nodes);
+    return {routes,nodes};
+  }
+  function bridgeCrossings(horizontal,vertical,nodes){
+    // Only interior orthogonal crossings qualify. Skip crowded or ambiguous sites.
+    const edits=new Map(),sites=new Map();
+    vertical.sort((a,b)=>a.a.x-b.a.x);
+    for(const h of horizontal){
+      const y=h.a.y,left=Math.min(h.a.x,h.b.x),right=Math.max(h.a.x,h.b.x);
+      let low=0,high=vertical.length;
+      while(low<high){const mid=(low+high)>>1;if(vertical[mid].a.x<=left+11)low=mid+1;else high=mid;}
+      for(let j=low;j<vertical.length;j++){
+        const v=vertical[j],x=v.a.x;
+        if(x>=right-11)break;
+        if(v.r===h.r||y-Math.min(v.a.y,v.b.y)<14||Math.max(v.a.y,v.b.y)-y<12)continue;
+        const id=displayKey({x,y});
+        if(nodes.has(id))continue;
+        if(!sites.has(id))sites.set(id,{x,y,segments:new Set()});
+        const site=sites.get(id);
+        site.segments.add(h);site.segments.add(v);
+      }
+    }
+    const bySegment=new Map();
+    for(const site of sites.values()){
+      for(const s of site.segments){
+        if(!bySegment.has(s))bySegment.set(s,[]);
+        bySegment.get(s).push(site);
+      }
+    }
+    for(const [s,hits] of bySegment){
+      const axis=s.a.x===s.b.x?'y':'x',dir=Math.sign(s.b[axis]-s.a[axis]);
+      hits.sort((a,b)=>(a[axis]-b[axis])*dir);
+      for(let k=1;k<hits.length;k++){
+        if(Math.abs(hits[k][axis]-hits[k-1][axis])<22)hits[k].skip=hits[k-1].skip=true;
+      }
+    }
+    for(const [s,hits] of bySegment){
+      const {a,b,r,i}=s,dir=Math.sign(b.x-a.x);
+      let path='';
+      for(const {x,y,skip} of hits){
+        if(skip)continue;
+        // The vertical gap is centered at the crest, not the original intersection.
+        path+=dir?' L '+(x-dir*8)+' '+y+' A 8 8 0 0 '+(dir>0?1:0)+' '+(x+dir*8)+' '+y:
+          ' L '+x+' '+(y-8-Math.sign(b.y-a.y)*4)+' M '+x+' '+(y-8+Math.sign(b.y-a.y)*4);
+      }
+      if(!path)continue;
+      if(!edits.has(r))edits.set(r,[]);
+      edits.get(r)[i]=path;
+    }
+    for(const [r,extra] of edits)r.path=r.points.map((p,i)=>(extra[i]||'')+(i?' L ':'M ')+p.x+' '+p.y).join('');
+  }
+
+  let pendingBranch=null;
+  function junctionGraphic(v,capVisual){
+    const {x,y,ep,key,wire,prefix}=v;
+    const kind=nodeVisualKind(key),capLive=!kind&&capVisual.nodes.has(key);
+    const pending=state.pending&&endpointEq(state.pending,ep)&&
+      (prefix?pendingBranch&&displayKey(pendingBranch)===displayKey(v):!pendingBranch);
+    function circle(cls,r){
+      const c=document.createElementNS('http://www.w3.org/2000/svg','circle');
+      c.setAttribute('cx',x);c.setAttribute('cy',y);c.setAttribute('r',r);
+      c.setAttribute('class',cls);d.wires.appendChild(c);return c;
+    }
+    const dot=circle('junction'+(prefix?' derived-junction':'')+(kind?' '+kind:'')+
+      (capLive?' capacitor-live':'')+(!capLive&&nodeVisualPhase(key)?' phase-'+nodeVisualPhase(key):'')+
+      (!kind&&!capLive&&state._star&&state._star.has(key)?' star-live':'')+(pending?' pending-junction':''),5);
+    dot.dataset.nodeKey=key;
+    const path=wireNodes.get(wire)?.p;
+    if(path?.classList.contains('protective-earth'))dot.classList.add('earth-dot');
+    if(path)for(const name of ['--custom','--night','--auto-edit','--lit']){
+      const value=path.style.getPropertyValue(name);
+      if(value)dot.style.setProperty(name,value);
+    }
+    if(state.mode!=='design')return;
+    if(pending)circle('origin-ring',10);
+    const hit=circle('junction-hit',Math.max(7,12/state.zoom));
+    if(state.pending&&!pending)hit.classList.add(endpointEq(state.pending,ep)||sameElementTerminalConnection(state.pending,ep)?'invalid-end':'valid-end');
+    hit.addEventListener('pointerdown',ev=>ev.stopPropagation());
+    hit.addEventListener('click',ev=>{
+      ev.stopPropagation();
+      if(state.mode!=='design'||painting)return;
+      if(state.pending)finishConnection(ep,prefix?v:null);
+      else startPending(ep,prefix?v:null);
+    });
+  }
+  // Follow the chosen common leg back to the existing electrical endpoint.
+  // A new connection is created only by the normal validated second tap.
+  function followSelectedBranches(w,from,to){
+    const head=from?from.prefix:[endpointPoint(w.a)],tail=to?to.prefix.slice().reverse():[endpointPoint(w.b)];
+    const a=head[head.length-1],b=tail[0];
+    const leg=from||to,previous=leg.prefix[leg.prefix.length-2];
+    const horizontal=previous.y===leg.y;
+    const elbow=horizontal===!!from?{x:a.x,y:b.y}:{x:b.x,y:a.y};
+    setWirePolyline(w,[...head,elbow,...tail]);
+  }
+  function outlineWire(p){
+    const ns='http://www.w3.org/2000/svg',path=p.getAttribute('d');
+    const group=document.createElementNS(ns,'g');
+    group.setAttribute('class','wire-focus');group.style.pointerEvents='none';
+    const mask=document.createElementNS(ns,'mask');
+    mask.id='active-wire-mask';mask.setAttribute('maskUnits','userSpaceOnUse');
+    const box=p.getBBox(),pad=30;
+    for(const [key,value] of Object.entries({x:box.x-pad,y:box.y-pad,width:box.width+2*pad,height:box.height+2*pad}))mask.setAttribute(key,value);
+    group.appendChild(mask);
+    function trace(parent,color,width){
+      const n=document.createElementNS(ns,'path');
+      for(const [key,value] of Object.entries({d:path,stroke:color,fill:'none','stroke-linejoin':'round'}))n.setAttribute(key,value);
+      n.style.strokeWidth='calc(var(--focus-unit,1px) * '+width+')';
+      parent.appendChild(n);return n;
+    }
+    trace(mask,'white',12);trace(mask,'black',7);
+    const edge=trace(group,'var(--focus-blue)',11);
+    edge.style.strokeDasharray='calc(var(--focus-unit,1px) * 7) calc(var(--focus-unit,1px) * 4)';edge.setAttribute('mask','url(#active-wire-mask)');
+    d.wires.appendChild(group);
   }
   // Only trace existing physical terminals and fixed connections, never infer PE from a color.
   function protectiveNodes(graph){
@@ -4577,8 +4784,9 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
     let phases;
     if(state.mode==='simulate'&&(painting||!$('wirePalette').hidden))stopPainting();
     const txSignalWires=activeTransmitterSignalWires(),capVisual=energizedCapacitorVisualReach();
-    state.wires.forEach(w=>{
-      const a=endpointPoint(w.a),b=endpointPoint(w.b);if(!a||!b)return;const route=wireRoute(w,a,b,endpointElement(w.a),endpointElement(w.b)),path=route.path,kind=wireKind(w),sigInfo=txSignalWires.get(String(w.id));
+    const art=wireArtwork();
+    art.routes.forEach((route,w)=>{
+      const path=route.path,kind=wireKind(w),sigInfo=txSignalWires.get(String(w.id));
       const aep=normalizeEndpoint(w.a),bep=normalizeEndpoint(w.b),star=state.mode==='simulate'&&state._star&&((aep&&state._star.has(endpointKey(aep)))||(bep&&state._star.has(endpointKey(bep)))),capLive=!kind&&capVisual.wires.has(String(w.id)),visualPhase=capLive?'':wireVisualPhase(w);
       const pair=conductorNodes(w),{p,h}=pair;
       if(p.getAttribute('d')!==path){
@@ -4628,12 +4836,12 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
 
     });
     discardSuffix();
-    derivedBranchNodes().forEach(v=>{const kind=nodeVisualKind(v.key),capLive=!kind&&capVisual.nodes.has(v.key);const c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('cx',v.x);c.setAttribute('cy',v.y);c.setAttribute('r',5);c.setAttribute('class','junction derived-junction'+(kind?' '+kind:'')+(capLive?' capacitor-live':'')+(!capLive&&nodeVisualPhase(v.key)?' phase-'+nodeVisualPhase(v.key):'')+(!kind&&!capLive&&state._star&&state._star.has(v.key)?' star-live':''));c.dataset.nodeKey=v.key;c.style.pointerEvents='none';d.wires.appendChild(c);});
-    const degree=new Map(state.junctions.map(j=>[String(j.id),0]));state.wires.forEach(w=>[w.a,w.b].forEach(raw=>{const ep=normalizeEndpoint(raw);if(ep&&ep.kind==='junction')degree.set(ep.j,(degree.get(ep.j)||0)+1);}));
-    state.junctions.forEach(j=>{if((degree.get(String(j.id))||0)<3)return;const ep=junctionEndpoint(j.id),pending=state.pending&&endpointEq(state.pending,ep),key=endpointKey(ep),kind=nodeVisualKind(key),capLive=!kind&&capVisual.nodes.has(key);const c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('cx',j.x);c.setAttribute('cy',j.y);c.setAttribute('r',5);c.setAttribute('class','junction'+(kind?' '+kind:'')+(capLive?' capacitor-live':'')+(!capLive&&nodeVisualPhase(key)?' phase-'+nodeVisualPhase(key):'')+(!kind&&!capLive&&state._star&&state._star.has(key)?' star-live':'')+(pending?' pending-junction':''));c.dataset.nodeKey=endpointKey(ep);d.wires.appendChild(c);const hit=document.createElementNS('http://www.w3.org/2000/svg','circle');hit.setAttribute('cx',j.x);hit.setAttribute('cy',j.y);hit.setAttribute('r',16);hit.setAttribute('class','junction-hit');hit.addEventListener('pointerdown',ev=>ev.stopPropagation());hit.addEventListener('click',ev=>{if(state.mode!=='design')return;ev.stopPropagation();if(state.pending)finishConnection(ep);else startPending(ep);});d.wires.appendChild(hit);});
-    /* V5 móvil: el cable seleccionado y sus manejadores siempre quedan al frente del SVG.
-       En SVG manda el orden del DOM, por eso movemos esos nodos al final sin recrearlos. */
-    if(state.mode==='design'&&state.selectedWire){const sid=String(state.selectedWire);Array.from(d.wires.querySelectorAll('.wire,.wire-hit,.wire-handle,.wire-add-handle-group')).filter(n=>String(n.dataset.id||'')===sid).forEach(n=>d.wires.appendChild(n));}
+    if(state.mode==='design'&&state.selectedWire){
+      const w=state.wires.find(w=>w.id===state.selectedWire);
+      const pair=w&&wireNodes.get(w);
+      if(pair){d.wires.append(pair.p,pair.h);outlineWire(pair.p);}
+    }
+    for(const v of art.nodes.values())junctionGraphic(v,capVisual);
   }
   function beginSelectedTermDragCandidate(ev,e,node){
     // A new physical press cannot be the trailing click of the preceding drag.
@@ -6892,7 +7100,8 @@ function renderTechnicalDataBadge(n,e,p){if(!n||!e||!p||electricalLevel==='basic
     clone.dataset.wirePrint=document.body.classList.contains('mono-wires')?'mono':'color';
     try{
       clone.querySelectorAll('.selected').forEach(el=>el.classList.remove('selected'));
-      clone.querySelectorAll('#groupSelectionBox,.alignment-guide,.wire-halo,.wire-hit,.wire-handle,.junction-handle,.selection-handle,.resize-handle').forEach(el=>el.remove());
+      clone.querySelectorAll('.pending,.pending-junction').forEach(el=>el.classList.remove('pending','pending-junction'));
+      clone.querySelectorAll('#groupSelectionBox,.wire-focus,.junction-hit,.origin-ring,.alignment-guide,.wire-halo,.wire-hit,.wire-handle,.junction-handle,.selection-handle,.resize-handle').forEach(el=>el.remove());
     }catch(_){}
     return{
       kind:'html',editor:'control',
@@ -6954,6 +7163,7 @@ function renderTechnicalDataBadge(n,e,p){if(!n||!e||!p||electricalLevel==='basic
     return result;
   }
   function setProject(p){
+    cancelPendingSilent();
     state.wireDrag=null;state.termDragCandidate=null;state.suppressTermClickUntil=0;
     stopPainting();
     const data=sanitizeStateData(p&&p.elements,p&&p.wires,p&&p.junctions);
@@ -7026,6 +7236,7 @@ if(propertiesPanel&&!propertiesPanel.__simuplcApplyStateV1){
 }d.viewport.addEventListener('wheel',wheel,{passive:false});d.viewport.addEventListener('pointerdown',viewportDown);d.viewport.addEventListener('pointermove',viewportMove);d.viewport.addEventListener('pointerup',viewportUp);d.viewport.addEventListener('pointercancel',viewportUp);d.viewport.addEventListener('click',viewportClick);document.addEventListener('pointerup',globalMomentaryRelease,true);document.addEventListener('pointercancel',globalMomentaryRelease,true);window.addEventListener('pointerup',globalMomentaryRelease,true);window.addEventListener('pointercancel',globalMomentaryRelease,true);d.viewport.addEventListener('lostpointercapture',globalMomentaryRelease);document.addEventListener('touchend',globalMomentaryRelease,{capture:true,passive:true});document.addEventListener('touchcancel',globalMomentaryRelease,{capture:true,passive:true});window.addEventListener('touchend',globalMomentaryRelease,{capture:true,passive:true});window.addEventListener('touchcancel',globalMomentaryRelease,{capture:true,passive:true});window.addEventListener('blur',()=>releaseAllMomentaries(true));document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseAllMomentaries(true);});document.addEventListener('keydown',ev=>{const typing=/INPUT|TEXTAREA/.test(document.activeElement&&document.activeElement.tagName);if((ev.ctrlKey||ev.metaKey)&&!typing){if(ev.key.toLowerCase()==='z'){ev.preventDefault();if(ev.shiftKey)redo();else undo();return;}if(ev.key.toLowerCase()==='y'){ev.preventDefault();redo();return;}}if((ev.key==='Delete'||ev.key==='Backspace')&&!typing){ev.preventDefault();remove();}if(ev.key==='Escape'){cancelPendingSilent();cancelPlace();setGroupMode(false);clearGroupSelection(false);closeControlTextModal();closeSaveControlModal();toggleSaveMenu(false);render();}});window.addEventListener('resize',()=>{if(innerWidth<=760){document.body.classList.add('library-hidden');document.body.classList.remove('library-open');}});window.addEventListener('lsfull:storage',ev=>{if(!ev||ev.detail.key==='lsfull_logicsoft_full_v1')syncPremiumState();});window.addEventListener('focus',()=>syncPremiumState());document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncPremiumState();});}
   function init(){
     initWireTools();
+    window.addEventListener('control-bridges',renderWires);
     $('propWireColor').addEventListener('input',()=>{
       $('propWireStyle').value='custom';markSwatches($('wireSwatches'),$('propWireColor').value);markPropertiesDirty();
     });
@@ -7269,13 +7480,19 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   'use strict';
   if(window.__SIMUPLC_EDITOR_PREFS_V1__)return;window.__SIMUPLC_EDITOR_PREFS_V1__=true;
   const KEY='simuplc_control_editor_preferences_v1';
-  const DEFAULTS={theme:'light',darkCanvas:'graphite',gridStyle:'lines',gridSize:20,snapToGrid:false,alignmentGuides:true,segmentMagnet:true,terminalMagnet:true,showWireColors:true,wireLight:true,wireIntensity:65,wirePrintMode:'color',wireL1:'#d81c1c',wireL2:'#d79a22',wireL3:'#2563eb',wireN:'#126fbe',wirePE:'#159447',wireDCPlus:'#dc2626',wireDCMinus:'#334155'};
+  const DEFAULTS={theme:'light',darkCanvas:'graphite',gridStyle:'lines',gridSize:20,snapToGrid:false,wireBridges:true,alignmentGuides:true,segmentMagnet:true,terminalMagnet:true,showWireColors:true,wireLight:true,wireIntensity:65,wirePrintMode:'color',wireL1:'#d81c1c',wireL2:'#d79a22',wireL3:'#2563eb',wireN:'#126fbe',wirePE:'#159447',wireDCPlus:'#dc2626',wireDCMinus:'#334155'};
   const $=id=>document.getElementById(id);
   const goodColor=(v,f)=>/^#[0-9a-f]{6}$/i.test(String(v||''))?String(v):f;
   function load(){let p={};try{p=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(_){}const legacyTheme=p.theme;p=Object.assign({},DEFAULTS,p);if(legacyTheme==='gray'){p.theme='dark';p.darkCanvas='graphite';}else p.theme=['light','dark'].includes(p.theme)?p.theme:'light';p.darkCanvas=['graphite','deep'].includes(p.darkCanvas)?p.darkCanvas:'graphite';p.gridStyle=['lines','dots','none'].includes(p.gridStyle)?p.gridStyle:'lines';p.gridSize=[10,20,25,40].includes(Number(p.gridSize))?Number(p.gridSize):20;p.snapToGrid=p.snapToGrid!==false;for(const k of ['wireL1','wireL2','wireL3','wireN','wirePE','wireDCPlus','wireDCMinus'])p[k]=goodColor(p[k],DEFAULTS[k]);return p;}
   let prefs=load();window.__simuplcEditorPrefs=prefs;
   function save(){try{localStorage.setItem(KEY,JSON.stringify(prefs));}catch(_){}}
-  function apply(){window.__simuplcEditorPrefs=prefs;const root=document.documentElement,body=document.body;if(!body)return;body.classList.toggle('editor-theme-dark',prefs.theme==='dark');body.classList.remove('editor-theme-gray');body.dataset.darkCanvas=prefs.darkCanvas;
+  let bridgeDisplay;
+  function apply(){window.__simuplcEditorPrefs=prefs;
+    if(bridgeDisplay!==prefs.wireBridges){
+      bridgeDisplay=prefs.wireBridges;
+      window.dispatchEvent(new Event('control-bridges'));
+    }
+    const root=document.documentElement,body=document.body;if(!body)return;body.classList.toggle('editor-theme-dark',prefs.theme==='dark');body.classList.remove('editor-theme-gray');body.dataset.darkCanvas=prefs.darkCanvas;
     body.classList.toggle('no-wire-light',prefs.wireLight===false);
     root.style.setProperty('--halo-strength',Math.min(100,Math.max(0,Number(prefs.wireIntensity)))/100);
     $('wireIntensity').disabled=prefs.wireLight===false;
@@ -7287,6 +7504,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   function syncForm(){
     $('terminalMagnet').checked=prefs.terminalMagnet!==false;
     $('segmentMagnet').checked=prefs.segmentMagnet!==false;
+    $('wireBridges').checked=prefs.wireBridges!==false;
     $('alignmentGuides').checked=prefs.alignmentGuides!==false;
     $('wireLight').checked=prefs.wireLight!==false;
     $('wireIntensity').value=prefs.wireIntensity;
@@ -7296,6 +7514,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   function readForm(){
     prefs.terminalMagnet=$('terminalMagnet').checked;
     prefs.segmentMagnet=$('segmentMagnet').checked;
+    prefs.wireBridges=$('wireBridges').checked;
     prefs.alignmentGuides=$('alignmentGuides').checked;
     prefs.wireLight=$('wireLight').checked;
     prefs.wireIntensity=Number($('wireIntensity').value);
@@ -7304,7 +7523,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const themeValue=$('editorThemeSelect')?$('editorThemeSelect').value:'light';prefs.theme=['light','dark'].includes(themeValue)?themeValue:'light';const darkCanvasValue=$('editorDarkCanvasSelect')?$('editorDarkCanvasSelect').value:'graphite';prefs.darkCanvas=['graphite','deep'].includes(darkCanvasValue)?darkCanvasValue:'graphite';prefs.gridStyle=$('editorGridStyle')&&['lines','dots','none'].includes($('editorGridStyle').value)?$('editorGridStyle').value:'lines';prefs.gridSize=Number($('editorGridSize')&&$('editorGridSize').value)||20;prefs.snapToGrid=!!($('editorSnapToGrid')&&$('editorSnapToGrid').checked);prefs.wireL1=goodColor($('wireColorL1')&&$('wireColorL1').value,DEFAULTS.wireL1);prefs.wireL2=goodColor($('wireColorL2')&&$('wireColorL2').value,DEFAULTS.wireL2);prefs.wireL3=goodColor($('wireColorL3')&&$('wireColorL3').value,DEFAULTS.wireL3);prefs.wireN=goodColor($('wireColorN')&&$('wireColorN').value,DEFAULTS.wireN);prefs.wirePE=goodColor($('wireColorPE')&&$('wireColorPE').value,DEFAULTS.wirePE);prefs.wireDCPlus=goodColor($('wireColorDCPlus')&&$('wireColorDCPlus').value,DEFAULTS.wireDCPlus);prefs.wireDCMinus=goodColor($('wireColorDCMinus')&&$('wireColorDCMinus').value,DEFAULTS.wireDCMinus);save();apply();}
   function show(){const m=$('editorSettingsModal');if(!m)return;syncForm();m.classList.add('show');m.setAttribute('aria-hidden','false');}
   function hide(){const m=$('editorSettingsModal');if(!m)return;m.classList.remove('show');m.setAttribute('aria-hidden','true');}
-  function bind(){apply();syncForm();const btn=$('editorSettingsBtn'),m=$('editorSettingsModal');if(btn)btn.addEventListener('click',show);if($('editorSettingsClose'))$('editorSettingsClose').addEventListener('click',hide);if($('editorSettingsDone'))$('editorSettingsDone').addEventListener('click',hide);if(m)m.addEventListener('pointerdown',ev=>{if(ev.target===m)hide();});['editorThemeSelect','editorDarkCanvasSelect','editorGridStyle','editorGridSize','segmentMagnet','alignmentGuides','editorSnapToGrid','terminalMagnet','showWireColors','wireLight','wireIntensity','wirePrintMode','wireColorL1','wireColorL2','wireColorL3','wireColorN','wireColorPE','wireColorDCPlus','wireColorDCMinus'].forEach(id=>{const el=$(id);if(el)el.addEventListener('input',readForm);});if($('editorSettingsReset'))$('editorSettingsReset').addEventListener('click',()=>{prefs=Object.assign({},DEFAULTS);save();apply();syncForm();});document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&m&&m.classList.contains('show'))hide();});}
+  function bind(){apply();syncForm();const btn=$('editorSettingsBtn'),m=$('editorSettingsModal');if(btn)btn.addEventListener('click',show);if($('editorSettingsClose'))$('editorSettingsClose').addEventListener('click',hide);if($('editorSettingsDone'))$('editorSettingsDone').addEventListener('click',hide);if(m)m.addEventListener('pointerdown',ev=>{if(ev.target===m)hide();});['editorThemeSelect','editorDarkCanvasSelect','editorGridStyle','editorGridSize','segmentMagnet','wireBridges','alignmentGuides','editorSnapToGrid','terminalMagnet','showWireColors','wireLight','wireIntensity','wirePrintMode','wireColorL1','wireColorL2','wireColorL3','wireColorN','wireColorPE','wireColorDCPlus','wireColorDCMinus'].forEach(id=>{const el=$(id);if(el)el.addEventListener('input',readForm);});if($('editorSettingsReset'))$('editorSettingsReset').addEventListener('click',()=>{prefs=Object.assign({},DEFAULTS);save();apply();syncForm();});document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&m&&m.classList.contains('show'))hide();});}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind,{once:true});else bind();
 })();
 </script>
