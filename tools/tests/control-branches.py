@@ -32,6 +32,55 @@ def verify(b,width,height):
     data['wires']=[dict(id='w1',a=dict(e='e1',t='X2'),b=dict(e='e5',t='X2'),manualRoute=True,routePoints=[dict(x=601,y=812),dict(x=1321,y=812)],wireColor='#1251ed',conductorLengthM=10)]
     load(p,data)
     initial=saved(p)
+    def pending():
+        return p.evaluate('!!SimuPLCControlEditor.getState().pending')
+    def drag(x,y):
+        if width<1000:
+            session=p.context.new_cdp_session(p)
+            for dy in [0,12,31,55]:
+                session.send('Input.dispatchTouchEvent',dict(type='touchMove' if dy else 'touchStart',touchPoints=[dict(x=x,y=y+dy)]))
+            session.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
+            session.detach()
+            p.wait_for_timeout(250)
+        else:
+            p.mouse.move(x,y)
+            p.mouse.down()
+            p.mouse.move(x,y+55,steps=6)
+            p.mouse.up()
+    term(3)
+    p.locator('#cancelWiring').click()
+    assert not pending()
+    term(3)
+    tap(*at(961,690))
+    assert not pending()
+    term(3)
+    drag(*at(961,690))
+    assert pending()
+    p.wait_for_timeout(400)
+    p.locator("#cancelWiring").click()
+    load(p,data)
+    term(3)
+    drag(*at(961,812))
+    moved=saved(p)
+    assert not pending() and not moved['junctions'] and topology(moved)==topology(initial)
+    assert moved['wires'][0]['routePoints']!=initial['wires'][0]['routePoints']
+    load(p,data)
+    assert p.is_checked('#wireDirect')
+    p.evaluate('wireDirect.click()')
+    p.reload()
+    p.wait_for_function('!!window.SimuPLCControlEditor')
+    assert not p.is_checked('#wireDirect')
+    load(p,data)
+    term(3)
+    tap(*at(961,812))
+    assert not pending() and topology(saved(p))==topology(initial) and not saved(p)['junctions']
+    term(3)
+    target=p.locator('.device[data-id=e4] .term[data-t=X2]')
+    (target.tap if width<1000 else target.click)()
+    assert len(saved(p)['wires'])==2
+    p.evaluate('wireDirect.click()')
+    load(p,data)
+    print(width,'cancel, pan, drag, pins only OK')
     for i in [3,2,4]:
         term(i)
         tap(*at(421+180*i+2,812))

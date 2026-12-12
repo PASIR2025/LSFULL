@@ -1043,8 +1043,7 @@ left:calc(50% + 3px);
 .device.group-selected::before{content:"";position:absolute;inset:-7px;border:2px dashed #2563eb;border-radius:7px;pointer-events:none;z-index:70}
 #groupSelectionBox{position:absolute;display:none;z-index:95;border:2px dashed #2563eb;background:rgba(59,130,246,.09);pointer-events:none;box-sizing:border-box}
 body.group-selecting #viewport{cursor:crosshair}
-body.wiring::after{content:"CONEXIÓN ACTIVA · desplázate hasta el destino · ESC cancela";position:fixed;right:12px;bottom:32px;z-index:13000;padding:7px 10px;border:1px solid #38bdf8;border-radius:9px;background:rgba(240,249,255,.96);color:#075985;font:850 10px/1.2 Arial,sans-serif;box-shadow:0 5px 16px rgba(15,23,42,.16);pointer-events:none}
-@media(max-width:600px){body.wiring::after{left:8px;right:8px;bottom:28px;text-align:center}.device .term,.device.vfd-control .term,.device.analog-transmitter .term{width:52px;height:52px}}
+@media(max-width:600px){.device .term,.device.vfd-control .term,.device.analog-transmitter .term{width:52px;height:52px}}
 </style>
 
 
@@ -2262,6 +2261,11 @@ body.solid-earth #paper #wires .wire:is(.protective-earth,.pe-live){stroke-dasha
       <button data-editor-source="1" style="display:none!important;visibility:hidden!important" id="navHmiBtn" class="nav-tool" title="Ir a HMI">HMI</button>
       <span class="nav-divider" aria-hidden="true"></span>
     </div>
+    <style>
+      #cancelWiring{display:none;position:fixed;top:calc(var(--toolbar-h,60px) + 10px);left:50%;transform:translateX(-50%);z-index:120;background:#1254b8;color:white;border:1px solid #a6ceff;border-radius:24px;padding:0 15px;min-height:44px;font:600 14px system-ui;white-space:nowrap;cursor:pointer}
+      body.wiring #cancelWiring{display:block}
+    </style>
+    <button id="cancelWiring" type="button" aria-label="Cancelar conexión">Conexión en curso　✕</button>
     <div id="viewport">
       <div id="world"><div id="paper"><svg id="wires"></svg></div></div>
       
@@ -2431,6 +2435,7 @@ body.solid-earth #paper #wires .wire:is(.protective-earth,.pe-live){stroke-dasha
         <label>Cuadrícula<select id="editorGridStyle"><option value="lines">Cuadritos</option><option value="dots">Puntos</option><option value="none">Sin cuadrícula</option></select></label>
         <label>Tamaño de cuadrícula<select id="editorGridSize"><option value="10">10 px</option><option value="20">20 px</option><option value="25">25 px</option><option value="40">40 px</option></select></label>
         <label class="editor-settings-check"><input id="editorSnapToGrid" type="checkbox"> <span>Ajustar componentes a la cuadrícula</span></label>
+        <label class="editor-settings-check"><input id="wireDirect" type="checkbox"> <span>Permitir conexiones directas sobre conductores</span></label>
         <label class="editor-settings-check"><input id="wireBridges" type="checkbox"> <span>Puentes en cruces sin unión (Control y FBD)</span></label>
         <label class="editor-settings-check"><input id="alignmentGuides" type="checkbox"> <span>Mostrar guías de alineación</span></label>
         <label class="editor-settings-check"><input id="segmentMagnet" type="checkbox"> <span>Alinear tramos al mover cables</span></label>
@@ -4566,6 +4571,7 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
     return w;
   }
   function startPending(ep,branch=null){if(state.groupSelectMode)return;state.groupSelected=[];state.selected=state.selectedWire=state.lastSelectedElement=state.lastSelectedWire=null;pendingBranch=branch;ep=normalizeEndpoint(ep);if(!ep)return;state.pending=clone(ep);document.body.classList.add('wiring');render();}
+  document.getElementById("cancelWiring").addEventListener("click",()=>cancelPending());
   function cancelPending(){cancelPendingSilent();render();}
   function allowedSameControllerBridge(a,b){
     a=normalizeEndpoint(a);b=normalizeEndpoint(b);if(!a||!b||a.kind!=='term'||b.kind!=='term'||a.e!==b.e)return false;
@@ -4747,6 +4753,7 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
     hit.addEventListener('click',ev=>{
       ev.stopPropagation();
       if(state.mode!=='design'||painting)return;
+      if(!wirePreference('wireDirect')){if(state.pending)cancelPending();return;}
       if(state.pending)finishConnection(ep,prefix?v:null);
       else startPending(ep,prefix?v:null);
     });
@@ -5090,8 +5097,8 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
     p.dataset.id=h.dataset.id=w.id;
     h.setAttribute('class','wire-hit');
     h.style.pointerEvents='stroke';
-    h.addEventListener('pointerdown',ev=>{ev.stopPropagation();if(!state.pending)startWireDrag(ev,w);});
-    h.addEventListener('click',ev=>{if(state.mode!=='design')return;ev.stopPropagation();if(state.pending)tapWireDestination(ev,w);else if(state.groupSelectMode)togglePicked("pickedWires",[w.id]);else if(painting)paintExisting(w);else selectWireForEdit(w);});
+    h.addEventListener('pointerdown',ev=>{ev.stopPropagation();startWireDrag(ev,w);});
+    h.addEventListener('click',ev=>{if(state.mode!=='design')return;ev.stopPropagation();if(state.pending&&wirePreference('wireDirect'))tapWireDestination(ev,w);else if(state.groupSelectMode)togglePicked("pickedWires",[w.id]);else if(painting)paintExisting(w);else selectWireForEdit(w);});
     h.addEventListener('dblclick',ev=>{if(state.mode!=='design')return;ev.preventDefault();ev.stopPropagation();if(!painting&&!state.groupSelectMode){selectWireForEdit(w);openSelectedProperties();}});
     pair={p,h,color:''};
     wireNodes.set(w,pair);
@@ -5275,6 +5282,7 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
       togglePicked('groupSelected',layoutMembers(e).map(x=>x.id));return;
     }
     const ep=termEndpoint(e.id,t.id);
+    if(state.pending&&!wirePreference("wireDirect")&&(pendingBranch||state.pending.kind!=="term"))cancelPendingSilent();
     if(!state.pending)startPending(ep);
     else finishConnection(ep);
   }
@@ -7280,7 +7288,7 @@ function renderTechnicalDataBadge(n,e,p){if(!n||!e||!p||electricalLevel==='basic
     if(index<0)return;
     const axis=segmentOrientation(pts[index],pts[index+1])==='h'?'y':'x';
     state.wireDrag={pointer:ev.pointerId,wire:w,index,axis,pts,origin:pts[index][axis],
-      start:cursor[axis],original:{...w},moved:false};
+      start:cursor[axis],pressX:ev.clientX,pressY:ev.clientY,original:{...w},moved:false};
     // Keep taps and double clicks on the wire until a perpendicular drag starts.
     ev.currentTarget.setPointerCapture(ev.pointerId);
   }
@@ -7300,6 +7308,8 @@ function renderTechnicalDataBadge(n,e,p){if(!n||!e||!p||electricalLevel==='basic
     const {axis,origin,index,pts,wire}=dr;
     const delta=worldPoint(ev.clientX,ev.clientY)[axis]-dr.start;
     if(!dr.moved){
+      // Movement along the segment also rules out a tap, even if it returns.
+      if(state.pending&&Math.hypot(ev.clientX-dr.pressX,ev.clientY-dr.pressY)>=8)cancelPendingSilent();
       if(Math.abs(delta)*state.zoom<4)return true;
       dr.moved=true;
       attachSliders(dr);
@@ -7337,7 +7347,10 @@ function renderTechnicalDataBadge(n,e,p){if(!n||!e||!p||electricalLevel==='basic
     const dr=state.wireDrag;
     if(!dr||dr.pointer!==ev.pointerId)return false;
     state.wireDrag=null;
-    if(!dr.moved)return false;
+    if(!dr.moved){
+      if(state.pending&&dr.pressX!=null&&Math.hypot(ev.clientX-dr.pressX,ev.clientY-dr.pressY)>=8)cancelPendingSilent();
+      return false;
+    }
     if(ev.type==='pointercancel'){
       restoreRoute(dr);
       for(const slider of [dr.a,dr.b])if(slider)slider.node[dr.axis]=dr.origin;
@@ -7364,8 +7377,13 @@ function renderTechnicalDataBadge(n,e,p){if(!n||!e||!p||electricalLevel==='basic
     }
     if(ev.button===0||ev.button===1){state.panDrag={pointer:ev.pointerId,x:ev.clientX,y:ev.clientY,px:state.panX,py:state.panY};d.viewport.classList.add('panning');try{d.viewport.setPointerCapture(ev.pointerId);}catch(_){};if(!state.pending)clearSelection();}
   }
-  function viewportMove(ev){if(moveGroupBox(ev))return;if(moveGroupDrag(ev))return;if(maybeStartSelectedTermDrag(ev)){if(state.drag)moveDrag(ev);return;}if(moveWireDrag(ev))return;if(ev.pointerType==='touch'&&state.pointers.has(ev.pointerId)){state.pointers.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});if(state.pointers.size===2&&state.gesture){const a=[...state.pointers.values()],dx=a[1].x-a[0].x,dy=a[1].y-a[0].y,dist=Math.hypot(dx,dy),mid={x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2};zoomAt(mid.x,mid.y,state.gesture.zoom*Math.pow(dist/state.gesture.dist,1.65));return;}}if(state.drag){moveDrag(ev);return;}const p=state.panDrag;if(p&&p.pointer===ev.pointerId){state.panX=p.px+(ev.clientX-p.x);state.panY=p.py+(ev.clientY-p.y);applyCamera();}}
+  function viewportMove(ev){
+    const pan=state.panDrag;
+    if(pan?.pointer===ev.pointerId&&Math.hypot(ev.clientX-pan.x,ev.clientY-pan.y)>=6)pan.moved=true;
+    if(moveGroupBox(ev))return;if(moveGroupDrag(ev))return;if(maybeStartSelectedTermDrag(ev)){if(state.drag)moveDrag(ev);return;}if(moveWireDrag(ev))return;if(ev.pointerType==='touch'&&state.pointers.has(ev.pointerId)){state.pointers.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});if(state.pointers.size===2&&state.gesture){const a=[...state.pointers.values()],dx=a[1].x-a[0].x,dy=a[1].y-a[0].y,dist=Math.hypot(dx,dy),mid={x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2};zoomAt(mid.x,mid.y,state.gesture.zoom*Math.pow(dist/state.gesture.dist,1.65));return;}}if(state.drag){moveDrag(ev);return;}const p=state.panDrag;if(p&&p.pointer===ev.pointerId){state.panX=p.px+(ev.clientX-p.x);state.panY=p.py+(ev.clientY-p.y);applyCamera();}}
   function viewportUp(ev){/* Liberación prioritaria de pulsadores momentáneos. Funciona incluso si el SVG/elemento fue redibujado durante pointerdown. */releaseMomentaryPointer(ev.pointerId,true);if(finishGroupBox(ev))return;if(finishGroupDrag(ev))return;finishSelectedTermDragCandidate(ev);if(finishWireDrag(ev))return;if(state.pointers.has(ev.pointerId)){state.pointers.delete(ev.pointerId);if(state.pointers.size<2)state.gesture=null;}if(state.drag)endDrag(ev);if(state.panDrag&&state.panDrag.pointer===ev.pointerId){
+      if(state.pending&&!state.panDrag.moved&&ev.type==='pointerup'&&ev.button===0&&
+         Math.hypot(ev.clientX-state.panDrag.x,ev.clientY-state.panDrag.y)<6)cancelPending();
       if(painting&&ev.type==='pointerup'&&Math.hypot(ev.clientX-state.panDrag.x,ev.clientY-state.panDrag.y)<5)stopPainting();
       if(librarySession&&!state.pending&&!state.placing&&ev.type==='pointerup'&&
          Math.hypot(ev.clientX-state.panDrag.x,ev.clientY-state.panDrag.y)<5)hideLibrary();
@@ -8082,7 +8100,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   'use strict';
   if(window.__SIMUPLC_EDITOR_PREFS_V1__)return;window.__SIMUPLC_EDITOR_PREFS_V1__=true;
   const KEY='simuplc_control_editor_preferences_v1';
-  const DEFAULTS={theme:'light',darkCanvas:'graphite',gridStyle:'lines',gridSize:20,snapToGrid:false,wireBridges:true,alignmentGuides:true,segmentMagnet:true,terminalMagnet:true,wireDesign:'neutral',simColors:true,simManual:true,peDashes:true,wireLight:true,wireIntensity:50,wirePrintMode:'color',wireL1:'#d81c1c',wireL2:'#d79a22',wireL3:'#2563eb',wireN:'#126fbe',wirePE:'#159447',wireDCPlus:'#dc2626',wireDCMinus:'#334155'};
+  const DEFAULTS={theme:'light',darkCanvas:'graphite',gridStyle:'lines',gridSize:20,snapToGrid:false,wireDirect:true,wireBridges:true,alignmentGuides:true,segmentMagnet:true,terminalMagnet:true,wireDesign:'neutral',simColors:true,simManual:true,peDashes:true,wireLight:true,wireIntensity:50,wirePrintMode:'color',wireL1:'#d81c1c',wireL2:'#d79a22',wireL3:'#2563eb',wireN:'#126fbe',wirePE:'#159447',wireDCPlus:'#dc2626',wireDCMinus:'#334155'};
   const $=id=>document.getElementById(id);
   const goodColor=(v,f)=>/^#[0-9a-f]{6}$/i.test(String(v||''))?String(v):f;
   function load(){let p={};try{p=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(_){}const legacyTheme=p.theme;
@@ -8116,6 +8134,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   function syncForm(){
     $('terminalMagnet').checked=prefs.terminalMagnet!==false;
     $('segmentMagnet').checked=prefs.segmentMagnet!==false;
+    $('wireDirect').checked=prefs.wireDirect!==false;
     $('wireBridges').checked=prefs.wireBridges!==false;
     $('alignmentGuides').checked=prefs.alignmentGuides!==false;
     $('wireLight').checked=prefs.wireLight!==false;
@@ -8132,6 +8151,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   function readForm(event){
     prefs.terminalMagnet=$('terminalMagnet').checked;
     prefs.segmentMagnet=$('segmentMagnet').checked;
+    prefs.wireDirect=$('wireDirect').checked;
     prefs.wireBridges=$('wireBridges').checked;
     prefs.alignmentGuides=$('alignmentGuides').checked;
     prefs.wireLight=$('wireLight').checked;
@@ -8145,7 +8165,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   }
   function show(){const m=$('editorSettingsModal');if(!m)return;syncForm();m.classList.add('show');m.setAttribute('aria-hidden','false');}
   function hide(){const m=$('editorSettingsModal');if(!m)return;m.classList.remove('show');m.setAttribute('aria-hidden','true');}
-  function bind(){apply();syncForm();const btn=$('editorSettingsBtn'),m=$('editorSettingsModal');if(btn)btn.addEventListener('click',show);if($('editorSettingsClose'))$('editorSettingsClose').addEventListener('click',hide);if($('editorSettingsDone'))$('editorSettingsDone').addEventListener('click',hide);if(m)m.addEventListener('pointerdown',ev=>{if(ev.target===m)hide();});['editorThemeSelect','editorDarkCanvasSelect','editorGridStyle','editorGridSize','segmentMagnet','wireBridges','alignmentGuides','editorSnapToGrid','terminalMagnet','wireDesign','simColors','simManual','peDashes','wireLight','wireIntensity','wirePrintMode','wireColorL1','wireColorL2','wireColorL3','wireColorN','wireColorPE','wireColorDCPlus','wireColorDCMinus'].forEach(id=>{const el=$(id);if(el)el.addEventListener('input',readForm);});if($('editorSettingsReset'))$('editorSettingsReset').addEventListener('click',()=>{prefs=Object.assign({},DEFAULTS);save();window.SimuThemes.choose("original");});document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&m&&m.classList.contains('show'))hide();});}
+  function bind(){apply();syncForm();const btn=$('editorSettingsBtn'),m=$('editorSettingsModal');if(btn)btn.addEventListener('click',show);if($('editorSettingsClose'))$('editorSettingsClose').addEventListener('click',hide);if($('editorSettingsDone'))$('editorSettingsDone').addEventListener('click',hide);if(m)m.addEventListener('pointerdown',ev=>{if(ev.target===m)hide();});['editorThemeSelect','editorDarkCanvasSelect','editorGridStyle','editorGridSize','segmentMagnet','wireDirect','wireBridges','alignmentGuides','editorSnapToGrid','terminalMagnet','wireDesign','simColors','simManual','peDashes','wireLight','wireIntensity','wirePrintMode','wireColorL1','wireColorL2','wireColorL3','wireColorN','wireColorPE','wireColorDCPlus','wireColorDCMinus'].forEach(id=>{const el=$(id);if(el)el.addEventListener('input',readForm);});if($('editorSettingsReset'))$('editorSettingsReset').addEventListener('click',()=>{prefs=Object.assign({},DEFAULTS);save();window.SimuThemes.choose("original");});document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&m&&m.classList.contains('show'))hide();});}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind,{once:true});else bind();
 })();
 </script>
