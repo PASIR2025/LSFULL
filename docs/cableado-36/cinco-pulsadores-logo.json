@@ -1,0 +1,598 @@
+{
+  "type": "simuplc-control-v1",
+  "version": 30,
+  "electrical": {
+    "level": "basic",
+    "technicalDataMode": "clean",
+    "protectionTimeMode": "didactic"
+  },
+  "elements": [
+    {
+      "id": "plc",
+      "type": "plc_logo8",
+      "x": 500,
+      "y": 820,
+      "tag": "LOGO1",
+      "rotation": 0,
+      "w": 410,
+      "h": 246,
+      "active": false,
+      "q": {
+        "Q1": false,
+        "Q2": false,
+        "Q3": false,
+        "Q4": false
+      },
+      "powered": true,
+      "inputs": {
+        "I1": false,
+        "I2": false,
+        "I3": false,
+        "I4": false,
+        "I5": false,
+        "I6": false,
+        "I7": false,
+        "I8": false
+      },
+      "label": "PLC LOGO",
+      "supplyIccKA": 6,
+      "supplyXR": 3,
+      "dcSupplyFault": false,
+      "dcSupplyMessage": "",
+      "peMissingWarning": false,
+      "peWarningMessage": "",
+      "liveKind": "source",
+      "live": true,
+      "logoDisplayPage": 0
+    },
+    {
+      "id": "s0",
+      "type": "pb_no",
+      "x": 350,
+      "y": 440,
+      "tag": "S1",
+      "rotation": 0,
+      "w": 82,
+      "h": 82,
+      "active": false,
+      "q": {},
+      "label": "Pulsador NO",
+      "termLabels": {},
+      "supplyIccKA": 6,
+      "supplyXR": 3,
+      "dcSupplyFault": false,
+      "dcSupplyMessage": "",
+      "peMissingWarning": false,
+      "peWarningMessage": "",
+      "liveKind": "",
+      "live": false
+    },
+    {
+      "id": "s1",
+      "type": "pb_no",
+      "x": 500,
+      "y": 440,
+      "tag": "S2",
+      "rotation": 0,
+      "w": 82,
+      "h": 82,
+      "active": false,
+      "q": {},
+      "label": "Pulsador NO",
+      "termLabels": {},
+      "supplyIccKA": 6,
+      "supplyXR": 3,
+      "dcSupplyFault": false,
+      "dcSupplyMessage": "",
+      "peMissingWarning": false,
+      "peWarningMessage": "",
+      "liveKind": "",
+      "live": false
+    },
+    {
+      "id": "s2",
+      "type": "pb_no",
+      "x": 650,
+      "y": 440,
+      "tag": "S3",
+      "rotation": 0,
+      "w": 82,
+      "h": 82,
+      "active": false,
+      "q": {},
+      "label": "Pulsador NO",
+      "termLabels": {},
+      "supplyIccKA": 6,
+      "supplyXR": 3,
+      "dcSupplyFault": false,
+      "dcSupplyMessage": "",
+      "peMissingWarning": false,
+      "peWarningMessage": "",
+      "liveKind": "",
+      "live": false
+    },
+    {
+      "id": "s3",
+      "type": "pb_no",
+      "x": 800,
+      "y": 440,
+      "tag": "S4",
+      "rotation": 0,
+      "w": 82,
+      "h": 82,
+      "active": false,
+      "q": {},
+      "label": "Pulsador NO",
+      "termLabels": {},
+      "supplyIccKA": 6,
+      "supplyXR": 3,
+      "dcSupplyFault": false,
+      "dcSupplyMessage": "",
+      "peMissingWarning": false,
+      "peWarningMessage": "",
+      "liveKind": "",
+      "live": false
+    },
+    {
+      "id": "s4",
+      "type": "pb_no",
+      "x": 950,
+      "y": 440,
+      "tag": "S5",
+      "rotation": 0,
+      "w": 82,
+      "h": 82,
+      "active": false,
+      "q": {},
+      "label": "Pulsador NO",
+      "termLabels": {},
+      "supplyIccKA": 6,
+      "supplyXR": 3,
+      "dcSupplyFault": false,
+      "dcSupplyMessage": "",
+      "peMissingWarning": false,
+      "peWarningMessage": "",
+      "liveKind": "",
+      "live": false
+    },
+    {
+      "id": "dc",
+      "type": "supply_dc",
+      "x": 210,
+      "y": 180,
+      "tag": "DC",
+      "rotation": 0,
+      "w": 82,
+      "h": 41,
+      "active": false,
+      "q": {},
+      "label": "+ / -",
+      "supplyIccKA": 6,
+      "supplyXR": 3,
+      "supplyVoltageDC": 24,
+      "dcSupplyFault": false,
+      "dcSupplyMessage": "",
+      "peMissingWarning": false,
+      "peWarningMessage": "",
+      "liveKind": "source",
+      "live": true
+    }
+  ],
+  "wires": [
+    {
+      "id": "w5",
+      "a": {
+        "kind": "term",
+        "e": "s0",
+        "t": "4"
+      },
+      "b": {
+        "kind": "term",
+        "e": "plc",
+        "t": "IN0"
+      },
+      "conductorMaterial": "Cu",
+      "conductorSectionMm2": 2.5,
+      "conductorLengthM": 0,
+      "conductorTempC": 70,
+      "conductorXOhmKm": 0.08,
+      "routePreset": "facing",
+      "manualRoute": true,
+      "routeStartAxis": "v",
+      "routeEndAxis": "v",
+      "routePoints": [
+        {
+          "x": 391,
+          "y": 671
+        },
+        {
+          "x": 602.5,
+          "y": 671
+        }
+      ],
+      "measuredCurrent": 0,
+      "voltageDropV": 0
+    },
+    {
+      "id": "w6",
+      "a": {
+        "kind": "term",
+        "e": "s1",
+        "t": "4"
+      },
+      "b": {
+        "kind": "term",
+        "e": "plc",
+        "t": "IN1"
+      },
+      "conductorMaterial": "Cu",
+      "conductorSectionMm2": 2.5,
+      "conductorLengthM": 0,
+      "conductorTempC": 70,
+      "conductorXOhmKm": 0.08,
+      "routePreset": "facing",
+      "manualRoute": true,
+      "routeStartAxis": "v",
+      "routeEndAxis": "v",
+      "routePoints": [
+        {
+          "x": 541,
+          "y": 647
+        },
+        {
+          "x": 643.5,
+          "y": 647
+        }
+      ],
+      "measuredCurrent": 0,
+      "voltageDropV": 0
+    },
+    {
+      "id": "w7",
+      "a": {
+        "kind": "term",
+        "e": "s2",
+        "t": "4"
+      },
+      "b": {
+        "kind": "term",
+        "e": "plc",
+        "t": "IN2"
+      },
+      "conductorMaterial": "Cu",
+      "conductorSectionMm2": 2.5,
+      "conductorLengthM": 0,
+      "conductorTempC": 70,
+      "conductorXOhmKm": 0.08,
+      "routePreset": "facing",
+      "manualRoute": true,
+      "routeStartAxis": "v",
+      "routeEndAxis": "v",
+      "routePoints": [
+        {
+          "x": 691,
+          "y": 671
+        },
+        {
+          "x": 684.5,
+          "y": 671
+        }
+      ],
+      "measuredCurrent": 0,
+      "voltageDropV": 0
+    },
+    {
+      "id": "w8",
+      "a": {
+        "kind": "term",
+        "e": "s3",
+        "t": "4"
+      },
+      "b": {
+        "kind": "term",
+        "e": "plc",
+        "t": "IN3"
+      },
+      "conductorMaterial": "Cu",
+      "conductorSectionMm2": 2.5,
+      "conductorLengthM": 0,
+      "conductorTempC": 70,
+      "conductorXOhmKm": 0.08,
+      "routePreset": "facing",
+      "manualRoute": true,
+      "routeStartAxis": "v",
+      "routeEndAxis": "v",
+      "routePoints": [
+        {
+          "x": 841,
+          "y": 671
+        },
+        {
+          "x": 725.5,
+          "y": 671
+        }
+      ],
+      "measuredCurrent": 0,
+      "voltageDropV": 0
+    },
+    {
+      "id": "w9",
+      "a": {
+        "kind": "term",
+        "e": "s4",
+        "t": "4"
+      },
+      "b": {
+        "kind": "term",
+        "e": "plc",
+        "t": "IN4"
+      },
+      "conductorMaterial": "Cu",
+      "conductorSectionMm2": 2.5,
+      "conductorLengthM": 0,
+      "conductorTempC": 70,
+      "conductorXOhmKm": 0.08,
+      "routePreset": "facing",
+      "manualRoute": true,
+      "routeStartAxis": "v",
+      "routeEndAxis": "v",
+      "routePoints": [
+        {
+          "x": 991,
+          "y": 695
+        },
+        {
+          "x": 766.5,
+          "y": 695
+        }
+      ],
+      "measuredCurrent": 0,
+      "voltageDropV": 0
+    },
+    {
+      "id": "w10",
+      "a": {
+        "kind": "term",
+        "e": "dc",
+        "t": "+"
+      },
+      "b": {
+        "kind": "term",
+        "e": "plc",
+        "t": "L+"
+      },
+      "conductorMaterial": "Cu",
+      "conductorSectionMm2": 2.5,
+      "conductorLengthM": 0,
+      "conductorTempC": 70,
+      "conductorXOhmKm": 0.08,
+      "routePreset": "facing",
+      "manualRoute": true,
+      "routeStartAxis": "v",
+      "routeEndAxis": "v",
+      "routePoints": [
+        {
+          "x": 230.5,
+          "y": 765
+        },
+        {
+          "x": 520.5,
+          "y": 765
+        }
+      ],
+      "measuredCurrent": 0,
+      "voltageDropV": 0
+    },
+    {
+      "id": "w11",
+      "a": {
+        "kind": "term",
+        "e": "dc",
+        "t": "-"
+      },
+      "b": {
+        "kind": "term",
+        "e": "plc",
+        "t": "M"
+      },
+      "conductorMaterial": "Cu",
+      "conductorSectionMm2": 2.5,
+      "conductorLengthM": 0,
+      "conductorTempC": 70,
+      "conductorXOhmKm": 0.08,
+      "routePreset": "facing",
+      "manualRoute": true,
+      "routeStartAxis": "v",
+      "routeEndAxis": "v",
+      "routePoints": [
+        {
+          "x": 271.5,
+          "y": 735
+        },
+        {
+          "x": 561.5,
+          "y": 735
+        }
+      ],
+      "measuredCurrent": 0,
+      "voltageDropV": 0
+    },
+    {
+      "id": "w12",
+      "a": {
+        "kind": "term",
+        "e": "dc",
+        "t": "+"
+      },
+      "b": {
+        "kind": "term",
+        "e": "s0",
+        "t": "3"
+      },
+      "conductorMaterial": "Cu",
+      "conductorSectionMm2": 2.5,
+      "conductorLengthM": 0,
+      "conductorTempC": 70,
+      "conductorXOhmKm": 0.08,
+      "routePreset": "facing",
+      "manualRoute": true,
+      "routeStartAxis": "v",
+      "routeEndAxis": "v",
+      "routePoints": [
+        {
+          "x": 230.5,
+          "y": 310
+        },
+        {
+          "x": 391,
+          "y": 310
+        }
+      ],
+      "measuredCurrent": 0,
+      "voltageDropV": 0
+    },
+    {
+      "id": "w13",
+      "a": {
+        "kind": "term",
+        "e": "dc",
+        "t": "+"
+      },
+      "b": {
+        "kind": "term",
+        "e": "s1",
+        "t": "3"
+      },
+      "conductorMaterial": "Cu",
+      "conductorSectionMm2": 2.5,
+      "conductorLengthM": 0,
+      "conductorTempC": 70,
+      "conductorXOhmKm": 0.08,
+      "routePreset": "facing",
+      "manualRoute": true,
+      "routeStartAxis": "v",
+      "routeEndAxis": "v",
+      "routePoints": [
+        {
+          "x": 230.5,
+          "y": 310
+        },
+        {
+          "x": 541,
+          "y": 310
+        }
+      ],
+      "measuredCurrent": 0,
+      "voltageDropV": 0
+    },
+    {
+      "id": "w14",
+      "a": {
+        "kind": "term",
+        "e": "dc",
+        "t": "+"
+      },
+      "b": {
+        "kind": "term",
+        "e": "s2",
+        "t": "3"
+      },
+      "conductorMaterial": "Cu",
+      "conductorSectionMm2": 2.5,
+      "conductorLengthM": 0,
+      "conductorTempC": 70,
+      "conductorXOhmKm": 0.08,
+      "routePreset": "facing",
+      "manualRoute": true,
+      "routeStartAxis": "v",
+      "routeEndAxis": "v",
+      "routePoints": [
+        {
+          "x": 230.5,
+          "y": 310
+        },
+        {
+          "x": 691,
+          "y": 310
+        }
+      ],
+      "measuredCurrent": 0,
+      "voltageDropV": 0
+    },
+    {
+      "id": "w15",
+      "a": {
+        "kind": "term",
+        "e": "dc",
+        "t": "+"
+      },
+      "b": {
+        "kind": "term",
+        "e": "s3",
+        "t": "3"
+      },
+      "conductorMaterial": "Cu",
+      "conductorSectionMm2": 2.5,
+      "conductorLengthM": 0,
+      "conductorTempC": 70,
+      "conductorXOhmKm": 0.08,
+      "routePreset": "facing",
+      "manualRoute": true,
+      "routeStartAxis": "v",
+      "routeEndAxis": "v",
+      "routePoints": [
+        {
+          "x": 230.5,
+          "y": 310
+        },
+        {
+          "x": 841,
+          "y": 310
+        }
+      ],
+      "measuredCurrent": 0,
+      "voltageDropV": 0
+    },
+    {
+      "id": "w16",
+      "a": {
+        "kind": "term",
+        "e": "dc",
+        "t": "+"
+      },
+      "b": {
+        "kind": "term",
+        "e": "s4",
+        "t": "3"
+      },
+      "conductorMaterial": "Cu",
+      "conductorSectionMm2": 2.5,
+      "conductorLengthM": 0,
+      "conductorTempC": 70,
+      "conductorXOhmKm": 0.08,
+      "routePreset": "facing",
+      "manualRoute": true,
+      "routeStartAxis": "v",
+      "routeEndAxis": "v",
+      "routePoints": [
+        {
+          "x": 230.5,
+          "y": 310
+        },
+        {
+          "x": 991,
+          "y": 310
+        }
+      ],
+      "measuredCurrent": 0,
+      "voltageDropV": 0
+    }
+  ],
+  "junctions": [],
+  "freeTexts": [],
+  "camera": {
+    "zoom": 0.6335282651072125,
+    "panX": 237.57894736842104,
+    "panY": -34.68810916179338
+  }
+}

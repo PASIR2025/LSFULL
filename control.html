@@ -2082,6 +2082,7 @@ body.simulating[data-data-view="simhidden"] #faultBanner{display:none!important}
 </style>
 
 <style id="control-conductors">
+#restoreWireRoute{width:100%;margin-top:10px;height:auto;min-height:36px;white-space:normal}
 #wireAppearance[hidden]{display:none}
 #wireAppearance .wire-choice{display:flex;align-items:center;gap:8px}
 #wireAppearance input[type=color]{width:60px;height:36px;padding:2px;cursor:pointer;flex:none}
@@ -2284,6 +2285,7 @@ body.editor-theme-dark #paper #wires .wire:is(.protective-earth,.pe-live){stroke
         </div>
         <div id="wireSwatches" role="radiogroup" aria-label="Color de este tramo"></div>
         <small id="wireColorHint"></small>
+        <button type="button" id="restoreWireRoute" class="tool">Restablecer recorrido automático</button>
       </div>
       <div id="wirePhase2Title" class="phase2-wire-title" hidden>CONDUCTOR · FASE 2</div>
       <label id="wireMaterialRow" class="prop-row" hidden>Material<select id="propWireMaterial"><option value="Cu">Cobre · Cu</option><option value="Al">Aluminio · Al</option></select></label>
@@ -4349,6 +4351,124 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
     const bl=leadPoint(b,db);
     return simplifyPolyline([a,{x:a.x,y:bl.y},bl,b]);
   }
+  // Only run on creation or explicit reset. Rendering and zoom use the saved points.
+  function facingRoute(w,a,b,ea,eb){
+    if(!ea||!eb||ea===eb)return null;
+    const da=terminalDirection(ea,w.a.t),db=terminalDirection(eb,w.b.t);
+    if(da.x!==-db.x||da.y!==-db.y||(!da.x&&!da.y))return null;
+    // Work in a local system where the first terminal faces down.
+    const swap=!!da.x,reverse=(da.x||da.y)<0;
+    const xy=p=>swap?{x:p.y,y:p.x}:p;
+    const start=xy(reverse?b:a),end=xy(reverse?a:b);
+    const gap=end.y-start.y;
+    if(gap<.01)return null;
+    const clearance=18,lead=Math.min(20,gap/3);
+    const top=start.y+lead,bottom=end.y-lead,mid=(top+bottom)/2;
+    const left=Math.min(start.x,end.x),right=Math.max(start.x,end.x);
+    const blocks=[];
+    for(const e of state.elements){
+      if(e===ea||e===eb)continue;
+      const pos=xy({x:e.x,y:e.y});
+      let width=swap?e.h:e.w,height=swap?e.w:e.h;
+      if(e.rotation===90||e.rotation===270){
+        pos.x+=(width-height)/2;pos.y+=(height-width)/2;
+        [width,height]=[height,width];
+      }
+      if(pos.y>end.y+clearance||pos.y+height<start.y-clearance)continue;
+      blocks.push({l:pos.x-clearance,r:pos.x+width+clearance,t:pos.y-clearance,b:pos.y+height+clearance});
+    }
+    const blocked=(p,q)=>blocks.some(o=>Math.min(p.x,q.x)<o.r&&Math.max(p.x,q.x)>o.l&&
+      Math.min(p.y,q.y)<o.b&&Math.max(p.y,q.y)>o.t);
+    function result(points){
+      if(reverse)points.reverse();
+      points=points.map(xy);
+      return {points,path:polylinePath(points),preset:'facing'};
+    }
+    if(start.x===end.x&&!blocked(start,end))return result([start,end]);
+
+    // Penalize shared stretches and crossings without changing any existing wire.
+    const segments=[];
+    for(const other of state.wires){
+      if(other===w)continue;
+      const pts=routeForWire(other)?.points;
+      if(!pts)continue;
+      for(let i=1;i<pts.length;i++){
+        const p=xy(pts[i-1]),q=xy(pts[i]);
+        if(Math.max(p.y,q.y)<start.y||Math.min(p.y,q.y)>end.y||samePoint(p,q,.01))continue;
+        segments.push({l:Math.min(p.x,q.x),r:Math.max(p.x,q.x),t:Math.min(p.y,q.y),b:Math.max(p.y,q.y)});
+      }
+    }
+    function penalty(p,q){
+      const l=Math.min(p.x,q.x),r=Math.max(p.x,q.x),t=Math.min(p.y,q.y),b=Math.max(p.y,q.y);
+      let cost=0;
+      for(const s of segments){
+        const dx=Math.min(r,s.r)-Math.max(l,s.l),dy=Math.min(b,s.b)-Math.max(t,s.t);
+        if((dx>0&&dy>-16)||(dy>0&&dx>-16))cost+=500;
+        else if(dx===0&&dy===0)cost+=80;
+      }
+      return cost;
+    }
+    const lanes=new Set([mid,top,bottom]);
+    for(let i=1;i<=8&&mid+i*24<bottom;i++){
+      lanes.add(mid+i*24);lanes.add(mid-i*24);
+    }
+    const sides=new Set();
+    for(const o of blocks){
+      if(o.r<left||o.l>right)continue;
+      if(o.t>=top&&o.t<=bottom)lanes.add(o.t);
+      if(o.b>=top&&o.b<=bottom)lanes.add(o.b);
+      sides.add(o.l);sides.add(o.r);
+    }
+    const rows=[...lanes].sort((u,v)=>Math.abs(u-mid)-Math.abs(v-mid));
+    let best=null,score=Infinity;
+    if(start.x!==end.x)for(const y of rows){
+      const u={x:start.x,y},v={x:end.x,y};
+      if(blocked(start,u)||blocked(u,v)||blocked(v,end))continue;
+      const cost=penalty(start,u)+penalty(u,v)+penalty(v,end)+Math.abs(y-mid)/gap;
+      if(cost<score){score=cost;best=[start,u,v,end];}
+      if(!cost)break;
+    }
+    if(best)return result(best);
+
+    // A blocked column needs a bypass. Stay between the devices, first
+    // attempting the nearest free side of the intervening symbol.
+    const detour=x=>Math.abs(x-start.x)+Math.abs(x-end.x);
+    for(const x of [...sides].sort((u,v)=>detour(u)-detour(v))){
+      if(x<0||x>(swap?H:W)||x===start.x||x===end.x)continue;
+      const first=rows.filter(y=>!blocked(start,{x:start.x,y})&&!blocked({x:start.x,y},{x,y}));
+      const last=rows.filter(y=>!blocked(end,{x:end.x,y})&&!blocked({x:end.x,y},{x,y}));
+      if(!first.length||!last.length)continue;
+      const y1=Math.min(...first),y2=Math.max(...last);
+      if(y2<=y1||blocked({x,y:y1},{x,y:y2}))continue;
+      const upper=first.find(y=>y<=y2-10&&y<=mid)??y1;
+      const lower=last.find(y=>y>=upper+10&&y>=mid)??y2;
+      if(lower<=upper)continue;
+      return result([start,{x:start.x,y:upper},{x,y:upper},{x,y:lower},{x:end.x,y:lower},end]);
+    }
+    return null;
+  }
+  function automaticRoute(w){
+    const a=endpointPoint(w.a),b=endpointPoint(w.b),ea=endpointElement(w.a),eb=endpointElement(w.b);
+    if(!a||!b)return null;
+    const copy={a:w.a,b:w.b};
+    // Preserve dedicated exits and same-device bridges.
+    const special=e=>e&&(e.type==='phase_monitor_3p'||part(e.type)?.vfdControl);
+    if(!special(ea)&&!special(eb)){
+      const direct=facingRoute(w,a,b,ea,eb);
+      if(direct)return direct;
+    }
+    return wireRoute(copy,a,b,ea,eb);
+  }
+  function restoreWireRoute(){
+    const w=state.wires.find(item=>item.id===state.selectedWire);
+    if(state.mode!=='design'||!w)return;
+    const route=automaticRoute(w);
+    if(!route)return;
+    setWirePolyline(w,route.points);
+    if(route.preset)w.routePreset=route.preset;
+    else delete w.routePreset;
+    persist();renderWires();toast('Recorrido automático aplicado');
+  }
   function wireRoute(w,a,b,ea,eb){
     if(w&&w.manualRoute===true){const points=manualWirePoints(w,a,b);return{axis:'manual',mid:null,path:polylinePath(points),points,hx:(points[0].x+points[points.length-1].x)/2,hy:(points[0].y+points[points.length-1].y)/2};}
     const dx=Math.abs(a.x-b.x),dy=Math.abs(a.y-b.y),custom=(w.routeAxis==='x'||w.routeAxis==='y')&&Number.isFinite(Number(w.routeMid));
@@ -4370,6 +4490,7 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
   }
   function migrateLegacyPLCTopInputRoutes(){
     let changed=0;state.wires.forEach(w=>{
+      if(w.manualRoute||w.routePoints?.length||w.routeMid!=null)return;
       const a=endpointPoint(w.a),b=endpointPoint(w.b),ea=endpointElement(w.a),eb=endpointElement(w.b);if(!a||!b)return;
       const mid=preferredPLCTopInputMid(w,a,b,ea,eb);if(mid==null)return;
       const current=wireRoute(w,a,b,ea,eb),pts=current&&current.points;if(!Array.isArray(pts)||pts.length<3)return;
@@ -4391,7 +4512,14 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
        una junction creada por el usuario. */
     pruneUnusedJunctions();
   }
-  function createWire(a,b){a=normalizeEndpoint(a);b=normalizeEndpoint(b);if(!a||!b||endpointEq(a,b)||sameElementTerminalConnection(a,b))return null;const exists=state.wires.some(w=>(endpointEq(w.a,a)&&endpointEq(w.b,b))||(endpointEq(w.a,b)&&endpointEq(w.b,a)));if(exists)return null;const w={id:uid('w'),a:clone(a),b:clone(b)},pa=endpointPoint(a),pb=endpointPoint(b);wireElectricalDefaults(w);if(!pa||!pb)return null;state.wires.push(w);const r=wireRoute(w,pa,pb,endpointElement(a),endpointElement(b));if(r&&r.preset)w.routePreset=r.preset;setWirePolyline(w,r.points);return w;}
+  function createWire(a,b){a=normalizeEndpoint(a);b=normalizeEndpoint(b);if(!a||!b||endpointEq(a,b)||sameElementTerminalConnection(a,b))return null;const exists=state.wires.some(w=>(endpointEq(w.a,a)&&endpointEq(w.b,b))||(endpointEq(w.a,b)&&endpointEq(w.b,a)));if(exists)return null;const w={id:uid('w'),a:clone(a),b:clone(b)},pa=endpointPoint(a),pb=endpointPoint(b);wireElectricalDefaults(w);if(!pa||!pb)return null;
+    const r=automaticRoute(w);
+    if(!r)return null;
+    if(r.preset)w.routePreset=r.preset;
+    setWirePolyline(w,r.points);
+    state.wires.push(w);
+    return w;
+  }
   function startPending(ep,branch=null){state.selected=state.selectedWire=state.lastSelectedElement=state.lastSelectedWire=null;pendingBranch=branch;ep=normalizeEndpoint(ep);if(!ep)return;state.pending=clone(ep);document.body.classList.add('wiring');render();}
   function cancelPending(){cancelPendingSilent();render();}
   function allowedSameControllerBridge(a,b){
@@ -7374,6 +7502,7 @@ if(propertiesPanel&&!propertiesPanel.__simuplcApplyStateV1){
 }d.viewport.addEventListener('wheel',wheel,{passive:false});d.viewport.addEventListener('pointerdown',viewportDown);d.viewport.addEventListener('pointermove',viewportMove);d.viewport.addEventListener('pointerup',viewportUp);d.viewport.addEventListener('pointercancel',viewportUp);d.viewport.addEventListener('click',viewportClick);document.addEventListener('pointerup',globalMomentaryRelease,true);document.addEventListener('pointercancel',globalMomentaryRelease,true);window.addEventListener('pointerup',globalMomentaryRelease,true);window.addEventListener('pointercancel',globalMomentaryRelease,true);d.viewport.addEventListener('lostpointercapture',globalMomentaryRelease);document.addEventListener('touchend',globalMomentaryRelease,{capture:true,passive:true});document.addEventListener('touchcancel',globalMomentaryRelease,{capture:true,passive:true});window.addEventListener('touchend',globalMomentaryRelease,{capture:true,passive:true});window.addEventListener('touchcancel',globalMomentaryRelease,{capture:true,passive:true});window.addEventListener('blur',()=>releaseAllMomentaries(true));document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseAllMomentaries(true);});document.addEventListener('keydown',ev=>{const typing=/INPUT|TEXTAREA/.test(document.activeElement&&document.activeElement.tagName);if((ev.ctrlKey||ev.metaKey)&&!typing){if(ev.key.toLowerCase()==='z'){ev.preventDefault();if(ev.shiftKey)redo();else undo();return;}if(ev.key.toLowerCase()==='y'){ev.preventDefault();redo();return;}}if((ev.key==='Delete'||ev.key==='Backspace')&&!typing){ev.preventDefault();remove();}if(ev.key==='Escape'){cancelPendingSilent();cancelPlace();setGroupMode(false);clearGroupSelection(false);closeControlTextModal();closeSaveControlModal();toggleSaveMenu(false);render();}});window.addEventListener('resize',()=>{if(innerWidth<=760){document.body.classList.add('library-hidden');document.body.classList.remove('library-open');}});window.addEventListener('lsfull:storage',ev=>{if(!ev||ev.detail.key==='lsfull_logicsoft_full_v1')syncPremiumState();});window.addEventListener('focus',()=>syncPremiumState());document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncPremiumState();});}
   function init(){
     initWireTools();
+    $('restoreWireRoute').onclick=restoreWireRoute;
     window.addEventListener('control-bridges',renderWires);
     $('propWireColor').addEventListener('input',()=>{
       $('propWireStyle').value='custom';markSwatches($('wireSwatches'),$('propWireColor').value);markPropertiesDirty();
