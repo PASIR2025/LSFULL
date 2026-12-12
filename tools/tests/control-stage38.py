@@ -117,9 +117,35 @@ def check(b,width,height):
     assert not errors,errors
     print(width,'group, lock, simulation, delete, area OK')
     p.close()
+def integrated(b,width,height):
+    p=b.new_page(viewport={'width':width,'height':height},is_mobile=width<1000,has_touch=width<1000)
+    p.set_default_timeout(10000)
+    p.context.route('**/*',lambda r:r.continue_() if r.request.url.startswith(s['url']) else r.abort())
+    p.goto(s['url']+'index.html',wait_until='domcontentloaded')
+    p.wait_for_function('!!window.SimuPLCUnifiedProjects && !!window.LSFULLStorageReady')
+    p.evaluate("document.getElementById('modeControlBtn').click()")
+    f=p.locator('#controlFrame').element_handle().content_frame()
+    f.wait_for_function('!!window.SimuPLCControlEditor')
+    p.wait_for_timeout(2700)
+    s['load'](f,s['project']())
+    def click(selector):
+        if width<1000:f.tap(selector)
+        else:f.click(selector)
+    click('#groupSelectBtn')
+    click('#layoutMenu [data-layout=pick]')
+    for i in (3,4):click('.device[data-id=e%d]'%i)
+    p.screenshot(path=f'/tmp/full-{width}.png')
+    click('#layoutBar [data-layout=join]')
+    els=s['saved'](f)['elements']
+    assert els[2]['layoutGroup']==els[3]['layoutGroup']
+    print(width,'integrated group OK')
+    p.close()
+
 if __name__=='__main__':
     with sync_playwright() as pw:
         b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
-        for size in [(1366,768),(390,844),(820,1180)]:check(b,*size)
+        for size in [(1366,768),(390,844),(820,1180)]:
+            integrated(b,*size)
+            check(b,*size)
         b.close()
     s['server'].shutdown()

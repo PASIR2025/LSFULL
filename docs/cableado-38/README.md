@@ -31,3 +31,7 @@ Comparación local con 4134642 mediante el banco de pruebas de control-conductor
 | 10 | Simulación | 0,082 | 0,083 |
 | 109 | Edición | 0,833 | 0,787 |
 | 109 | Simulación | 0,860 | 0,893 |
+
+## Vista integrada
+
+Se comprobó que el botón Agrupar se puede pulsar desde la aplicación completa con la opción comercial visible en [PC](full-1366.png), [móvil](full-390.png) y [tablet](full-820.png).
