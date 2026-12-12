@@ -199,7 +199,7 @@ def inspect_device(b,w,h,name):
         if t!='light':assert by_id(p)['w4'][0]!='rgb(0, 0, 0)'
         if name=='pc':shot(p,t)
         elif t=='graphite':shot(p,name)
-    setpref(p,'showWireColors',False)
+    setpref(p,'wireDesign','neutral')
     assert len({x[1] for x in styles(p) if x[0]!='w10'})==1
     check_pe(p)
     assert colors(p)==palette+[None]
@@ -207,7 +207,7 @@ def inspect_device(b,w,h,name):
     p.wait_for_timeout(300)
     assert by_id(p)['w1'][1]!=by_id(p)['w2'][1]
     p.evaluate('runBtn.click()')
-    setpref(p,'showWireColors',True)
+    setpref(p,'wireDesign','custom')
     old=saved(p)['camera']
     p.evaluate('zoomIn.click()')
     assert saved(p)['camera']['zoom']!=old['zoom']
@@ -279,6 +279,7 @@ def tools_check(b,w,h,name):
     p.keyboard.press('Escape')
     assert colors(p)==[blue,None,red,None],colors(p)
     setpref(p,'wireColorL1',red)
+    setpref(p,'wireDesign','auto')
     assert p.locator('.wire.auto-tint').count()==1
     assert p.locator('.wire.auto-tint').evaluate("n=>getComputedStyle(n).getPropertyValue('--auto-edit').trim()")==red
     p.evaluate('runBtn.click()')

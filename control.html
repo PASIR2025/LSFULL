@@ -2093,7 +2093,7 @@ body.simulating[data-data-view="simhidden"] #faultBanner{display:none!important}
 #wires .wire{filter:none!important;transition:none;--ink:var(--custom,var(--auto-edit,var(--rest-wire,#172331)))}
 #wires .wire:not(.tx-signal-plus,.tx-signal-minus){stroke:var(--ink)!important}
 body.editor-theme-dark #wires .wire{--ink:var(--night,var(--auto-edit,var(--rest-wire,#bac6d3)))}
-body.neutral-wires #wires .wire{--ink:var(--rest-wire,#172331)}
+body.neutral-wires:not(.simulating) #wires .wire,body.simulating.sim-phase #wires .wire{--ink:var(--rest-wire,#172331)}
 body.simulating #wires .wire:not(.live,.return-live,.star-live,.capacitor-live,.pe-live,.tx-signal-plus,.tx-signal-minus){
   opacity:.64;stroke-width:2.5!important
 }
@@ -2111,7 +2111,7 @@ body.simulating #wires :is(.wire.phase-dcplus,.phase-dcplus+.wire-halo){--phase:
 body.simulating #wires :is(.wire.phase-dcminus,.phase-dcminus+.wire-halo){--phase:var(--wire-dcminus)}
 body.simulating #wires :is(.wire.star-live,.star-live+.wire-halo){--phase:#d79a22}
 body.simulating #wires :is(.wire.capacitor-live,.capacitor-live+.wire-halo){--phase:#8b5cf6}
-body.simulating.neutral-wires #wires :is(.wire.live,.wire.return-live,.wire.star-live,.wire.capacitor-live,.wire-halo){--ink:var(--phase)}
+body.simulating.sim-phase #wires :is(.wire.live,.wire.return-live,.wire.star-live,.wire.capacitor-live,.wire-halo){--ink:var(--phase)}
 body.simulating:not(.no-wire-light) #wires .wire:is(.live,.return-live,.star-live,.capacitor-live):not(.protective-earth,.pe-live,.tx-signal-plus,.tx-signal-minus)+.wire-halo{
   display:inline;stroke:var(--ink);opacity:calc(var(--halo-strength,.55)*var(--halo-scale,.52))
 }
@@ -2158,9 +2158,9 @@ body:not(.simulating) #paper .device.selected :is(.tag,.term-label){color:var(--
 body:not(.simulating) #paper .device.selected .term::after{background:var(--focus-blue);border-color:var(--focus-blue)}
 #paper #wires .junction{r:4.5px;stroke:none!important;pointer-events:none;fill:var(--custom,var(--auto-edit,var(--rest-wire,#172331)))}
 body.editor-theme-dark #paper #wires .junction{fill:var(--night,var(--auto-edit,#cbd5e1))}
-body.neutral-wires #paper #wires .junction{fill:var(--rest-wire,#64748b)}
+body.neutral-wires:not(.simulating) #paper #wires .junction,body.simulating.sim-phase #paper #wires .junction{fill:var(--rest-wire,#172331)}
 body.simulating #paper #wires .junction:is(.live,.return-live,.star-live,.capacitor-live){filter:drop-shadow(0 0 3px var(--lit,#339aff))}
-body.simulating:not(.neutral-wires) #paper #wires .junction:is(.live,.return-live){fill:var(--lit,var(--node-phase,var(--wire-l1)))!important}
+body.simulating:not(.sim-phase) #paper #wires .junction:is(.live,.return-live){fill:var(--lit,var(--node-phase,var(--wire-l1)))!important}
 .junction.return-live{--node-phase:var(--wire-n)}
 .junction.phase-l2{--node-phase:var(--wire-l2)}
 .junction.phase-l3{--node-phase:var(--wire-l3)}
@@ -2191,6 +2191,11 @@ body.simulating #wirePaletteBtn{opacity:.6}
 }
 body.editor-theme-dark #paper #wires .wire:is(.protective-earth,.pe-live){stroke:#49d787!important}
 #paper #wires .wire.selected{stroke-width:4.8!important}
+body.simulating.sim-mono #wires :is(.wire.live,.wire.return-live,.wire.star-live,.wire.capacitor-live,.wire-halo){--ink:var(--rest-wire,#172331)}
+body.simulating.sim-mono #paper #wires .junction:is(.live,.return-live,.star-live,.capacitor-live){fill:var(--rest-wire,#172331)!important}
+body.simulating.sim-phase #paper #wires .junction:is(.live,.return-live){filter:drop-shadow(0 0 3px var(--node-phase,var(--wire-l1)))}
+body.simulating.sim-mono #paper #wires .junction,body.simulating.no-wire-light #paper #wires .junction{filter:none!important}
+body.solid-earth #paper #wires .wire:is(.protective-earth,.pe-live){stroke-dasharray:none!important}
 #paper[data-wire-print="mono"] #wires .wire{stroke:#111!important;opacity:1}
 @media print{
  body.pdf-exporting #paper #wires .wire{stroke:var(--custom,#172331)!important;opacity:1}
@@ -2406,7 +2411,16 @@ body.editor-theme-dark #paper #wires .wire:is(.protective-earth,.pe-live){stroke
         <label class="editor-settings-check"><input id="alignmentGuides" type="checkbox"> <span>Mostrar guías de alineación</span></label>
         <label class="editor-settings-check"><input id="segmentMagnet" type="checkbox"> <span>Alinear tramos al mover cables</span></label>
         <label class="editor-settings-check"><input id="terminalMagnet" type="checkbox"> <span>Alinear bornes al mover componentes</span></label>
-        <label class="editor-settings-check"><input id="showWireColors" type="checkbox"> <span>Mostrar colores personalizados de conductores</span></label>
+        <div class="editor-settings-section-title">Conductores · Diseño</div>
+        <label>Representación<select id="wireDesign">
+          <option value="neutral">Neutro</option><option value="custom">Colores personalizados</option>
+          <option value="auto">Automático por potencial</option>
+        </select></label>
+        <small>El color automático orienta sobre la fase prevista. Inicia la simulación para comprobar la tensión.</small>
+        <label class="editor-settings-check"><input id="peDashes" type="checkbox"> <span>Mostrar PE segmentado</span></label>
+        <div class="editor-settings-section-title">Conductores · Simulación</div>
+        <label class="editor-settings-check"><input id="simColors" type="checkbox"> <span>Mostrar colores eléctricos</span></label>
+        <label class="editor-settings-check"><input id="simManual" type="checkbox"> <span>Respetar colores personalizados</span></label>
         <label class="editor-settings-check"><input type="checkbox" id="wireLight"> <span>Iluminación de conductores energizados</span></label>
         <label>Intensidad del halo<input type="range" min="0" max="100" step="5" id="wireIntensity"></label>
         <label>Conductores en PDF<select id="wirePrintMode"><option value="color">A color</option><option value="mono">Blanco y negro</option></select></label>
@@ -2415,7 +2429,7 @@ body.editor-theme-dark #paper #wires .wire:is(.protective-earth,.pe-live){stroke
           <label>L1<input id="wireColorL1" type="color"></label><label>L2<input id="wireColorL2" type="color"></label><label>L3<input id="wireColorL3" type="color"></label>
           <label>N<input id="wireColorN" type="color"></label><label>PE<input id="wireColorPE" type="color"></label><label>DC +<input id="wireColorDCPlus" type="color"></label><label>DC −<input id="wireColorDCMinus" type="color"></label>
         </div>
-        <div class="editor-settings-note">Doble clic en un cable para elegir su color. El PE siempre se muestra en verde segmentado. Los colores no cambian la conexión eléctrica.</div>
+        <div class="editor-settings-note">Doble clic en un cable para elegir su color. El PE se muestra en verde y puedes ajustar su segmentado. Los colores no cambian la conexión eléctrica.</div>
       </div>
       <div class="editor-settings-actions"><button id="editorSettingsReset" type="button">Restaurar predeterminados</button><button id="editorSettingsDone" type="button" class="primary">Listo</button></div>
     </section>
@@ -3303,6 +3317,13 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
   }
 
   function buildLibrary(){d.libraryScroll.innerHTML='';let g='';PARTS.forEach(p=>{if(p.group!==g){g=p.group;d.libraryScroll.appendChild(mk('div','lib-group',g));}const b=mk('button','part-btn');b.dataset.type=p.type;const locked=isPremiumLibraryType(p.type)&&!timerFeatureEnabled();if(locked)b.classList.add('pro-locked');else if(isPremiumLibraryType(p.type))b.classList.add('pro-enabled');const ic=mk('span','part-icon'+(p.power?' power-icon':''));if(p.img){const im=new Image();im.src=SVG[p.img];im.alt='';ic.appendChild(im);}else ic.textContent=p.powerText||'PLC';b.appendChild(ic);if(p.group==='ALIMENTACIÓN'){const ref=mk('span','part-ref',defaultSupplyLibraryLabel(p));b.appendChild(ref);}b.title=locked?(p.name+' · PRO'):p.name;b.setAttribute('aria-label',p.name+(locked?' · PRO':''));b.setAttribute('aria-disabled',locked?'true':'false');b.addEventListener('click',()=>{if(isPremiumLibraryType(p.type)&&!timerFeatureEnabled()){requestPremiumUpgrade(p.type);return;}beginPlace(p.type);});d.libraryScroll.appendChild(b);});}
+  let librarySession=false;
+  function hideLibrary(){
+    librarySession=false;
+    cancelPlace();
+    document.body.classList.remove('library-open');
+    document.body.classList.add('library-hidden');
+  }
   function beginPlace(type){
     const p=part(type);if(!p)return;
     if(isPremiumLibraryType(type)&&!timerFeatureEnabled()){requestPremiumUpgrade(type);return;}
@@ -3314,7 +3335,7 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
     state.placing=type;
     d.viewport.classList.add('placing');
     document.querySelectorAll('.part-btn').forEach(b=>b.classList.toggle('placing',b.dataset.type===type));
-    if(innerWidth<=760){document.body.classList.remove('library-open');document.body.classList.add('library-hidden');}
+    librarySession=true;
     toast('Toca el área de trabajo para colocar '+p.name);
   }
   function cancelPlace(){state.placing=null;d.viewport.classList.remove('placing');document.querySelectorAll('.part-btn').forEach(b=>b.classList.remove('placing'));}
@@ -4692,7 +4713,10 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
     if(pending)circle('origin-ring',10);
     const hit=circle('junction-hit',Math.max(7,12/state.zoom));
     if(state.pending&&!pending)hit.classList.add(endpointEq(state.pending,ep)||sameElementTerminalConnection(state.pending,ep)?'invalid-end':'valid-end');
-    hit.addEventListener('pointerdown',ev=>ev.stopPropagation());
+    hit.addEventListener('pointerdown',ev=>{
+      ev.stopPropagation();
+      if(!prefix)startNodeDrag(ev,ep);
+    });
     hit.addEventListener('click',ev=>{
       ev.stopPropagation();
       if(state.mode!=='design'||painting)return;
@@ -4898,7 +4922,7 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
     $('wireBrush').textContent=painting?'Salir del pincel':'Pintar cables';
     document.body.classList.toggle('paint-wires',painting);
     markSwatches($('wireChoices'),activeColor);
-    $('wireHelp').textContent=painting?'Toca cada tramo que quieras pintar. Auto restaura el color por potencial. Esc termina.':'El color se aplica a los próximos cables. Auto sigue las preferencias de tensión.';
+    $('wireHelp').textContent=painting?'Toca cada tramo que quieras pintar. Auto elimina el color manual. Esc termina.':'El color se aplica a los próximos cables. Auto usa el modo de diseño elegido.';
   }
   function closeWirePalette(){
     $('wirePalette').hidden=true;
@@ -4915,7 +4939,14 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
     box.style.left=Math.max(8,Math.min(innerWidth-box.offsetWidth-8,rect.left))+'px';
     box.style.maxHeight=Math.max(100,innerHeight-top-8)+'px';
   }
+  function revealManualColor(){
+    if(window.__simuplcEditorPrefs?.wireDesign==='neutral'){
+      $('wireDesign').value='custom';
+      $('wireDesign').dispatchEvent(new Event('input',{bubbles:true}));
+    }
+  }
   function chooseActive(color){
+    if(color)revealManualColor();
     activeColor=color;
     if(color)$('wireExtra').value=color;
     updateWireTool();
@@ -4971,19 +5002,34 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
     persist();renderWires();
   }
 
-  // Identify only unambiguous fixed connections in design mode. Never traverse switches.
+  // Directed design hints only. No switch state, voltage or solver cache is changed.
   function editPhaseMap(graph){
-    const colors=new Map();
+    const colors=new Map(),edges=new Map(),sources=[];
     const names={L:'l1',L1:'l1',L2:'l2',L3:'l3',N:'n','+':'dcplus','-':'dcminus'};
     for(const e of state.elements){
-      const source=part(e.type);
-      if(!source||source.group!=='ALIMENTACIÓN')continue;
-      for(const t of source.terms||[]){
-        const phase=names[t.phase];
-        if(!phase)continue;
-        const key=nodeKey(e.id,t.id);
-        if(colors.get(key)===phase)continue;
-        for(const k of reach(graph,[key]))colors.set(k,colors.has(k)&&colors.get(k)!==phase?'':phase);
+      const p=part(e.type);
+      if(!p)continue;
+      if(p.group==='ALIMENTACIÓN'){
+        for(const t of p.terms||[]){
+          if(names[t.phase])sources.push([nodeKey(e.id,t.id),names[t.phase]]);
+        }
+      }else if(/^(itm_[1-4]p|contactor_3p|thermal_relay_3p)$/.test(e.type)){
+        for(const [input,output] of p.branches||[])edges.set(nodeKey(e.id,input),nodeKey(e.id,output));
+      }
+    }
+    // Independent walks preserve ambiguous outputs without coloring upstream inputs.
+    const visited=new Map();
+    for(const [seed,phase] of sources){
+      const seen=visited.get(phase)||new Set();
+      visited.set(phase,seen);
+      const queue=[seed];
+      for(let i=0;i<queue.length;i++){
+        const key=queue[i];
+        if(seen.has(key))continue;
+        seen.add(key);
+        colors.set(key,colors.has(key)&&colors.get(key)!==phase?'':phase);
+        for(const k of graph.get(key)||[])if(!seen.has(k))queue.push(k);
+        if(edges.has(key))queue.push(edges.get(key));
       }
     }
     return colors;
@@ -5060,7 +5106,7 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
         h.setAttribute('d',path);
       }
       const pe=earth&&earth.has(endpointKey(w.a));
-      const phase=graph&&!pe&&!wireColor(w)&&(phases||=editPhaseMap(graph)).get(endpointKey(w.a));
+      const phase=graph&&window.__simuplcEditorPrefs?.wireDesign==='auto'&&!pe&&!wireColor(w)&&(phases||=editPhaseMap(graph)).get(endpointKey(w.a));
       if(phase!==pair.phase){
         if(phase)p.style.setProperty('--auto-edit','var(--wire-'+phase+')');
         else if(pair.phase)p.style.removeProperty('--auto-edit');
@@ -6964,6 +7010,54 @@ function renderTechnicalDataBadge(n,e,p){if(!n||!e||!p||electricalLevel==='basic
     }
     return refs;
   }
+  // Only the third leg of a real T can slide. The opposite legs form its rail.
+  function slidingBranch(ep){
+    const node=state.junctions.find(j=>String(j.id)===ep.j);
+    if(!node)return null;
+    const legs=[];
+    for(const wire of state.wires){
+      const first=endpointEq(wire.a,ep);
+      if(!first&&!endpointEq(wire.b,ep))continue;
+      const route=routeForWire(wire);
+      if(!route)return null;
+      const pts=simplifyPolyline(route.points),index=first?0:pts.length-2;
+      const next=pts[first?1:index];
+      if(!next)return null;
+      const axis=segmentOrientation(node,next)==='h'?'x':'y';
+      legs.push({wire,index,pts,axis,end:next[axis]});
+    }
+    if(legs.length!==3)return null;
+    for(const leg of legs){
+      const rail=legs.filter(l=>l!==leg);
+      const axis=rail[0].axis;
+      if(axis!==rail[1].axis||axis===leg.axis)continue;
+      const ends=rail.map(l=>l.end);
+      const min=Math.min(...ends)+4,max=Math.max(...ends)-4;
+      if(min>=node[axis]||max<=node[axis])return null;
+      return {node,axis,min,max,leg};
+    }
+    return null;
+  }
+  function startNodeDrag(ev,ep){
+    if(state.mode!=='design'||state.pending||painting||state.groupSelectMode||
+       state.wireDrag||state.drag||ev.button!==0)return;
+    const slider=slidingBranch(ep);
+    if(!slider)return;
+    const {wire,index,pts}=slider.leg,axis=slider.axis;
+    const cursor=worldPoint(ev.clientX,ev.clientY);
+    state.wireDrag={pointer:ev.pointerId,wire,index,pts,axis,origin:slider.node[axis],
+      original:{...wire},start:cursor[axis],moved:false};
+    ev.currentTarget.setPointerCapture(ev.pointerId);
+  }
+  function attachSliders(dr){
+    for(const end of ['a','b']){
+      if(dr.index!==(end==='a'?0:dr.pts.length-2))continue;
+      const ep=normalizeEndpoint(dr.wire[end]);
+      if(ep?.kind!=='junction')continue;
+      const slider=slidingBranch(ep);
+      if(slider?.leg.wire===dr.wire&&slider.axis===dr.axis)dr[end]=slider;
+    }
+  }
   function startWireDrag(ev,w){
     if(state.mode!=='design'||painting||ev.button!==0||state.wireDrag||state.drag||state.groupSelectMode)return;
     const cursor=worldPoint(ev.clientX,ev.clientY);
@@ -7002,6 +7096,7 @@ function renderTechnicalDataBadge(n,e,p){if(!n||!e||!p||electricalLevel==='basic
     if(!dr.moved){
       if(Math.abs(delta)*state.zoom<4)return true;
       dr.moved=true;
+      attachSliders(dr);
       dr.refs=wirePreference('segmentMagnet')?wireReferences(axis):[];
       d.viewport.setPointerCapture(ev.pointerId);
       selectWireForEdit(wire);
@@ -7014,14 +7109,18 @@ function renderTechnicalDataBadge(n,e,p){if(!n||!e||!p||electricalLevel==='basic
         if(gap<=distance){distance=gap;target=ref;aligned=true;}
       }
     }
-    target=clamp(target,0,axis==='x'?W:H);
+    const rawTarget=target;
+    target=clamp(target,Math.max(0,dr.a?.min??0,dr.b?.min??0),
+      Math.min(axis==='x'?W:H,dr.a?.max??Infinity,dr.b?.max??Infinity));
+    if(rawTarget!==target)aligned=false;
+    for(const slider of [dr.a,dr.b])if(slider)slider.node[axis]=target;
     if(Math.abs(target-origin)<.01)restoreRoute(dr);
     else{
-      // Only move the segment. Insert elbows at fixed terminals and real junctions.
+      // Fixed terminals and protected intersections keep their original position.
       const path=pts.map(p=>({...p}));
       path[index][axis]=path[index+1][axis]=target;
-      if(index===0)path.unshift(pts[0]);
-      if(index===pts.length-2)path.push(pts[pts.length-1]);
+      if(index===0&&!dr.a)path.unshift(pts[0]);
+      if(index===pts.length-2&&!dr.b)path.push(pts[pts.length-1]);
       setWirePolyline(wire,path);
     }
     renderWires();
@@ -7033,7 +7132,10 @@ function renderTechnicalDataBadge(n,e,p){if(!n||!e||!p||electricalLevel==='basic
     if(!dr||dr.pointer!==ev.pointerId)return false;
     state.wireDrag=null;
     if(!dr.moved)return false;
-    if(ev.type==='pointercancel')restoreRoute(dr);
+    if(ev.type==='pointercancel'){
+      restoreRoute(dr);
+      for(const slider of [dr.a,dr.b])if(slider)slider.node[dr.axis]=dr.origin;
+    }
     else persist();
     renderWires();
     return true;
@@ -7057,12 +7159,15 @@ function renderTechnicalDataBadge(n,e,p){if(!n||!e||!p||electricalLevel==='basic
     if(ev.button===0||ev.button===1){state.panDrag={pointer:ev.pointerId,x:ev.clientX,y:ev.clientY,px:state.panX,py:state.panY};d.viewport.classList.add('panning');try{d.viewport.setPointerCapture(ev.pointerId);}catch(_){};if(!state.pending)clearSelection();}
   }
   function viewportMove(ev){if(moveGroupBox(ev))return;if(moveGroupDrag(ev))return;if(maybeStartSelectedTermDrag(ev)){if(state.drag)moveDrag(ev);return;}if(moveWireDrag(ev))return;if(ev.pointerType==='touch'&&state.pointers.has(ev.pointerId)){state.pointers.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});if(state.pointers.size===2&&state.gesture){const a=[...state.pointers.values()],dx=a[1].x-a[0].x,dy=a[1].y-a[0].y,dist=Math.hypot(dx,dy),mid={x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2};zoomAt(mid.x,mid.y,state.gesture.zoom*Math.pow(dist/state.gesture.dist,1.65));return;}}if(state.drag){moveDrag(ev);return;}const p=state.panDrag;if(p&&p.pointer===ev.pointerId){state.panX=p.px+(ev.clientX-p.x);state.panY=p.py+(ev.clientY-p.y);applyCamera();}}
-  function viewportUp(ev){/* Liberación prioritaria de pulsadores momentáneos. Funciona incluso si el SVG/elemento fue redibujado durante pointerdown. */releaseMomentaryPointer(ev.pointerId,true);if(finishGroupBox(ev))return;if(finishGroupDrag(ev))return;finishSelectedTermDragCandidate(ev);if(finishWireDrag(ev))return;if(state.pointers.has(ev.pointerId)){state.pointers.delete(ev.pointerId);if(state.pointers.size<2)state.gesture=null;}if(state.drag)endDrag(ev);if(state.panDrag&&state.panDrag.pointer===ev.pointerId){state.panDrag=null;d.viewport.classList.remove('panning');persist();}}
+  function viewportUp(ev){/* Liberación prioritaria de pulsadores momentáneos. Funciona incluso si el SVG/elemento fue redibujado durante pointerdown. */releaseMomentaryPointer(ev.pointerId,true);if(finishGroupBox(ev))return;if(finishGroupDrag(ev))return;finishSelectedTermDragCandidate(ev);if(finishWireDrag(ev))return;if(state.pointers.has(ev.pointerId)){state.pointers.delete(ev.pointerId);if(state.pointers.size<2)state.gesture=null;}if(state.drag)endDrag(ev);if(state.panDrag&&state.panDrag.pointer===ev.pointerId){
+      if(librarySession&&!state.pending&&!state.placing&&ev.type==='pointerup'&&
+         Math.hypot(ev.clientX-state.panDrag.x,ev.clientY-state.panDrag.y)<5)hideLibrary();
+      state.panDrag=null;d.viewport.classList.remove('panning');persist();}}
 
   function viewportClick(ev){if(ev.target.closest('.device,.wire-hit,.term,.wire-add-handle,.junction-hit,.control-free-text'))return;if(state.groupSelectMode)return;if(state.justPlacedAt&&Date.now()-state.justPlacedAt<450){state.justPlacedAt=0;return;}if(state.pending)return;if(state.placing&&state.mode==='design'){const p=worldPoint(ev.clientX,ev.clientY);const created=addElement(state.placing,p.x,p.y);cancelPlace();if(created){selectElement(created.id);renderSelectionOnly();}}else if(!state.placing)clearSelection();}
   function wheel(ev){ev.preventDefault();zoomAt(ev.clientX,ev.clientY,state.zoom*Math.exp(-ev.deltaY*.0032));}
   function resetSimulationState(){activeMomentaryPointers.clear();state.elements.forEach(e=>{const p=part(e.type);if(!p)return;if(p.operator)e.active=false;if(Array.isArray(p.selectorPositions)){e.switchPosition=String(p.defaultPosition!=null?p.defaultPosition:p.selectorPositions[0]);delete e._selectorStepDir;}e.tripFault='';e.protectionTripMessage='';e.thermalTripMessage='';e.thermalSensingMode='';e.thermalSensingFactor=1;e.thermalLineEquivalentCurrent=0;e.protectionPoleCurrents=[];e.protectionCurrentMode='';e._thermalHeat=0;e._itmThermalDamage=0;e.energized=false;e.live=false;e.liveKind='';e.loadSupplyFault=false;e.loadSupplyMessage='';e.loadAppliedVoltage=0;e.loadAppliedType='';if(p.transformer1p||p.transformer1pDc||p.transformer3p||p.transformer3pDc){transformerElectricalDefaults(e);e.transformerEnergized=false;e.transformerInputVoltage=0;e.transformerOutputVoltage=0;e.transformerFrequency=0;e.transformerInputVoltageDeviationPct=0;e.transformerFrequencyDeviationPct=0;e.transformerVfNominal=Math.max(1,Number(e.transformerPrimaryVoltage)||1)/Math.max(1,Number(e.transformerNominalFrequency)||60);e.transformerVfActual=0;e.transformerVfRatio=0;e.transformerInputSequence=[];e.transformerDirection='';e.transformerMessage='';e.transformerLoadVa=0;e.transformerLoadKva=0;e.transformerLoadPct=0;e.transformerPkw=0;e.transformerQkvar=0;e.transformerQindKvar=0;e.transformerQcapKvar=0;e.transformerSkva=0;e.transformerPowerFactor=0;e.transformerSecondaryCurrentA=0;e.transformerSecondaryPhaseCurrents={L1:0,L2:0,L3:0};e.transformerPrimaryCurrentA=0;e.transformerLossKw=0;e.transformerOutputVoltageIdeal=0;e.transformerOutputVoltageDropped=0;e.transformerVoltageDropV=0;e.transformerVoltageDropPct=0;e.transformerBusStatus='';e.transformerLoadMessage='';e.transformerThermalMessage='';e.transformerThermalPct=0;e.transformerDamaged=false;e.transformerStarting=false;e.transformerStartingTags=[];e.transformerOperatingState='';e._transformerOverloadSince=0;e._transformerThermalHeat=0;e._transformerThermalTs=0;}if(p.phaseMonitor){phaseMonitorDefaults(e);e.phaseMonitorActuated=false;e.phaseMonitorStatus='SIN RED';e.phaseMonitorFault='no-grid';e.phaseMonitorSequence=[];e.phaseMonitorMissing=['L1','L2','L3'];e.phaseMonitorVoltages={V12:0,V23:0,V31:0,avg:0,unbalance:0};e.active=false;}if(p.capacitor){capacitorElectricalDefaults(e);e.capacitorEnergized=false;e.capacitorAppliedVoltage=0;e.capacitorFrequency=0;e.capacitorReactanceOhm=0;e.capacitorEstimatedCurrent=0;e.capacitorInMotorAuxPath=false;e.capacitorMotorTag='';e.capacitorBankEquivalentUf=0;e.capacitorBankTopology='';e.capacitorBankCount=0;e.capacitorVoltageFraction=0;e.capacitorWarning='';e.capacitorStressPct=0;e.capacitorDamaged=false;e._capacitorStress=0;e._capacitorStressTs=0;e._capacitorEnergizedSince=0;}if(p.capacitorBank3p){capacitorBank3pDefaults(e);e.capacitorEnergized=false;e.capacitorAppliedVoltage=0;e.capacitorFrequency=0;e.capacitorEstimatedCurrent=0;e.capacitorInMotorAuxPath=false;e.capacitorMotorTag='';e.capacitorBankEquivalentUf=0;e.capacitorBankTopology='';e.capacitorBankCount=0;e.capacitorVoltageFraction=0;e.capacitorWarning='';e.capacitorStressPct=0;e.capacitorDamaged=false;e.capacitorReactiveKvar=0;}if(p.centrifugalSwitch){centrifugalSwitchDefaults(e);e.active=false;e.centrifugalSpeedPct=0;e.centrifugalMotorTag='';e.centrifugalWarning='';}if(p.motor){e.motorRunning=false;e.motorDirection='';e.motorConnection='';e.motorMainEnergized=false;e.motorAuxEnergized=false;e.motorPhases={};e.motorFrequency=0;e.motorVfdTag='';e.motorAppliedLineVoltage=0;e.motorWindingVoltage=0;e.motorVoltageRatio=0;e.motorElectricalMessage='';e.motorElectricalTripMessage='';e.motorElectricalInfo='';e.motorElectricalTransient='';e.motorStarStart=false;e.motorStarExpired=false;e.motorEstimatedCurrent=0;e.motorVoltageDropV=0;e.motorVoltageDropPct=0;e.motorTerminalVoltageEst=0;e.motorCableLengthEst=0;e.motorPhaseCurrents={L1:0,L2:0,L3:0};e.motorPhaseCount=0;e.motorMissingPhase='';e.motorVibrating=false;e.motorStalled=false;e.motorSpeedRatio=0;e.motorSpeedRpm=0;e.motorVisualHz=0;e.motorThermalPct=0;e.motorDamaged=false;e._motorThermalHeat=0;e._motorThermalTs=0;e._motorLastDirection='';e._motorElectricalPowered=false;e._motorStartTs=0;e._motorProtectionTs=0;e._motorOverloadMs=0;e._motorItmOverloadMs=0;e.motorSteinmetzDetected=false;e.motorSteinmetzActive=false;e.motorSteinmetzStarting=false;e.motorSteinmetzRunUf=0;e.motorSteinmetzStartUf=0;e.motorSteinmetzStartActive=false;e.motorSteinmetzSupplyCurrentA=0;e.motorSteinmetzCapBranchCurrentA=0;e.motorSteinmetzVertexCurrents={};}if(p.vfdPower){e.vfdFrequency=0;e.vfdActualHz=0;e.vfdReferenceHz=0;e.vfdReference=0;e.vfdRunning=false;e.vfdReady=false;e.vfdDirection='';e.vfdActualDirection='';e.vfdDesiredDirection='';e.vfdAnalogAddress='';e.vfdOutputActive=false;e.vfdLastRampTs=0;e.vfdThermalTrip=false;e.vfdGroundTrip=false;e.vfdGroundPath=false;e.vfdGroundTerminals=[];e.vfdFaultCause='';e.vfdThermalTripMessage='';e.vfdMeasuredMotorCurrent=0;e.vfdInputVoltage=0;e.vfdInputFrequency=0;e.vfdInputCurrentA=0;e.vfdInputStatus='';e._vfdHeat=0;e._vfdHeatTs=0;e._vfdPrevPowerOK=null;}if(p.vfdControl){vfdControlDefaults(e);/* STOP global deja el mando del VFD realmente en reposo. En 3 hilos se borra el enclavamiento START/REV y también los detectores de flanco, para exigir una nueva pulsación al volver a PLAY. */e.vfdCommandFwd=false;e.vfdCommandRev=false;e.vfdLatchedDirection='';e._vfd3WireRequireFreshStart=false;for(let i=1;i<=6;i++)e['_vfdPrevDI'+i]=false;e.vfdReset=false;e.vfdFault=false;e.vfdFaultCause='';e.vfdAlarm=false;e.vfdAnalogAddress='';e.vfdAnalogRatio=0;e.vfdAnalogSignal='';}if(p.special==='controller'){e.q=blankControllerQ(e);e.powered=false;e.inputs={};}});state.wires.forEach(w=>{w.measuredCurrent=0;w.voltageDropV=0;});state.coil={};state.thermal={};state.timers={};state.shortCircuit=null;state.supplyWarnings=[];state.loadWarnings=[];state.motorWarnings=[];state.capacitorWarnings=[];state.transformerWarnings=[];state.protectionWarnings=[];state.peWarnings=[];state._simVisualSig='';runtime.lastHmiInputsSig='';runtime.actuatorRuntime={};runtime.actuatorMeta={};runtime.processRuntime={};runtime.processMeta={};runtime.processStates={};state._src=new Set();state._ret=new Set();state._transformerSrc=new Set();state._transformerRet=new Set();state._pe=new Set();state._star=new Set();state._phases={L1:new Set(),L2:new Set(),L3:new Set()};}
-  function toggleMode(){state.elements.forEach(e=>{const p=part(e.type);if(p&&p.type==='pe_independent'&&!e.peSourceId)associateIndependentPe(e,false);});setGroupMode(false);clearGroupSelection(false);state.pending=null;document.body.classList.remove('wiring');cancelPlace();if(state.mode==='design'){runtime.hmiControl=false;releaseAllMomentaries(false);resetSimulationState();state.mode='simulate';if(d.programSourceSelect)d.programSourceSelect.disabled=true;clearSelection();startLinkedRuntime();solve();publishControllerInputs(true);publishControllerAnalogInputs(true);toast(runtime.linked?'Simulación CONTROL + '+(runtime.source==='fbd'?'FBD':'KOP')+' iniciada':'Simulación iniciada');}else{releaseAllMomentaries(false);if(runtime.hmiControl){stopHmiControl();toast('Simulación CONTROL desde HMI detenida · reset completo');persist();return;}stopLinkedRuntime();state.mode='design';if(d.programSourceSelect)d.programSourceSelect.disabled=false;resetSimulationState();clearSelection();toast('Simulación detenida · reset completo');}render();persist();}
+  function toggleMode(){if(state.mode==='design')hideLibrary();state.elements.forEach(e=>{const p=part(e.type);if(p&&p.type==='pe_independent'&&!e.peSourceId)associateIndependentPe(e,false);});setGroupMode(false);clearGroupSelection(false);state.pending=null;document.body.classList.remove('wiring');cancelPlace();if(state.mode==='design'){runtime.hmiControl=false;releaseAllMomentaries(false);resetSimulationState();state.mode='simulate';if(d.programSourceSelect)d.programSourceSelect.disabled=true;clearSelection();startLinkedRuntime();solve();publishControllerInputs(true);publishControllerAnalogInputs(true);toast(runtime.linked?'Simulación CONTROL + '+(runtime.source==='fbd'?'FBD':'KOP')+' iniciada':'Simulación iniciada');}else{releaseAllMomentaries(false);if(runtime.hmiControl){stopHmiControl();toast('Simulación CONTROL desde HMI detenida · reset completo');persist();return;}stopLinkedRuntime();state.mode='design';if(d.programSourceSelect)d.programSourceSelect.disabled=false;resetSimulationState();clearSelection();toast('Simulación detenida · reset completo');}render();persist();}
   function duplicate(){if(state.mode!=='design')return;if(state.selectedFreeText){const t=state.freeTexts.find(x=>x.id===state.selectedFreeText);if(!t)return;const c=clone(t);c.id='FT'+(state.uid++);c.x=(Number(t.x)||0)+30;c.y=(Number(t.y)||0)+30;state.freeTexts.push(c);state.selectedFreeText=c.id;persist();render();toast('Texto duplicado');return;}const e=state.elements.find(x=>x.id===state.selected);if(!e)return;const c=clone(e);c.id=uid();c.x=editorSnap(e.x+30);c.y=editorSnap(e.y+30);state.elements.push(c);selectElement(c.id);persist();render();}
   function rotate(){if(state.mode!=='design')return;const e=state.elements.find(x=>x.id===state.selected);if(!e||(part(e.type)&&part(e.type).special==='controller'))return;e.rotation=((e.rotation||0)+90)%360;persist();render();toast('Rotación '+e.rotation+'°');}
   function pruneUnusedJunctions(){const used=new Set();state.wires.forEach(w=>[w.a,w.b].forEach(raw=>{const ep=normalizeEndpoint(raw);if(ep&&ep.kind==='junction')used.add(ep.j);}));state.junctions=state.junctions.filter(j=>used.has(String(j.id)));}
@@ -7085,11 +7190,11 @@ function renderTechnicalDataBadge(n,e,p){if(!n||!e||!p||electricalLevel==='basic
     $('propWireColor').value=pe?'#138342':wireColor(w)||'#2563eb';
     $('propWireColor').disabled=$('propWireStyle').disabled=pe;
     $('propWireStyle').value=!pe&&wireColor(w)?'custom':'auto';
-    $('wireColorHint').textContent=pe?'PE · Verde segmentado por conexión de protección.':'El color solo cambia la apariencia de este tramo.';
+    $('wireColorHint').textContent=pe?'PE · Verde por conexión de protección.':'El color solo cambia la apariencia de este tramo.';
     wireElectricalDefaults(w);hideElementRowsForWire();if(d.propTagRow)d.propTagRow.hidden=true;if(d.propLabelRow)d.propLabelRow.hidden=true;const hp=electricalLevel==='protections';setWirePropertyRows(hp);if(!hp){d.propInfo.innerHTML='<b>Cable seleccionado</b><br>Los parámetros físicos R/X, sección, longitud, caída de tensión e influencia sobre Icc se configuran únicamente en <b>PROTECCIONES</b>. En BÁSICO/TÉCNICO el cable continúa siendo una conexión ideal.';return;}if(d.propWireMaterial)d.propWireMaterial.value=w.conductorMaterial;if(d.propWireSection)d.propWireSection.value=String(w.conductorSectionMm2);if(d.propWireLength)d.propWireLength.value=String(w.conductorLengthM);if(d.propWireTemp)d.propWireTemp.value=String(w.conductorTempC);if(d.propWireX)d.propWireX.value=String(w.conductorXOhmKm);const z=wireElectricalValues(w),I=Math.max(0,Number(w.measuredCurrent)||0),dv=I*z.Z;const txt='<b>'+w.conductorMaterial+' '+z.S+' mm²</b> · L <b>'+z.L.toFixed(1)+' m</b><br>R@'+z.T.toFixed(0)+'°C = <b>'+z.R.toFixed(5)+' Ω</b> · X = <b>'+z.X.toFixed(5)+' Ω</b> · |Z| = <b>'+z.Z.toFixed(5)+' Ω</b><br>Corriente estimada por este conductor: <b>'+I.toFixed(1)+' A</b> · caída local I·|Z| ≈ <b>'+dv.toFixed(2)+' V</b>.';if(d.wirePhase2Summary)d.wirePhase2Summary.innerHTML=txt;d.propInfo.innerHTML='<b>FASE 2 · CONDUCTOR REAL</b><br>Este tramo aporta su R+jX al cálculo de cortocircuito. La Icc del punto de falla se obtiene desde la impedancia equivalente de la fuente más todos los tramos atravesados.<br><span style="color:#9a3412">Iz/ampacidad todavía no se certifica: requiere método de instalación, aislamiento, agrupamiento y temperatura ambiente.</span>';}
   function applyWireProperties(){const w=state.wires.find(x=>String(x.id)===String(state.selectedWire));if(!w)return;
     if(!$('propWireColor').disabled){
-      if($('propWireStyle').value==='custom')w.wireColor=$('propWireColor').value;
+      if($('propWireStyle').value==='custom'){w.wireColor=$('propWireColor').value;revealManualColor();}
       else delete w.wireColor;
     }
     wireElectricalDefaults(w);if(electricalLevel==='protections'){w.conductorMaterial=(d.propWireMaterial&&d.propWireMaterial.value)==='Al'?'Al':'Cu';const sec=Number(d.propWireSection&&d.propWireSection.value);w.conductorSectionMm2=PHASE2_SECTIONS.includes(sec)?sec:2.5;w.conductorLengthM=clamp(Number(d.propWireLength&&d.propWireLength.value)||0,0,10000);w.conductorTempC=clamp(Number(d.propWireTemp&&d.propWireTemp.value)||70,-20,120);w.conductorXOhmKm=clamp(Number(d.propWireX&&d.propWireX.value)||0,0,2);}persist();solve();render();fillWireProperties(w);}
@@ -7450,7 +7555,17 @@ function renderTechnicalDataBadge(n,e,p){if(!n||!e||!p||electricalLevel==='basic
   function discardStartupRecovery(){try{CONTROL_DRAFT_KEYS.forEach(key=>localStorage.removeItem(key));}catch(_){}emptyControlSession();return true;}
   function startBlankWithoutDeletingDraft(){state.elements=[];state.wires=[];state.junctions=[];state.freeTexts=[];state.selected=null;state.selectedWire=null;state.selectedFreeText=null;state.pending=null;state.coil={};state.timers={};state.mode='design';setTimeout(centerVirtualWorkspace,0);}
   function messaging(){window.addEventListener('message',ev=>{const m=ev.data||{};if(m.type==='SIMUPLC_PREMIUM_SYNC'){setPremiumState(!!m.full);return;}if((m.target==='control'||m.target==='ladder')&&(m.action==='syncPremium'||m.action==='syncProfesional')){const pl=m.payload||{};setPremiumState(!!(pl.isPremium!=null?pl.isPremium:pl.isProfesional));return;}if(m.type==='SIMUPLC_CONTROL_HMI'){if(m.action==='start')startHmiControl();else if(m.action==='stop')stopHmiControl();else if(m.action==='inputs'){if(!runtime.hmiControl)startHmiControl();applyHmiControlInputs(m.values||{});}else if(m.action==='analogInputs'){if(!runtime.hmiControl)startHmiControl();applyHmiControlAnalogInputs(m.values||{});}else if(m.action==='state')publishHmiControlState(true,true);return;}if(m.type==='SIMUPLC_CONTROL_LINK_CONFIG'){runtime.linked=!!m.linked;setRuntimeSource(m.source==='fbd'?'fbd':'ladder',false);return;}if(m.type==='SIMUPLC_CONTROL_RUNTIME_STATE'){const st=m.state||{};applyProgramOutputs(st.outputs||m.outputs||{},st.simulationOn!=null?st.simulationOn:m.simulationOn,st.analogOutputs||{},st.analogRuntime||{},st.analogMeta||{});return;}if(!m.__simuplcControlHost)return;const reply=o=>{try{ev.source.postMessage(Object.assign({__simuplcControlHost:true,requestId:m.requestId},o),'*');}catch(_){}};if(m.cmd==='getProject')reply({ok:true,data:project()});else if(m.cmd==='setProject')reply({ok:openControlProject(m.data)});else if(m.cmd==='clear'){reply({ok:clearAll(true)!==false});}else if(m.cmd==='discardStartupRecovery'){reply({ok:discardStartupRecovery()!==false});}else if(m.cmd==='focus'){postParent({type:'SIMUPLC_CONTROL_READY'});reply({ok:true});}else if(m.cmd==='ping')reply({ok:true,ready:true});});}
-  function bind(){if(d.electricalLevelSelect)d.electricalLevelSelect.onchange=()=>{const requested=d.electricalLevelSelect.value;if(!setElectricalLevel(requested,true))return;toast('Nivel eléctrico: '+(electricalLevel==='basic'?'BÁSICO':electricalLevel==='technical'?'TÉCNICO':'PROTECCIONES'));};if(d.protectionTimeModeSelect)d.protectionTimeModeSelect.onchange=()=>{protectionTimeMode=d.protectionTimeModeSelect.value==='real'?'real':'didactic';state.elements.forEach(e=>{e._itmThermalDamage=0;e._thermalHeat=0;e._vfdHeat=0;e._transformerThermalHeat=0;e._transformerThermalTs=0;e.transformerThermalPct=0;e.transformerDamaged=false;});persist();syncElectricalLevelUi();if(state.mode==='simulate')solve();render();toast('Protecciones · tiempo '+(protectionTimeMode==='real'?'REAL':'DIDÁCTICO'));};if(d.technicalDataBtn)d.technicalDataBtn.onclick=cycleTechnicalDataMode;d.controlReferenceTextBtn.onclick=beginControlText;d.controlTextClose.onclick=closeControlTextModal;d.controlTextSave.onclick=saveControlTextModal;d.controlTextDelete.onclick=deleteSelectedFreeText;d.controlTextFormat.onchange=syncControlTextFormatUI;d.controlTextModal.addEventListener('click',ev=>{if(ev.target===d.controlTextModal)closeControlTextModal();});d.navFbdBtn.onclick=()=>navigateEditor('fbd');d.navLadderBtn.onclick=()=>navigateEditor('ladder');d.navControlBtn.onclick=()=>{};d.navHmiBtn.onclick=()=>navigateEditor('hmi');d.programSourceSelect.onchange=()=>{if(state.mode==='simulate'){d.programSourceSelect.value=runtime.source;toast('Detén la simulación para cambiar KOP / FBD');return;}setRuntimeSource(d.programSourceSelect.value,true);toast('Programa PLC: '+(runtime.source==='fbd'?'FBD':'KOP'));};d.libraryBtn.onclick=()=>{if(innerWidth<=760){document.body.classList.toggle('library-open');document.body.classList.remove('library-hidden');}else document.body.classList.toggle('library-hidden');};d.libClose.onclick=()=>{if(innerWidth<=760){document.body.classList.remove('library-open');document.body.classList.add('library-hidden');}else document.body.classList.add('library-hidden');};d.runBtn.onclick=toggleMode;d.undoBtn.onclick=undo;d.redoBtn.onclick=redo;d.saveBtn.onclick=openSaveControlModal;
+  function bind(){if(d.electricalLevelSelect)d.electricalLevelSelect.onchange=()=>{const requested=d.electricalLevelSelect.value;if(!setElectricalLevel(requested,true))return;toast('Nivel eléctrico: '+(electricalLevel==='basic'?'BÁSICO':electricalLevel==='technical'?'TÉCNICO':'PROTECCIONES'));};if(d.protectionTimeModeSelect)d.protectionTimeModeSelect.onchange=()=>{protectionTimeMode=d.protectionTimeModeSelect.value==='real'?'real':'didactic';state.elements.forEach(e=>{e._itmThermalDamage=0;e._thermalHeat=0;e._vfdHeat=0;e._transformerThermalHeat=0;e._transformerThermalTs=0;e.transformerThermalPct=0;e.transformerDamaged=false;});persist();syncElectricalLevelUi();if(state.mode==='simulate')solve();render();toast('Protecciones · tiempo '+(protectionTimeMode==='real'?'REAL':'DIDÁCTICO'));};if(d.technicalDataBtn)d.technicalDataBtn.onclick=cycleTechnicalDataMode;d.controlReferenceTextBtn.onclick=beginControlText;d.controlTextClose.onclick=closeControlTextModal;d.controlTextSave.onclick=saveControlTextModal;d.controlTextDelete.onclick=deleteSelectedFreeText;d.controlTextFormat.onchange=syncControlTextFormatUI;d.controlTextModal.addEventListener('click',ev=>{if(ev.target===d.controlTextModal)closeControlTextModal();});d.navFbdBtn.onclick=()=>navigateEditor('fbd');d.navLadderBtn.onclick=()=>navigateEditor('ladder');d.navControlBtn.onclick=()=>{};d.navHmiBtn.onclick=()=>navigateEditor('hmi');d.programSourceSelect.onchange=()=>{if(state.mode==='simulate'){d.programSourceSelect.value=runtime.source;toast('Detén la simulación para cambiar KOP / FBD');return;}setRuntimeSource(d.programSourceSelect.value,true);toast('Programa PLC: '+(runtime.source==='fbd'?'FBD':'KOP'));};d.libraryBtn.onclick=()=>{
+      const body=document.body;
+      if(innerWidth<=760?body.classList.contains('library-open'):!body.classList.contains('library-hidden'))hideLibrary();
+      else{
+        body.classList.remove('library-hidden');
+        body.classList.toggle('library-open',innerWidth<=760);
+        librarySession=true;
+      }
+    };
+    d.libClose.onclick=hideLibrary;
+    d.runBtn.onclick=toggleMode;d.undoBtn.onclick=undo;d.redoBtn.onclick=redo;d.saveBtn.onclick=openSaveControlModal;
 d.controlImportBtn.onclick=importProjectGlobal;
 d.controlExportBtn.onclick=exportProjectGlobal;
 d.controlPdfBtn.onclick=()=>{try{if(parent&&parent!==window){parent.postMessage({type:'SIMUPLC_PDF_COMPOSER_OPEN_V25',editor:'control'},'*');return}}catch(_){}exportControlPdf();};
@@ -7499,7 +7614,7 @@ if(propertiesPanel&&!propertiesPanel.__simuplcApplyStateV1){
   };
   propertiesPanel.addEventListener('input',onPropEdit,true);
   propertiesPanel.addEventListener('change',onPropEdit,true);
-}d.viewport.addEventListener('wheel',wheel,{passive:false});d.viewport.addEventListener('pointerdown',viewportDown);d.viewport.addEventListener('pointermove',viewportMove);d.viewport.addEventListener('pointerup',viewportUp);d.viewport.addEventListener('pointercancel',viewportUp);d.viewport.addEventListener('click',viewportClick);document.addEventListener('pointerup',globalMomentaryRelease,true);document.addEventListener('pointercancel',globalMomentaryRelease,true);window.addEventListener('pointerup',globalMomentaryRelease,true);window.addEventListener('pointercancel',globalMomentaryRelease,true);d.viewport.addEventListener('lostpointercapture',globalMomentaryRelease);document.addEventListener('touchend',globalMomentaryRelease,{capture:true,passive:true});document.addEventListener('touchcancel',globalMomentaryRelease,{capture:true,passive:true});window.addEventListener('touchend',globalMomentaryRelease,{capture:true,passive:true});window.addEventListener('touchcancel',globalMomentaryRelease,{capture:true,passive:true});window.addEventListener('blur',()=>releaseAllMomentaries(true));document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseAllMomentaries(true);});document.addEventListener('keydown',ev=>{const typing=/INPUT|TEXTAREA/.test(document.activeElement&&document.activeElement.tagName);if((ev.ctrlKey||ev.metaKey)&&!typing){if(ev.key.toLowerCase()==='z'){ev.preventDefault();if(ev.shiftKey)redo();else undo();return;}if(ev.key.toLowerCase()==='y'){ev.preventDefault();redo();return;}}if((ev.key==='Delete'||ev.key==='Backspace')&&!typing){ev.preventDefault();remove();}if(ev.key==='Escape'){cancelPendingSilent();cancelPlace();setGroupMode(false);clearGroupSelection(false);closeControlTextModal();closeSaveControlModal();toggleSaveMenu(false);render();}});window.addEventListener('resize',()=>{if(innerWidth<=760){document.body.classList.add('library-hidden');document.body.classList.remove('library-open');}});window.addEventListener('lsfull:storage',ev=>{if(!ev||ev.detail.key==='lsfull_logicsoft_full_v1')syncPremiumState();});window.addEventListener('focus',()=>syncPremiumState());document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncPremiumState();});}
+}d.viewport.addEventListener('wheel',wheel,{passive:false});d.viewport.addEventListener('pointerdown',viewportDown);d.viewport.addEventListener('pointermove',viewportMove);d.viewport.addEventListener('pointerup',viewportUp);d.viewport.addEventListener('pointercancel',viewportUp);d.viewport.addEventListener('click',viewportClick);document.addEventListener('pointerup',globalMomentaryRelease,true);document.addEventListener('pointercancel',globalMomentaryRelease,true);window.addEventListener('pointerup',globalMomentaryRelease,true);window.addEventListener('pointercancel',globalMomentaryRelease,true);d.viewport.addEventListener('lostpointercapture',globalMomentaryRelease);document.addEventListener('touchend',globalMomentaryRelease,{capture:true,passive:true});document.addEventListener('touchcancel',globalMomentaryRelease,{capture:true,passive:true});window.addEventListener('touchend',globalMomentaryRelease,{capture:true,passive:true});window.addEventListener('touchcancel',globalMomentaryRelease,{capture:true,passive:true});window.addEventListener('blur',()=>releaseAllMomentaries(true));document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseAllMomentaries(true);});document.addEventListener('keydown',ev=>{const typing=/INPUT|TEXTAREA/.test(document.activeElement&&document.activeElement.tagName);if((ev.ctrlKey||ev.metaKey)&&!typing){if(ev.key.toLowerCase()==='z'){ev.preventDefault();if(ev.shiftKey)redo();else undo();return;}if(ev.key.toLowerCase()==='y'){ev.preventDefault();redo();return;}}if((ev.key==='Delete'||ev.key==='Backspace')&&!typing){ev.preventDefault();remove();}if(ev.key==='Escape'){if(!state.placing&&librarySession)hideLibrary();cancelPendingSilent();cancelPlace();setGroupMode(false);clearGroupSelection(false);closeControlTextModal();closeSaveControlModal();toggleSaveMenu(false);render();}});window.addEventListener('resize',()=>{if(innerWidth<=760){document.body.classList.add('library-hidden');document.body.classList.remove('library-open');}});window.addEventListener('lsfull:storage',ev=>{if(!ev||ev.detail.key==='lsfull_logicsoft_full_v1')syncPremiumState();});window.addEventListener('focus',()=>syncPremiumState());document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncPremiumState();});}
   function init(){
     initWireTools();
     $('restoreWireRoute').onclick=restoreWireRoute;
@@ -7747,15 +7862,21 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   'use strict';
   if(window.__SIMUPLC_EDITOR_PREFS_V1__)return;window.__SIMUPLC_EDITOR_PREFS_V1__=true;
   const KEY='simuplc_control_editor_preferences_v1';
-  const DEFAULTS={theme:'light',darkCanvas:'graphite',gridStyle:'lines',gridSize:20,snapToGrid:false,wireBridges:true,alignmentGuides:true,segmentMagnet:true,terminalMagnet:true,showWireColors:true,wireLight:true,wireIntensity:65,wirePrintMode:'color',wireL1:'#d81c1c',wireL2:'#d79a22',wireL3:'#2563eb',wireN:'#126fbe',wirePE:'#159447',wireDCPlus:'#dc2626',wireDCMinus:'#334155'};
+  const DEFAULTS={theme:'light',darkCanvas:'graphite',gridStyle:'lines',gridSize:20,snapToGrid:false,wireBridges:true,alignmentGuides:true,segmentMagnet:true,terminalMagnet:true,wireDesign:'neutral',simColors:true,simManual:true,peDashes:true,wireLight:true,wireIntensity:65,wirePrintMode:'color',wireL1:'#d81c1c',wireL2:'#d79a22',wireL3:'#2563eb',wireN:'#126fbe',wirePE:'#159447',wireDCPlus:'#dc2626',wireDCMinus:'#334155'};
   const $=id=>document.getElementById(id);
   const goodColor=(v,f)=>/^#[0-9a-f]{6}$/i.test(String(v||''))?String(v):f;
-  function load(){let p={};try{p=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(_){}const legacyTheme=p.theme;p=Object.assign({},DEFAULTS,p);if(legacyTheme==='gray'){p.theme='dark';p.darkCanvas='graphite';}else p.theme=['light','dark'].includes(p.theme)?p.theme:'light';p.darkCanvas=['graphite','deep'].includes(p.darkCanvas)?p.darkCanvas:'graphite';p.gridStyle=['lines','dots','none'].includes(p.gridStyle)?p.gridStyle:'lines';p.gridSize=[10,20,25,40].includes(Number(p.gridSize))?Number(p.gridSize):20;p.snapToGrid=p.snapToGrid!==false;for(const k of ['wireL1','wireL2','wireL3','wireN','wirePE','wireDCPlus','wireDCMinus'])p[k]=goodColor(p[k],DEFAULTS[k]);return p;}
+  function load(){let p={};try{p=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(_){}const legacyTheme=p.theme;
+    if(!['neutral','custom','auto'].includes(p.wireDesign)){
+      p.wireDesign=p.showWireColors===true?'auto':'neutral';
+      if(p.showWireColors===false)p.simManual=false;
+    }
+    p=Object.assign({},DEFAULTS,p);if(legacyTheme==='gray'){p.theme='dark';p.darkCanvas='graphite';}else p.theme=['light','dark'].includes(p.theme)?p.theme:'light';p.darkCanvas=['graphite','deep'].includes(p.darkCanvas)?p.darkCanvas:'graphite';p.gridStyle=['lines','dots','none'].includes(p.gridStyle)?p.gridStyle:'lines';p.gridSize=[10,20,25,40].includes(Number(p.gridSize))?Number(p.gridSize):20;p.snapToGrid=p.snapToGrid!==false;for(const k of ['wireL1','wireL2','wireL3','wireN','wirePE','wireDCPlus','wireDCMinus'])p[k]=goodColor(p[k],DEFAULTS[k]);return p;}
   let prefs=load();window.__simuplcEditorPrefs=prefs;
   function save(){try{localStorage.setItem(KEY,JSON.stringify(prefs));}catch(_){}}
-  let bridgeDisplay;
+  let bridgeDisplay,designDisplay;
   function apply(){window.__simuplcEditorPrefs=prefs;
-    if(bridgeDisplay!==prefs.wireBridges){
+    if(bridgeDisplay!==prefs.wireBridges||designDisplay!==prefs.wireDesign){
+      designDisplay=prefs.wireDesign;
       bridgeDisplay=prefs.wireBridges;
       window.dispatchEvent(new Event('control-bridges'));
     }
@@ -7763,7 +7884,11 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     body.classList.toggle('no-wire-light',prefs.wireLight===false);
     root.style.setProperty('--halo-strength',Math.min(100,Math.max(0,Number(prefs.wireIntensity)))/100);
     $('wireIntensity').disabled=prefs.wireLight===false;
-    body.classList.toggle('neutral-wires',prefs.showWireColors===false);
+    body.classList.toggle('neutral-wires',prefs.wireDesign==='neutral');
+    body.classList.toggle('solid-earth',!prefs.peDashes);
+    body.classList.toggle('sim-mono',!prefs.simColors);
+    body.classList.toggle('sim-phase',!prefs.simManual||!prefs.simColors);
+    $('simManual').disabled=!prefs.simColors;
     body.classList.toggle('mono-wires',prefs.wirePrintMode==='mono');
     const pe=parseInt(prefs.wirePE.slice(1),16),green=(pe>>8)&255;
     root.style.setProperty('--earth',green>(pe>>16)+30&&green>(pe&255)+20&&green>=90&&green<=170?prefs.wirePE:'#138342');
@@ -7775,7 +7900,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     $('alignmentGuides').checked=prefs.alignmentGuides!==false;
     $('wireLight').checked=prefs.wireLight!==false;
     $('wireIntensity').value=prefs.wireIntensity;
-    $('showWireColors').checked=prefs.showWireColors!==false;
+    $('wireDesign').value=prefs.wireDesign;
+    for(const k of ['simColors','simManual','peDashes'])$(k).checked=prefs[k];
     $('wirePrintMode').value=prefs.wirePrintMode==='mono'?'mono':'color';
     const map={editorThemeSelect:'theme',editorDarkCanvasSelect:'darkCanvas',editorGridStyle:'gridStyle',editorGridSize:'gridSize',wireColorL1:'wireL1',wireColorL2:'wireL2',wireColorL3:'wireL3',wireColorN:'wireN',wireColorPE:'wirePE',wireColorDCPlus:'wireDCPlus',wireColorDCMinus:'wireDCMinus'};for(const [id,k] of Object.entries(map)){const el=$(id);if(el)el.value=String(prefs[k]);}if($('editorSnapToGrid'))$('editorSnapToGrid').checked=!!prefs.snapToGrid;const darkRow=$('editorDarkCanvasRow');if(darkRow)darkRow.hidden=prefs.theme!=='dark';}
   function readForm(){
@@ -7785,12 +7911,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     prefs.alignmentGuides=$('alignmentGuides').checked;
     prefs.wireLight=$('wireLight').checked;
     prefs.wireIntensity=Number($('wireIntensity').value);
-    prefs.showWireColors=$('showWireColors').checked;
+    prefs.wireDesign=$('wireDesign').value;
+    for(const k of ['simColors','simManual','peDashes'])prefs[k]=$(k).checked;
     prefs.wirePrintMode=$('wirePrintMode').value;
     const themeValue=$('editorThemeSelect')?$('editorThemeSelect').value:'light';prefs.theme=['light','dark'].includes(themeValue)?themeValue:'light';const darkCanvasValue=$('editorDarkCanvasSelect')?$('editorDarkCanvasSelect').value:'graphite';prefs.darkCanvas=['graphite','deep'].includes(darkCanvasValue)?darkCanvasValue:'graphite';prefs.gridStyle=$('editorGridStyle')&&['lines','dots','none'].includes($('editorGridStyle').value)?$('editorGridStyle').value:'lines';prefs.gridSize=Number($('editorGridSize')&&$('editorGridSize').value)||20;prefs.snapToGrid=!!($('editorSnapToGrid')&&$('editorSnapToGrid').checked);prefs.wireL1=goodColor($('wireColorL1')&&$('wireColorL1').value,DEFAULTS.wireL1);prefs.wireL2=goodColor($('wireColorL2')&&$('wireColorL2').value,DEFAULTS.wireL2);prefs.wireL3=goodColor($('wireColorL3')&&$('wireColorL3').value,DEFAULTS.wireL3);prefs.wireN=goodColor($('wireColorN')&&$('wireColorN').value,DEFAULTS.wireN);prefs.wirePE=goodColor($('wireColorPE')&&$('wireColorPE').value,DEFAULTS.wirePE);prefs.wireDCPlus=goodColor($('wireColorDCPlus')&&$('wireColorDCPlus').value,DEFAULTS.wireDCPlus);prefs.wireDCMinus=goodColor($('wireColorDCMinus')&&$('wireColorDCMinus').value,DEFAULTS.wireDCMinus);save();apply();}
   function show(){const m=$('editorSettingsModal');if(!m)return;syncForm();m.classList.add('show');m.setAttribute('aria-hidden','false');}
   function hide(){const m=$('editorSettingsModal');if(!m)return;m.classList.remove('show');m.setAttribute('aria-hidden','true');}
-  function bind(){apply();syncForm();const btn=$('editorSettingsBtn'),m=$('editorSettingsModal');if(btn)btn.addEventListener('click',show);if($('editorSettingsClose'))$('editorSettingsClose').addEventListener('click',hide);if($('editorSettingsDone'))$('editorSettingsDone').addEventListener('click',hide);if(m)m.addEventListener('pointerdown',ev=>{if(ev.target===m)hide();});['editorThemeSelect','editorDarkCanvasSelect','editorGridStyle','editorGridSize','segmentMagnet','wireBridges','alignmentGuides','editorSnapToGrid','terminalMagnet','showWireColors','wireLight','wireIntensity','wirePrintMode','wireColorL1','wireColorL2','wireColorL3','wireColorN','wireColorPE','wireColorDCPlus','wireColorDCMinus'].forEach(id=>{const el=$(id);if(el)el.addEventListener('input',readForm);});if($('editorSettingsReset'))$('editorSettingsReset').addEventListener('click',()=>{prefs=Object.assign({},DEFAULTS);save();apply();syncForm();});document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&m&&m.classList.contains('show'))hide();});}
+  function bind(){apply();syncForm();const btn=$('editorSettingsBtn'),m=$('editorSettingsModal');if(btn)btn.addEventListener('click',show);if($('editorSettingsClose'))$('editorSettingsClose').addEventListener('click',hide);if($('editorSettingsDone'))$('editorSettingsDone').addEventListener('click',hide);if(m)m.addEventListener('pointerdown',ev=>{if(ev.target===m)hide();});['editorThemeSelect','editorDarkCanvasSelect','editorGridStyle','editorGridSize','segmentMagnet','wireBridges','alignmentGuides','editorSnapToGrid','terminalMagnet','wireDesign','simColors','simManual','peDashes','wireLight','wireIntensity','wirePrintMode','wireColorL1','wireColorL2','wireColorL3','wireColorN','wireColorPE','wireColorDCPlus','wireColorDCMinus'].forEach(id=>{const el=$(id);if(el)el.addEventListener('input',readForm);});if($('editorSettingsReset'))$('editorSettingsReset').addEventListener('click',()=>{prefs=Object.assign({},DEFAULTS);save();apply();syncForm();});document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&m&&m.classList.contains('show'))hide();});}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind,{once:true});else bind();
 })();
 </script>
