@@ -1,9 +1,10 @@
-/* SimuPLC LSFULL 3.9 · refrescar trazado Ladder y FBD sin purgar datos. */
+/* SimuPLC LSFULL 3.9.1 · refrescar trazado Ladder y FBD sin purgar datos. */
 const CACHE_NAME = 'lsfull-storage-v1';
 const EDITOR_SHELL = [
   './','./index.html','./control.html','./ladder_mobile_compact.html',
   './control.html?v=25.12-project-stability','./ladder_mobile_compact.html?v=25.2',
-  './assets/js/fbd/fbd-segments.js',
+  './assets/js/fbd/fbd-movement-service.js',
+  './assets/js/shared/branch-routes.js','./assets/js/fbd/fbd-segments.js',
   './assets/js/core/lsfull-storage.js','./assets/js/core/editor-themes.js','./assets/css/editor-themes.css'
 ];
 const APP_SHELL = [

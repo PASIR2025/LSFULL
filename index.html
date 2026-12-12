@@ -3545,6 +3545,7 @@ body.mode-control #editorSelectBtn{display:none!important}
 @media(max-width:330px){#lockOverlayCard #btnGooglePlayAnnual,#lockOverlayCard #btnGooglePlayMonthly{grid-column:1/-1}}
 </style>
 <link rel="stylesheet" href="./assets/css/editor-themes.css">
+<script src="./assets/js/shared/branch-routes.js"></script>
 <script defer src="./assets/js/core/editor-themes.js"></script>
 </head>
 <body>
@@ -5455,6 +5456,10 @@ function renderConnection(conn){
     if(simulation || ev.button!==0 || !ev.isPrimary) return;
     ev.stopPropagation();
     ev.preventDefault();
+    if(pendingInput){
+      window.FBDRoutes?.connectInput(conn,pendingInput,ev);
+      return;
+    }
     selectConnection(conn);
     window.FBDRoutes?.startDrag(conn,ev);
   }
@@ -7512,189 +7517,6 @@ document.addEventListener('DOMContentLoaded', ()=>{
 })();
 </script>
 
-<!-- === Assistant Patch v3.2: True T-junction nodes (Manhattan-aware) === -->
-<style>
-.junction-dot{ fill:#000; stroke:#000; stroke-width:3 }
-
-</style>
-<script>
-(function(){
-  if (window.__junctionsV32) return;
-  window.__junctionsV32 = true;
-
-  const wiresSVG = document.getElementById('wires');
-  if (!wiresSVG) return;
-
-  const TOL = 2.5;
-  const near = (a,b,t=TOL)=>Math.abs(a-b)<=t;
-  const nearPt = (A,B)=>A&&B&&near(A.x,B.x)&&near(A.y,B.y);
-
-  // Layer for dots
-  let layer = wiresSVG.querySelector('g[data-layer="junctions"]');
-  if (!layer){
-    layer = document.createElementNS("http://www.w3.org/2000/svg","g");
-    layer.setAttribute("data-layer","junctions");
-    wiresSVG.appendChild(layer);
-  }
-
-  const dots = new Map();
-  const keyFor = (x,y)=>Math.round(x)+'|'+Math.round(y);
-  function placeDot(x,y){
-    const k = keyFor(x,y);
-    let c = dots.get(k);
-    if (!c){
-      c = document.createElementNS("http://www.w3.org/2000/svg","circle");
-      c.setAttribute('r', 10);
-      c.setAttribute('class','junction-dot');
-      layer.appendChild(c);
-      dots.set(k,c);
-    }
-    c.setAttribute('cx', x); c.setAttribute('cy', y);
-    return c;
-  }
-  function clearDots(){ for (const c of dots.values()) c.remove(); dots.clear(); }
-
-  function getWirePaths(){ return Array.from(wiresSVG.querySelectorAll('path.wire-path')); }
-
-  // Parse "M/L" polyline points
-  function parseVerts(pathEl){
-    try{
-      const d = pathEl.getAttribute('d') || '';
-      const nums = d.replace(/[MLZmlz]/g,' ').trim().split(/[\s,]+/).map(Number).filter(n=>!Number.isNaN(n));
-      const v = [];
-      for (let i=0;i+1<nums.length;i+=2) v.push({x:nums[i], y:nums[i+1]});
-      if (!v.length){
-        const len = pathEl.getTotalLength();
-        const p0 = pathEl.getPointAtLength(0), p1 = pathEl.getPointAtLength(len);
-        v.push({x:p0.x,y:p0.y},{x:p1.x,y:p1.y});
-      }
-      return v;
-    }catch(_){ return []; }
-  }
-
-  function onSeg(pt,a,b){
-    // axis-aligned check: pt on segment ab with tolerance
-    if (near(a.x,b.x)){ // vertical
-      if (!near(pt.x,a.x)) return false;
-      const miny = Math.min(a.y,b.y)-TOL, maxy = Math.max(a.y,b.y)+TOL;
-      return pt.y>=miny && pt.y<=maxy;
-    }else if (near(a.y,b.y)){ // horizontal
-      if (!near(pt.y,a.y)) return false;
-      const minx = Math.min(a.x,b.x)-TOL, maxx = Math.max(a.x,b.x)+TOL;
-      return pt.x>=minx && pt.x<=maxx;
-    }
-    return false;
-  }
-  function pointOnPolyline(pt, poly){
-    for (let i=0;i+1<poly.length;i++){
-      if (onSeg(pt, poly[i], poly[i+1])) return true;
-    }
-    return false;
-  }
-  function segIntersect(a1,a2,b1,b2){
-    // axis-aligned segment intersection with tolerance
-    // horizontal vs vertical only expected
-    const horiz = near(a1.y,a2.y) ? [a1,a2] : (near(b1.y,b2.y) ? [b1,b2] : null);
-    const vert  = near(a1.x,a2.x) ? [a1,a2] : (near(b1.x,b2.x) ? [b1,b2] : null);
-    if (!horiz || !vert) return null;
-    const y = horiz[0].y, x = vert[0].x;
-    const minx = Math.min(horiz[0].x,horiz[1].x)-TOL, maxx = Math.max(horiz[0].x,horiz[1].x)+TOL;
-    const miny = Math.min(vert[0].y,vert[1].y)-TOL, maxy = Math.max(vert[0].y,vert[1].y)+TOL;
-    if (x>=minx && x<=maxx && y>=miny && y<=maxy) return {x,y};
-    return null;
-  }
-  function polylineIntersectPoint(polyA, polyB){
-    for (let i=0;i+1<polyA.length;i++){
-      for (let j=0;j+1<polyB.length;j++){
-        const p = segIntersect(polyA[i], polyA[i+1], polyB[j], polyB[j+1]);
-        if (p) return p;
-      }
-    }
-    return null;
-  }
-
-  function groupByStart(paths){
-    const groups=[]; const used=new Set();
-    for (let i=0;i<paths.length;i++){
-      if (used.has(i)) continue;
-      const vi = parseVerts(paths[i]); if (!vi.length) continue;
-      const s = vi[0];
-      const g=[{el:paths[i], verts:vi}]; used.add(i);
-      for (let j=i+1;j<paths.length;j++){
-        if (used.has(j)) continue;
-        const vj = parseVerts(paths[j]); if (!vj.length) continue;
-        if (nearPt(s, vj[0])){ g.push({el:paths[j], verts:vj}); used.add(j); }
-      }
-      groups.push(g);
-    }
-    return groups;
-  }
-
-  function lastCommonVertex(A,B){
-    const n = Math.min(A.length,B.length);
-    let last = A[0];
-    for (let i=0;i<n;i++){
-      if (nearPt(A[i],B[i])) last = A[i]; else break;
-    }
-    return last;
-  }
-
-  let raf=0, obs=null;
-  function refresh(){
-    if (obs) obs.disconnect();
-    try{
-      clearDots();
-      const paths = getWirePaths();
-      if (!paths.length) return;
-      const groups = groupByStart(paths);
-      for (const g of groups){
-        if (g.length < 2) continue;
-        const ref = g[0];
-        for (let k=1;k<g.length;k++){
-          const A = ref.verts, B = g[k].verts;
-          // 1) Prefer the first corner of B if it lies on A (true T at branch)
-          const cornerB = B[1];
-          if (cornerB && pointOnPolyline(cornerB, A)){ placeDot(cornerB.x, cornerB.y); continue; }
-          // 2) Or the first corner of A if it lies on B
-          const cornerA = A[1];
-          if (cornerA && pointOnPolyline(cornerA, B)){ placeDot(cornerA.x, cornerA.y); continue; }
-          // 3) Else compute any intersection between polylines
-          const X = polylineIntersectPoint(A,B);
-          if (X){ placeDot(X.x, X.y); continue; }
-          // 4) Fallback to last common vertex (may be start if nothing else matches)
-          const L = lastCommonVertex(A,B);
-          if (L) placeDot(L.x, L.y);
-        }
-      }
-    }finally{
-      if (initObserver) initObserver();
-    }
-  }
-  function schedule(){ if (!raf) raf = requestAnimationFrame(()=>{ raf=0; refresh(); }); }
-
-  function initObserver(){
-    try{
-      obs = new MutationObserver((muts)=>{
-        const relevant = muts.some(m=> (m.type==='childList' && (m.addedNodes.length||m.removedNodes.length)) || (m.type==='attributes' && m.attributeName==='d'));
-        if (relevant) schedule();
-      });
-      obs.observe(wiresSVG, {subtree:true, childList:true, attributes:true, attributeFilter:['d']});
-    }catch(_){}
-  }
-
-  const _update = window.updateConnections;
-  window.updateConnections = function(){
-    if (typeof _update==='function') _update.apply(this, arguments);
-    schedule();
-  };
-
-  window.addEventListener('resize', schedule);
-  window.addEventListener('DOMContentLoaded', schedule);
-  initObserver();
-  schedule();
-})();
-</script>
-
 <script id="input-modes-logic">
 (function(){
   'use strict';
@@ -8554,7 +8376,7 @@ document.addEventListener('DOMContentLoaded', ()=>{
     }
 
     function syncDots(){
-      const dots = wiresSVG.querySelectorAll('circle.junction-dot, circle.hub-dot');
+      const dots = wiresSVG.querySelectorAll('circle.hub-dot');
       dots.forEach(dot => {
         const cx = parseFloat(dot.getAttribute('cx'));
         const cy = parseFloat(dot.getAttribute('cy'));
@@ -15833,8 +15655,8 @@ body.ladder-pro-only.library-collapsed .ladder-library-open-floating{
   }
 
   function isEnabled(){
-    try { return localStorage.getItem(GRID_KEY) !== '0'; }
-    catch(e){ return true; }
+    try { return localStorage.getItem(GRID_KEY) === '1'; }
+    catch(e){ return false; }
   }
 
   function setEnabled(on){
@@ -22026,6 +21848,7 @@ body.mode-hmi #hmiHost{top:0!important}
     --fbd-major-grid-size:100px;
   }
 
+  html body.mode-fbd:not(.fbd-snap-enabled) #workspace{background-image:none!important}
   /* Solo cuadrícula grande: se eliminan por completo las subdivisiones pequeñas. */
   body.mode-fbd #workspace{
     background-image:

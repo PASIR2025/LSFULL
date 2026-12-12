@@ -31,6 +31,8 @@ def check(browser,w,h):
     page.wait_for_timeout(2900)
     ev=page.evaluate
     ev('modeFBDBtn.click()')
+    assert ev('!FBDGridSnap.isEnabled()')
+    ev('FBDGridSnap.setEnabled(true)')
     page.wait_for_timeout(850)
     ev("""()=>{panX=10;panY=105;scale=.45;updateTransform();
       createNode('and',40,70);createNode('or',640,625);
@@ -80,6 +82,72 @@ def check(browser,w,h):
     assert ev('connections[1].bends.length===4')
     drag(x,y+35,0,-34)
     assert ev('connections[1].bends.length===0'),ev('connections[1].bends')
+    # One source and three receivers, with a shared vertical trunk.
+    ev("""()=>{
+      [...connections].forEach(c=>removeConnection(c));
+      [...nodes].forEach(n=>removeNode(n));
+      panX=15;panY=115;scale=.5;updateTransform();
+      createNode('input',125,160);
+      for(const y of [160,460,760]) createNode('output',595,y);
+    }""")
+    page.wait_for_timeout(350)
+    ev("""()=>{
+      const c=SimuPLCFBDWiring.create(nodes[0].output,nodes[1].inputs[0]);
+      const a=terminalEdge(c.from);
+      c.bends=[{x:360,y:a.y},{x:360,y:terminalEdge(c.to).y}];
+      renderConnection(c);
+      window.point=(x,y)=>{const t=new DOMPoint(x,y).matrixTransform(wiresSVG.getScreenCTM());return [t.x,t.y]};
+    }""")
+    page.wait_for_timeout(300)
+    tap=page.touchscreen.tap if touch else page.mouse.click
+    for idx in [2,3]:
+        pin=page.locator('#workspace .node').nth(idx).locator('.terminal.input').first
+        (pin.tap if touch else pin.click)(timeout=3000)
+        assert ev('!!pendingInput')
+        tap(*ev("point(360,terminalEdge(nodes[1].inputs[0]).y)"))
+        page.wait_for_timeout(250)
+        assert ev('connections.length')==idx,ev("connections.map(c=>c.bends)")
+    def verify():
+        return ev("""()=>{
+          const dots=[...document.querySelectorAll('#wires .junction-dot')];
+          return [dots.length,dots.every(d=>getComputedStyle(d).fill===getComputedStyle(connections[0].path).stroke &&
+            getComputedStyle(d).stroke==='none' && d.parentElement===wiresSVG.lastElementChild)]
+        }""")
+    print('junctions',verify())
+    if w==390: page.screenshot(path='/tmp/dots390.png')
+    assert verify()==[2,True]
+    drag(*ev("point(360,310)"),30,0)
+    assert ev("Array.from(document.querySelectorAll('.junction-dot')).every(d=>Math.abs(+d.getAttribute('cx')-420)<2)")
+    assert ev("document.querySelectorAll('.junction-dot').length")==2
+    ev("clearSelection();connections.reverse();updateConnections()")
+    page.wait_for_timeout(300)
+    assert verify()==[2,True]
+    ev("connections.forEach(c=>c.path.classList.add('signal'))")
+    page.wait_for_timeout(250)
+    assert verify()==[2,True]
+    ev("""()=>{
+      FBDGridSnap.setEnabled(false);
+      clearSelection();
+      nodes[1].el.style.left='960px';
+      nodes[2].el.style.left='410px';
+      updateConnections();
+    }""")
+    page.wait_for_timeout(350)
+    assert ev("getComputedStyle(workspace).backgroundImage==='none'")
+    def blockmove(idx,dx,dy):
+        box=page.locator('#workspace .node').nth(idx).bounding_box()
+        x,y=box['x']+box['width']/2,box['y']+box['height']/2
+        tap(x,y)
+        page.wait_for_timeout(120)
+        drag(x,y,dx,dy)
+    dy=ev("(terminalEdge(nodes[0].output).y-terminalEdge(nodes[2].inputs[0]).y)*scale")
+    blockmove(2,0,dy+4)
+    delta=ev("terminalEdge(nodes[0].output).y-terminalEdge(nodes[2].inputs[0]).y")
+    assert abs(delta)<.1,delta
+    dx=ev("nodes[2].el.getBoundingClientRect().left-nodes[3].el.getBoundingClientRect().left")
+    blockmove(3,dx+4,0)
+    delta=ev("nodes[2].el.getBoundingClientRect().left-nodes[3].el.getBoundingClientRect().left")
+    assert abs(delta)<.1,delta
     print(w,'FBD OK')
     ev('modeLadderBtn.click()')
     page.wait_for_timeout(550)
@@ -114,7 +182,40 @@ def check(browser,w,h):
     l("tryLoadModel(JSON.parse(JSON.stringify(getSerializableLadder())))")
     page.wait_for_timeout(250)
     assert routes==l("state.proWires.map(wirePointsFor)")
+    l("""()=>{
+      resetDemoProject();
+      for(const [x,y] of [[250,200],[800,200],[260,500]]){
+        setPendingType('NO');addElementAtPointer(x,y);
+      }
+      setProZoom(.5);drawCanvasOnly();
+      const els=state.ladder.rungs[0].elements;
+      window.pick=(i,s)=>handleProPointerDown(getProPinById(els[i].id+':'+s));
+      pick(0,'out');pick(1,'in');pick(2,'out');
+      const [a,b]=wirePointsFor(state.proWires[0]);
+      handleProPointerDown({x:500,y:a.y});
+    }""")
+    page.wait_for_timeout(250)
+    assert l('state.proWires.length===2 && getAutomaticJunctionMarkers().some(p=>Math.abs(p.x-500)<1)'),l('state.proWires.map(wirePointsFor)')
+    x,y=l("()=>{let p=worldToScreen(400,wirePointsFor(state.proWires[0])[0].y);return [p.x,p.y]}")
+    drag(rect['x']+x,rect['y']+y,0,35)
+    assert l("getAutomaticJunctionMarkers().some(p=>Math.abs(p.x-500)<1 && p.y>250)"),l('state.proWires.map(wirePointsFor)')
     if w==390: page.screenshot(path='/tmp/ladder-wire.png')
+    after=l("state.proWires.map(wirePointsFor)")
+    l("tryLoadModel(JSON.parse(JSON.stringify(getSerializableLadder())))")
+    page.wait_for_timeout(250)
+    assert after==l("state.proWires.map(wirePointsFor)")
+    assert l("""()=>{
+      resetDemoProject();
+      for(const [x,y] of [[250,200],[500,200],[800,200],[260,500]]){
+        setPendingType('NO');addElementAtPointer(x,y);
+      }
+      drawCanvasOnly();
+      const els=state.ladder.rungs[0].elements;
+      const pin=(i,s)=>getProPinById(els[i].id+':'+s);
+      for(const p of [pin(1,'out'),pin(2,'in'),pin(3,'out'),pin(2,'in')]) handleProPointerDown(p);
+      const q=pin(2,'in');
+      return getAutomaticJunctionMarkers().some(m=>m.x<q.x && q.x-m.x<50 && Math.abs(m.y-q.y)<1);
+    }"""),l('state.proWires.map(wirePointsFor)')
     assert errors==['Invalid or unexpected token'],errors
     print(w,'Ladder OK')
     page.close()

@@ -1028,6 +1028,7 @@ body.ladder-pro-only .branch-panel {
 </style>
 
 <link rel="stylesheet" href="./assets/css/editor-themes.css">
+<script src="./assets/js/shared/branch-routes.js"></script>
 <script defer src="./assets/js/core/editor-themes.js"></script>
 </head>
 <body>
@@ -7513,7 +7514,7 @@ body.simuplc-ladder-pdf #simuplcLadderPdfBrand{display:block!important;position:
     function wirePointsFor(wire){
       if(!wire) return [];
       const drag=state.proWireEditDrag;
-      if(drag && drag.wire===wire && drag.preview) return drag.preview;
+      if(drag?.preview?.has(wire)) return drag.preview.get(wire);
       var a=getProPinById(wire.from), b=getProPinById(wire.to);
       if(!a || !b) return [];
       var internal=storedInternalRoute(wire);
@@ -7665,7 +7666,6 @@ body.simuplc-ladder-pdf #simuplcLadderPdfBrand{display:block!important;position:
     }
     window.repairAndMigrateElectricalModel=repairAndMigrateElectricalModel;
 
-    // Fase 2 Paso 8: los conductores ya no se desplazan manualmente.
     // Estas funciones se conservan como API de compatibilidad, pero no alteran la geometría.
     function verticalBranchMoveBounds(junctionId){
       var junction=(state.proJunctions||[]).find(function(j){return j&&j.id===junctionId;});
@@ -7679,39 +7679,41 @@ body.simuplc-ladder-pdf #simuplcLadderPdfBrand{display:block!important;position:
       state.proWireEditDrag=null;
       const route=wirePointsFor(hit.wire), i=hit.segmentIndex;
       const a=route[i], b=route[i+1];
-      if(!b || a.x!==b.x || a.y===b.y) return;
-      const guides=[];
-      for(const w of state.proWires){
-        if(w===hit.wire) continue;
-        const pts=wirePointsFor(w);
-        for(let j=1;j<pts.length;j++){
-          const u=pts[j-1], v=pts[j];
-          if(u.x===v.x && u.y!==v.y) guides.push(u.x);
+      if(!b) return;
+      const k=BranchRoutes.axis(a,b), guides=[], moving=[];
+      for(const wire of state.proWires){
+        const pts=wirePointsFor(wire);
+        const shared=[wire.from,wire.to].some(id=>id===hit.wire.from||id===hit.wire.to);
+        for(let j=0;j<pts.length-1;j++){
+          const u=pts[j],v=pts[j+1];
+          if(BranchRoutes.axis(u,v)!==k) continue;
+          if(shared && BranchRoutes.overlap(a,b,u,v)){
+            moving.push({wire,pts,j});
+            break;
+          }
+          guides.push(u[k]);
         }
       }
-      state.proWireEditDrag={wire:hit.wire,route,i,start:pos.x,guides};
+      state.proWireEditDrag={k,start:pos[k],origin:a[k],moving,guides};
     }
 
     function updateWireRouteDrag(pos){
       const drag=state.proWireEditDrag;
       if(!drag) return false;
-      const {route,i,start,guides}=drag, delta=pos.x-start;
-      if(Math.abs(delta)<4/getProZoom()){
-        drag.preview=null;
-      }else{
-        const raw=route[i].x+delta;
-        let x=snapWireCoordinate(raw), distance=7/getProZoom();
+      const {k,start,origin,moving,guides}=drag, delta=pos[k]-start;
+      drag.preview=new Map();
+      if(Math.abs(delta)>=4/getProZoom()){
+        const raw=origin+delta;
+        let value=snapWireCoordinate(raw), distance=7/getProZoom();
         for(const guide of guides){
           if(Math.abs(guide-raw)<distance){
             distance=Math.abs(guide-raw);
-            x=guide;
+            value=guide;
           }
         }
-        // Retain both terminals even if the original run was entirely vertical.
-        drag.preview=compactRoutePoints([
-          ...route.slice(0,Math.max(1,i)), {x,y:route[i].y}, {x,y:route[i+1].y},
-          ...route.slice(Math.min(i+2,route.length-1))
-        ]);
+        for(const {wire,pts,j} of moving){
+          drag.preview.set(wire,compactRoutePoints(BranchRoutes.shift(pts,j,value,px(24))));
+        }
       }
       drawCanvasOnly();
       return true;
@@ -7722,8 +7724,8 @@ body.simuplc-ladder-pdf #simuplcLadderPdfBrand{display:block!important;position:
       if(!drag) return false;
       updateWireRouteDrag(pos);
       state.proWireEditDrag=null;
-      if(drag.preview && state.proWires.includes(drag.wire)){
-        saveWireFullRoute(drag.wire,drag.preview);
+      if(drag.preview.size){
+        for(const [wire,route] of drag.preview) saveWireFullRoute(wire,route);
         markModelDirty();
       }
       draw();
@@ -8183,6 +8185,7 @@ body.simuplc-ladder-pdf #simuplcLadderPdfBrand{display:block!important;position:
       var analogWire = w.signalType==='analog' || (a.signalType==='analog' && b.signalType==='analog');
       var baseColor = analogWire ? state.analogInk : state.lineColor;
       var color = energized ? '#ff0000' : (selected ? state.activeInk : baseColor);
+      if(selected) drawOrthogonalPath(pts,{color:state.lineColor,width:px(11),dash:[px(12),px(17)]});
       drawOrthogonalPath(pts, {color:color, width:selected ? px(6) : px(4.5)});
       if(energized) drawOrthogonalPath(pts, {color:'#ff0000', width:px(2.4), dash:[px(16),px(10)]});
       else if(analogWire && state.simulationOn && Number.isFinite(analogValue)) drawOrthogonalPath(pts, {color:'#18a9c3', width:px(2.2), dash:[px(14),px(9)]});
@@ -8586,7 +8589,15 @@ body.simuplc-ladder-pdf #simuplcLadderPdfBrand{display:block!important;position:
       if((pinA&&pinA.kind==='junction')||(pinB&&pinB.kind==='junction')){
         return {ok:false,reason:'El nodo negro es solo una referencia de unión.'};
       }
+      const used=pin=>state.proWires.some(w=>w.from===pin.id||w.to===pin.id);
+      const anchor=used(pinB)?pinB:used(pinA)?pinA:null;
       var result=completeProConnection(pinA,pinB);
+      if(result.ok && anchor?.kind==='input' && Math.abs(pinA.y-pinB.y)>1){
+        const other=anchor===pinA?pinB:pinA;
+        const x=anchor.x-Math.min(px(36),Math.abs(anchor.x-other.x)/2);
+        const path=[anchor,{x,y:anchor.y},{x,y:other.y},other];
+        saveWireFullRoute(state.proWires.at(-1),result.from.id===anchor.id?path:path.reverse());
+      }
       if(result.ok){
         clearProWireInteraction();
         state.selectedWireId=null;
@@ -8600,8 +8611,18 @@ body.simuplc-ladder-pdf #simuplcLadderPdfBrand{display:block!important;position:
       return result;
     }
 
-    function finishProWireOnWire(){
-      return {ok:false,reason:'Las conexiones se realizan únicamente entre terminales.'};
+    function finishProWireOnWire(hit){
+      const wire=hit.wire, end=state.proWireStart;
+      const start=getProPinById(wire.from);
+      if(!start || !end || [wire.from,wire.to].includes(end.id)) return;
+      const path=BranchRoutes.branch(wirePointsFor(wire),hit.segmentIndex,hit.point,end,end.kind==='input'?-1:1,px(28));
+      const check=completeProConnection(start,end);
+      if(!check.ok){statusText.textContent=check.reason;return;}
+      saveWireFullRoute(state.proWires.at(-1),check.from.id===start.id?path:path.reverse());
+      clearProWireInteraction();
+      state.selectedWireId=null;
+      markModelDirty();
+      draw();
     }
     function finishSelectedWireAtPin(){ return null; }
     function finishSelectedWireOnWire(){ return null; }
@@ -8635,7 +8656,7 @@ body.simuplc-ladder-pdf #simuplcLadderPdfBrand{display:block!important;position:
       var wireHit=nearestWireHit(pos.x,pos.y);
       if(wireHit){
         if(state.proWireStart){
-          statusText.textContent='Selecciona un terminal de destino. Los nodos y derivaciones se generan automáticamente desde terminales compartidos.';
+          finishProWireOnWire(wireHit);
           draw();
           return true;
         }
@@ -8645,7 +8666,7 @@ body.simuplc-ladder-pdf #simuplcLadderPdfBrand{display:block!important;position:
         state.proJunctionPointerGesture=null;
         state.freeSelectedId=null;
         state.selectedId=null;
-        statusText.textContent='Conductor seleccionado. Arrastra un tramo vertical hacia la izquierda o la derecha.';
+        statusText.textContent='Conductor seleccionado. Arrastra el tramo para ajustar su recorrido.';
         draw();
         return true;
       }
@@ -8817,9 +8838,9 @@ body.simuplc-ladder-pdf #simuplcLadderPdfBrand{display:block!important;position:
     window.updateStatus = updateStatus = function(){
       if(!isProMode()) return;
       if(state.pendingType){ statusText.textContent='PRO industrial: haz clic en el canvas para colocar ' + labelForType(state.pendingType) + '. Se alineara automaticamente con los pines del rail.'; return; }
-      if(state.proWireStart){ statusText.textContent='Terminal seleccionado: toca o arrastra hasta otro terminal. Escape cancela.'; return; }
+      if(state.proWireStart){ statusText.textContent='Terminal seleccionado. Toca otro terminal o un conductor. Escape cancela.'; return; }
       if(state.freeDrag){ statusText.textContent='Moviendo componente con snap magnetico a rail.'; return; }
-      if(state.selectedWireId){ statusText.textContent='Conductor seleccionado. Puedes eliminarlo; no se desplaza ni crea nodos manualmente.'; return; }
+      if(state.selectedWireId){ statusText.textContent='Conductor seleccionado. Arrastra un tramo para ajustar su recorrido.'; return; }
       if(state.freeSelectedId){ var el=getFreeElementById(state.freeSelectedId); statusText.textContent='Seleccionado: ' + (el ? labelForType(el.type) + ' ' + (el.label || '') : 'elemento') + '. Filas rail: ' + state.freeDiagnostics.railRows + ' | Zoom: ' + state.freeDiagnostics.zoom + '% | Pines rail: ' + state.freeDiagnostics.railPins + '. Wires: ' + state.freeDiagnostics.wires + '. Render: ' + (state.proPerf ? state.proPerf.lastDrawMs : 0) + ' ms.'; return; }
       statusText.textContent = state.simulationOn ? 'Simulacion PRO activa: energia desde L+ por grafo de cables.' : 'Modo PRO industrial: Ctrl + rueda para zoom uniforme. L+ queda fijo y no se deforman los componentes.';
     };

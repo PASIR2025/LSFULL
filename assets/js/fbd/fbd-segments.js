@@ -32,36 +32,44 @@ window.FBDRoutes = (function(){
       const a=pts[i],b=pts[i+1];
       const d=k=>Math.max(Math.min(a[k],b[k])-p[k],p[k]-Math.max(a[k],b[k]),0);
       const dist=Math.hypot(d('x'),d('y'));
-      if(dist<best){best=dist;index=i;}
+      if(dist<best || (dist===best && same(a.y,b.y))){best=dist;index=i;}
     }
     return index;
   }
-  function shifted(pts,i,axis,delta){
-    const a=pts[i],b=pts[i+1];
-    let value=a[axis]+delta;
-    // Snap back to either adjoining run, eliminating redundant elbows.
-    let tolerance=6/scale;
-    for(const neighbor of [pts[i-1],pts[i+2]]){
-      if(!neighbor) continue;
-      const distance=Math.abs(neighbor[axis]-value);
-      if(distance<tolerance){
-        value=neighbor[axis];
-        tolerance=distance;
+  function connectInput(conn,input,event){
+    let pts=routes.get(conn.path);
+    if(!pts || pts.length<2 || connections.some(c=>c.to===input)) return;
+    const analog=window.SimuPLCFBDAnalog;
+    const source=nodes.find(n=>n.output===conn.from||n.outputs?.includes(conn.from));
+    const target=nodes.find(n=>n.inputs?.includes(input));
+    if(!source || !target || (analog && analog.isAnalogSource(source)!==analog.isAnalogType(target.type))) return;
+    const p=clientToWorkspace(event.clientX,event.clientY);
+    let i=segmentAt(pts,p);
+    if(i+2<pts.length && same(pts[i].x,pts[i+1].x) && Math.abs(pts[i+1].y-p.y)*scale<2) i++;
+    // A shared trunk may intercept the tap on a T. Prefer the horizontal
+    // arm at that point, but only among conductors of this exact output.
+    if(BranchRoutes.axis(pts[i],pts[i+1])==='x'){
+      const x=pts[i].x;
+      outer: for(const other of connections){
+        if(other.from!==conn.from || other.mode==='label') continue;
+        const points=routes.get(other.path);
+        if(!points) continue;
+        for(let j=0;j<points.length-1;j++){
+          const a=points[j],b=points[j+1];
+          if(same(a.y,b.y) && Math.abs(a.y-p.y)*scale<3 &&
+             x>=Math.min(a.x,b.x)-.1 && x<=Math.max(a.x,b.x)+.1){
+            pts=points;i=j;p.x=x;break outer;
+          }
+        }
       }
     }
-    const before=pts.slice(0,i), after=pts.slice(i+2);
-    // Short leads keep horizontal pin exits clear of the block.
-    const lead=Math.sign(b.x-a.x)*Math.min(24,Math.abs(b.x-a.x)/4);
-    const u={...a,[axis]:value}, v={...b,[axis]:value};
-    if(!before.length){
-      before.push(a);
-      if(axis==='y'){u.x+=lead;before.push({x:u.x,y:a.y});}
-    }
-    if(!after.length){
-      after.push(b);
-      if(axis==='y'){v.x-=lead;after.unshift({x:v.x,y:b.y});}
-    }
-    return compact([...before,u,v,...after]).slice(1,-1);
+    const path=BranchRoutes.branch(pts,i,p,terminalEdge(input),-1,24);
+    const added=SimuPLCFBDWiring.create(conn.from,input);
+    if(!added) return;
+    added.bends=compact(path).slice(1,-1);
+    SimuPLCFBDWiring.cancelPending();
+    renderConnection(added);
+    if(typeof pushHistory==="function") pushHistory("crear derivación");
   }
   function startDrag(conn,ev){
     const pts=routes.get(conn.path);
@@ -71,14 +79,37 @@ window.FBDRoutes = (function(){
     const first=ev;
     const i=segmentAt(pts,clientToWorkspace(first.clientX,first.clientY));
     const axis=same(pts[i].x,pts[i+1].x)?'x':'y', key=axis==='x'?'clientX':'clientY';
-    const original=conn.bends, listeners=new AbortController();
+    const listeners=new AbortController(), moving=[], guides=[];
+    for(const wire of connections){
+      if(wire.mode==='label'||wire.from!==conn.from) continue;
+      const points=routes.get(wire.path);
+      if(!points) continue;
+      for(let j=0;j<points.length-1;j++){
+        if(BranchRoutes.axis(points[j],points[j+1])!==axis) continue;
+        if(BranchRoutes.overlap(pts[i],pts[i+1],points[j],points[j+1])){
+          moving.push({wire,points,j,original:wire.bends});
+          for(const neighbor of [points[j-1],points[j+2]]) if(neighbor) guides.push(neighbor[axis]);
+          break;
+        }
+        guides.push(points[j][axis]);
+      }
+    }
     let moved=false, frame=0, delta=0;
     function valid(){return !simulation && connections.includes(conn) && conn.selected && conn.mode!=='label';}
     function paint(){
       frame=0;
       if(!valid()) return;
-      conn.bends=Math.abs(delta)<.5?original:shifted(pts,i,axis,delta);
-      renderConnection(conn);
+      const raw=pts[i][axis]+delta;
+      let value=raw,tolerance=6/scale;
+      for(const coordinate of guides){
+        const distance=Math.abs(raw-coordinate);
+        if(distance<tolerance){value=coordinate;tolerance=distance;}
+      }
+      for(const {wire,points,j,original} of moving){
+        if(!connections.includes(wire)) continue;
+        wire.bends=Math.abs(delta)<.5?original:compact(BranchRoutes.shift(points,j,value,24)).slice(1,-1);
+        renderConnection(wire);
+      }
     }
     function move(e){
       if(e.pointerId!==ev.pointerId) return;
@@ -97,9 +128,10 @@ window.FBDRoutes = (function(){
     }
     function cancel(){
       stop();
-      if(moved && connections.includes(conn)){
-        conn.bends=original;
-        renderConnection(conn);
+      if(moved) for(const {wire,original} of moving){
+        if(!connections.includes(wire)) continue;
+        wire.bends=original;
+        renderConnection(wire);
       }
     }
     function finish(){
@@ -117,8 +149,70 @@ window.FBDRoutes = (function(){
   }
 
   // One pass per redraw, independent of signal updates and SVG insertion order.
+  // Follow only the shared prefix. A later crossing is not a branch.
+  function branchPoint(a,b){
+    const near=(u,v)=>Math.abs(u-v)<=2.5;
+    for(let i=1;i<Math.min(a.length,b.length);i++){
+      const p=a[i-1], q=a[i], r=b[i];
+      if(near(q.x,r.x) && near(q.y,r.y)) continue;
+      const axis=same(p.x,q.x)?'y':'x', fixed=axis==='x'?'y':'x';
+      if(!near(p[fixed],r[fixed]) || (q[axis]-p[axis])*(r[axis]-p[axis])<=0)
+        return i>1?p:null;
+      return Math.abs(q[axis]-p[axis])<Math.abs(r[axis]-p[axis])?q:r;
+    }
+    return null;
+  }
+  const dots=document.createElementNS(svg.namespaceURI,'g');
+  dots.dataset.layer='junctions';
+  dots.style.pointerEvents='none';
+  let branches=[];
+  function paintDots(){
+    const colors=new Map();
+    for(const {dot,paths} of branches){
+      const path=paths.find(p=>p.classList.contains('selected')) || paths[0];
+      if(!colors.has(path)) colors.set(path,getComputedStyle(path).stroke);
+      dot.style.setProperty('fill',colors.get(path),'important');
+    }
+  }
+  function drawDots(wires){
+    const groups=new Map();
+    branches=[];
+    dots.replaceChildren();
+    for(const {from,path} of wires){
+      if(!groups.has(from)) groups.set(from,[]);
+      groups.get(from).push(path);
+    }
+    for(const paths of groups.values()){
+      if(paths.length<2) continue;
+      const points=[];
+      for(const [i,path] of paths.entries()){
+        signals.observe(path,{attributes:true,attributeFilter:['class']});
+        for(let j=0;j<i;j++){
+          const p=branchPoint(routes.get(path),routes.get(paths[j]));
+          if(!p) continue;
+          let entry=points.find(e=>Math.hypot(e.x-p.x,e.y-p.y)<=2.5);
+          if(!entry){
+            const dot=document.createElementNS(svg.namespaceURI,'circle');
+            dot.setAttribute('class','junction-dot');
+            dot.setAttribute('r',11);
+            dot.setAttribute('cx',p.x);
+            dot.setAttribute('cy',p.y);
+            dot.style.setProperty('stroke','none','important');
+            dots.append(dot);
+            entry={...p,dot,paths:[]};
+            points.push(entry);
+            branches.push(entry);
+          }
+          for(const wire of [path,paths[j]]) if(!entry.paths.includes(wire)) entry.paths.push(wire);
+        }
+      }
+    }
+    svg.append(dots);
+    paintDots();
+  }
+  window.addEventListener('editor-theme',()=>requestAnimationFrame(paintDots));
   const crests=new WeakMap();
-  const signals=new MutationObserver(records=>{for(const r of records) sync(r.target);});
+  const signals=new MutationObserver(records=>{for(const r of records) sync(r.target); paintDots();});
   function sync(path){
     const crest=crests.get(path);
     if(!crest) return;
@@ -178,11 +272,12 @@ window.FBDRoutes = (function(){
         svg.append(crest);
       }
     }
+    drawDots(wires);
   }
   let pending=0;
   new MutationObserver(records=>{
     if(pending || !records.some(r=>[...r.addedNodes,...r.removedNodes].some(n=>n.classList?.contains('wire-hit')))) return;
     pending=requestAnimationFrame(()=>{pending=0;decorate();});
   }).observe(svg,{childList:true});
-  return {bind,startDrag};
+  return {bind,startDrag,connectInput};
 })();
