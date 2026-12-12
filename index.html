@@ -2181,7 +2181,7 @@ html.theme-dark .node.has-signal::after {
     flex-wrap: wrap;
   }
 
-  #topbar button:not(#themeBtnTwo),
+  #topbar button,
   #burger {
     height: 38px !important;
     min-width: 38px !important;
@@ -2196,7 +2196,7 @@ html.theme-dark .node.has-signal::after {
   }
 
   /* Ocultar SVG internos para que no se dupliquen iconos */
-  #topbar button:not(#themeBtnTwo) svg {
+  #topbar button svg {
     display: none !important;
   }
 
@@ -3667,9 +3667,6 @@ body.mode-control #editorSelectBtn{display:none!important}
 <button id="btnExportUnified" title="Exportar proyecto FBD/Ladder/CONTROL/HMI">📤 Exportar</button>
 <button id="btnPdfActive" title="Exportar el editor actual a PDF">PDF</button>
 <button id="btnImportUnified" title="Importar proyecto FBD/Ladder/CONTROL/HMI">📥 Importar</button>
-<button id="themeBtnTwo" title="Tema: Original" aria-label="Tema: Original"
-  style="width:36px;height:36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;
-         font-size:16px;border:1px solid #777;background:#fff;cursor:pointer;margin-left:6px">🎨</button>
 <div id="spacer"></div>
 <button data-editor-source="1" style="display:none!important;visibility:hidden!important" id="modeFBDBtn" class="active-mode topbar-icon-btn simuplc-special-btn" title="Editor FBD" aria-label="Editor FBD">
   <svg class="simuplc-special-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="6" height="5" rx="1" fill="none"/><rect x="14.5" y="4.5" width="6" height="5" rx="1" fill="none"/><rect x="9" y="14.5" width="6" height="5" rx="1" fill="none"/><path d="M9.5 7h5M6.5 9.5v2.5H12M17.5 9.5V12H12M12 12v2.5" fill="none"/></svg><span class="simuplc-special-label">FBD</span>
@@ -22578,7 +22575,6 @@ body.mode-fbd #wires .bend-handle{fill:#f59e0b!important;stroke:#7c4a03!importan
     var ordered=[
       document.getElementById('editorSelectBtn'),
       document.getElementById('burger'),
-      document.getElementById('themeBtnTwo'),
       document.getElementById('btnEdit'),
       document.getElementById('deleteBtn'),
       document.getElementById('undoBtn'),

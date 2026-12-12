@@ -1,4 +1,4 @@
-/* SimuPLC V16 - Service Worker offline-first. */
+/* SimuPLC LSFULL 3.8.1-r2 · refrescar temas y cruces sin purgar datos. */
 const CACHE_NAME = 'lsfull-storage-v1';
 const EDITOR_SHELL = [
   './','./index.html','./control.html','./ladder_mobile_compact.html',

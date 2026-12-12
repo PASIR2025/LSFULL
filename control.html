@@ -3645,7 +3645,7 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
         const inLeds=n.querySelectorAll('.plc-input-led');(cfg.inputs||[]).forEach((tag,i)=>{if(inLeds[i])inLeds[i].classList.toggle('on',!!(e.inputs&&e.inputs[tag]));});
       }
     });
-    const wireMap=new Map(state.wires.map(w=>[String(w.id),w])),txSig=activeTransmitterSignalWires(),capVisual=energizedCapacitorVisualReach();d.wires.querySelectorAll('.wire[data-id]').forEach(node=>{const w=wireMap.get(String(node.dataset.id));if(!w)return;const kind=wireKind(w),aep=normalizeEndpoint(w.a),bep=normalizeEndpoint(w.b),star=!!(state._star&&((aep&&state._star.has(endpointKey(aep)))||(bep&&state._star.has(endpointKey(bep))))),sigInfo=txSig.get(String(w.id)),capLive=!kind&&capVisual.wires.has(String(w.id));node.classList.toggle('tx-signal-plus',!!sigInfo&&sigInfo.polarity==='plus');node.classList.toggle('tx-signal-minus',!!sigInfo&&sigInfo.polarity==='minus');if(sigInfo){node.style.stroke=txSignalWireColor(sigInfo);node.style.strokeWidth=(2.8+0.9*sigInfo.ratio).toFixed(2);}else{node.style.removeProperty('stroke');node.style.removeProperty('stroke-width');}node.classList.toggle('live',kind==='live');node.classList.toggle('return-live',kind==='return-live');node.classList.toggle('pe-live',kind==='pe-live');node.classList.toggle('capacitor-live',capLive);node.classList.toggle('star-live',!kind&&!capLive&&star);setVisualPhaseClass(node,capLive?'':wireVisualPhase(w));node.classList.toggle('selected',state.selectedWire===w.id);});
+    const wireMap=new Map(state.wires.map(w=>[String(w.id),w])),txSig=activeTransmitterSignalWires(),capVisual=energizedCapacitorVisualReach();d.wires.querySelectorAll('.wire[data-id]').forEach(node=>{const w=wireMap.get(String(node.dataset.id));if(!w)return;const kind=wireKind(w),aep=normalizeEndpoint(w.a),bep=normalizeEndpoint(w.b),star=!!(state._star&&((aep&&state._star.has(endpointKey(aep)))||(bep&&state._star.has(endpointKey(bep))))),sigInfo=txSig.get(String(w.id)),capLive=!kind&&capVisual.wires.has(String(w.id));node.classList.toggle('tx-signal-plus',!!sigInfo&&sigInfo.polarity==='plus');node.classList.toggle('tx-signal-minus',!!sigInfo&&sigInfo.polarity==='minus');if(sigInfo){node.style.stroke=txSignalWireColor(sigInfo);node.style.strokeWidth=(2.8+0.9*sigInfo.ratio).toFixed(2);}else{node.style.removeProperty('stroke');node.style.removeProperty('stroke-width');}node.classList.toggle('live',kind==='live');node.classList.toggle('return-live',kind==='return-live');node.classList.toggle('pe-live',kind==='pe-live');node.classList.toggle('capacitor-live',capLive);node.classList.toggle('star-live',!kind&&!capLive&&star);setVisualPhaseClass(node,capLive?'':wireVisualPhase(w));node.classList.toggle('selected',state.selectedWire===w.id);syncCrest(node);});
     d.wires.querySelectorAll('.junction[data-node-key]').forEach(node=>{const key=node.dataset.nodeKey,kind=nodeVisualKind(key),star=!!(state._star&&state._star.has(key)),capLive=!kind&&capVisual.nodes.has(key);node.classList.toggle('live',kind==='live');node.classList.toggle('return-live',kind==='return-live');node.classList.toggle('pe-live',kind==='pe-live');node.classList.toggle('capacitor-live',capLive);node.classList.toggle('star-live',!kind&&!capLive&&star);setVisualPhaseClass(node,capLive?'':nodeVisualPhase(key));});
     document.body.classList.add('simulating');renderFaultBanner();ensureMotorVisualLoop();return true;
   }
@@ -4702,7 +4702,11 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
       for(const {x,y,skip} of hits){
         if(skip)continue;
         // Only the horizontal path bends. Keep each vertical stroke continuous.
-        if(dir)path+=' L '+(x-dir*8)+' '+y+' A 8 8 0 0 '+(dir>0?1:0)+' '+(x+dir*8)+' '+y;
+        if(!dir)continue;
+        path+=' L '+(x-dir*8)+' '+y+' A 8 8 0 0 '+(dir>0?1:0)+' '+(x+dir*8)+' '+y;
+        // Local clip at each crest. A bent conductor can be above at one
+        // crossing and below at another, independent of insertion order.
+        r.crestClip=(r.crestClip||'')+'M '+(x-7)+' '+(y-13)+' h14 v12 h-14 Z';
       }
       if(!path)continue;
       if(!edits.has(r))edits.set(r,[]);
@@ -5070,6 +5074,13 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
     return typeof w.wireColor==='string'&&/^#[0-9a-f]{6}$/i.test(w.wireColor)?w.wireColor:'';
   }
   // Reuse the SVG pair on drag/redraw. A replaced or deleted wire releases both nodes.
+  function syncCrest(node){
+    const crest=node.bridgeCrest;
+    if(!crest)return;
+    const classes=node.getAttribute('class')+' bridge-crest';
+    if(crest.getAttribute('class')!==classes)crest.setAttribute('class',classes);
+    if(crest.style.cssText!==node.style.cssText)crest.style.cssText=node.style.cssText;
+  }
   const wireNodes=new WeakMap();
   function conductorNodes(w){
     let pair=wireNodes.get(w);
@@ -5133,6 +5144,7 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
       const path=route.path,kind=wireKind(w),sigInfo=txSignalWires.get(String(w.id));
       const aep=normalizeEndpoint(w.a),bep=normalizeEndpoint(w.b),star=state.mode==='simulate'&&state._star&&((aep&&state._star.has(endpointKey(aep)))||(bep&&state._star.has(endpointKey(bep)))),capLive=!kind&&capVisual.wires.has(String(w.id)),visualPhase=capLive?'':wireVisualPhase(w);
       const pair=conductorNodes(w),{p,h}=pair;
+      p.bridgeCrest=null;
       if(p.getAttribute('d')!==path){
         p.setAttribute('d',path);
         h.setAttribute('d',path);
@@ -5188,6 +5200,26 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
     if(state.mode==='design'&&state.pickedWires?.length){
       const picked=new Set(state.pickedWires);let i=1;
       for(const w of state.wires)if(picked.has(w.id)&&wireNodes.has(w))outlineWire(wireNodes.get(w).p,i++);
+    }
+    // Repaint only the crests, after the selection and simulation layers.
+    // Clip a copy of the original path so PE dashes keep their exact phase.
+    let bridgeIndex=0;
+    for(const [w,route] of art.routes){
+      if(!route.crestClip)continue;
+      const {p}=wireNodes.get(w);
+      const top=p.cloneNode(false);
+      top.removeAttribute('data-id');
+      top.setAttribute('aria-hidden','true');
+      top.setAttribute('pointer-events','none');
+      p.bridgeCrest=top;
+      syncCrest(p);
+      const clip=document.createElementNS(top.namespaceURI,'clipPath');
+      clip.id='wire-crest-'+(++bridgeIndex);
+      const shape=document.createElementNS(top.namespaceURI,'path');
+      shape.setAttribute('d',route.crestClip);
+      clip.append(shape);
+      top.setAttribute('clip-path','url(#'+clip.id+')');
+      d.wires.append(clip,top);
     }
     for(const v of art.nodes.values())junctionGraphic(v,capVisual);
   }

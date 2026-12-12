@@ -34,14 +34,13 @@ html.night-sheet body.mode-fbd #canvas{background:var(--shared-panel)!important}
 }
 @media screen{
   html.night-sheet body.mode-fbd #workspace .term-label:not(.split-output-label){color:var(--shared-ink)!important}
-  html body:is(.mode-fbd,.mode-ladder) #topbar #themeBtnTwo{
-    padding:0!important;min-width:36px!important;justify-content:center!important;
-    background:var(--shared-sheet)!important;color:var(--shared-ink)!important;
-    border:1px solid var(--shared-major)!important
-  }
-  html body #topbar #themeBtnTwo::before{
-    content:"";display:block;flex:0 0 17px;width:17px;height:17px;box-sizing:border-box;
-    border:2px solid currentColor;border-radius:50%;
-    background:linear-gradient(90deg,currentColor 50%,transparent 50%)
+}
+@media (pointer:coarse){
+  /* Keep the feedback immediate without altering the tap or drag handlers. */
+  body.mode-fbd #workspace .node,
+  body.mode-fbd #workspace .terminal::before{
+    transition:none!important;
+    backdrop-filter:none!important;
+    -webkit-backdrop-filter:none!important;
   }
 }

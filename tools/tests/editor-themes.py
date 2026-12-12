@@ -3,7 +3,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 import json,runpy,sys
 suite=runpy.run_path(str(Path(__file__).with_name('control-conductors.py')))
-out=Path('/tmp/themes381')
+out=Path('/tmp/themes382')
 out.mkdir(exist_ok=True)
 url='https://pasir2025.github.io/LSFULL/' if '--live' in sys.argv else suite['url']
 def fixture(name):
@@ -27,21 +27,23 @@ def check(browser,width,height):
         ev("name=>document.getElementById('mode'+name+'Btn').click()",name)
         page.wait_for_timeout(340)
     mode('FBD')
-    ev("async ([f,l])=>{await deserializeFBD(f);await SimuPLCSeparateEditors.loadLadderState(l)}",[fixture('fbd'),fixture('ladder')])
+    ev("async ([f,l])=>{await deserializeFBD(f);createNode('and',320,345);await SimuPLCSeparateEditors.loadLadderState(l)}",[fixture('fbd'),fixture('ladder')])
     mode('Control')
     suite['load'](frames['Control'],suite['project']())
     hmi=ev('SimuPLCHMI.getProject()')
-    def select(name,id):
-        mode(name)
-        frame=frames[name] if name=='Control' else page.main_frame
+    for name in ('Ladder','FBD'):
+        assert not frames[name].locator('#themeBtnTwo,#sharedThemeBtn,#sharedThemes').count()
+    def select(id):
+        mode('Control')
+        frame=frames['Control']
         def click(sel):
             if width<1000:frame.tap(sel)
             else:frame.click(sel)
-        if name=='Control':click('#editorSettingsBtn')
-        click('#themeBtnTwo' if name!='Control' else '#sharedThemeBtn')
+        click('#editorSettingsBtn')
+        click('#sharedThemeBtn')
         if width==1366 and idx==2:page.screenshot(path=out/'menu.png')
         click(f'#sharedThemes [data-theme="{id}"]')
-        if name=='Control':click('#editorSettingsClose')
+        click('#editorSettingsClose')
         page.wait_for_timeout(180)
         for f in frames.values():assert f.evaluate('SimuThemes.id')==id
     def model():
@@ -49,12 +51,18 @@ def check(browser,width,height):
     baseline=model()
     colors=dict(original='#ffffff',logosoft='#eef2f6',plomo='#e3e7eb',graphite='#2d343b',deep='#101419')
     for idx,id in enumerate(colors):
-        select(list(frames)[idx%3],id)
+        select(id)
         for name,f in frames.items():
             mode(name)
             if name=='FBD':
-                ev('''()=>{panX=56;panY=70;scale=Math.min(1.1,(innerWidth-80)/820);updateTransform();updateConnections()}''')
+                ev('''()=>{panX=56;panY=70;scale=Math.min(1.0,(innerWidth-80)/820);updateTransform();updateConnections()}''')
                 page.wait_for_timeout(160)
+                gradient=f.locator('#workspace .node:not(.analog-node)').first.evaluate('n=>getComputedStyle(n).backgroundImage')
+                expected={'original':'radial-gradient','logosoft':'255, 231, 123','plomo':'240, 243, 246',
+                          'graphite':'207, 213, 220','deep':'207, 213, 220'}
+                assert expected[id] in gradient,(id,gradient)
+                analog=f.locator('#workspace .analog-node').first.evaluate('n=>getComputedStyle(n).backgroundImage')
+                assert ('237, 248, 255' if id=='original' else expected[id]) in analog,(id,analog)
             selector=dict(Control='#paper',Ladder='#ladderCanvas',FBD='#workspace')[name]
             color=f.locator(selector).evaluate("n=>getComputedStyle(n).backgroundColor")
             assert color=='rgb'+str(tuple(bytes.fromhex(colors[id][1:]))),(name,color,id)

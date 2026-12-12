@@ -98,9 +98,26 @@ def check(b,w,h):
     straight=p.locator('.wire[data-id=b]')
     original=straight.get_attribute('d')
     assert original.count('M')==1 and ' A ' not in original
+    setpref(p,'wireDesign','custom')
+    def check_crest():
+        assert p.locator('.bridge-crest').count()==1
+        assert p.evaluate('''()=>{
+            const crest=document.querySelector('.bridge-crest');
+            const wire=id=>document.querySelector('.wire[data-id="'+id+'"]');
+            return getComputedStyle(crest).stroke===getComputedStyle(wire('a')).stroke &&
+              getComputedStyle(crest).pointerEvents==='none' &&
+              !!(wire('b').compareDocumentPosition(crest)&Node.DOCUMENT_POSITION_FOLLOWING);
+        }''')
+    check_crest()
     shot('bridge')
+    p.evaluate('runBtn.click()')
+    check_crest()
+    p.evaluate('runBtn.click()')
+    load(p,dict(cross,wires=list(reversed(cross['wires']))))
+    check_crest()
+    load(p,cross)
     setpref(p,'wireBridges',False)
-    assert not arc() and straight.get_attribute('d')==original
+    assert not arc() and not p.locator(".bridge-crest").count() and straight.get_attribute('d')==original
     setpref(p,'wireBridges',True)
     assert arc() and wires==saved(p)['wires'] and not saved(p)['junctions']
     # An existing editable junction is not a derived shared-path indicator.

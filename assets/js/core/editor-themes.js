@@ -28,9 +28,12 @@
   try{
     if(!valid(localStorage.getItem(key))&&current!=='original')localStorage.setItem(key,current);
   }catch(_){}
+  let lastStyle;
   function hostStyle(){
     const style=document.body.classList.contains('mode-hmi')?'original':
-      (palettes[current][5]?'dark':current);
+      (root.classList.contains('night-sheet')?'dark':current);
+    if(style===lastStyle)return;
+    lastStyle=style;
     for(const name of ['logosoft','plomo','dark'])
       root.classList.toggle('theme-'+name,name===style);
   }
@@ -44,11 +47,11 @@
     const editor=document.body?.dataset.themeEditor;
     if(!editor)return;
     if(editor==='fbd')hostStyle();
-    const btn=document.getElementById(editor==='fbd'?'themeBtnTwo':'sharedThemeBtn');
+    const btn=document.getElementById('sharedThemeBtn');
     if(btn){
       btn.title='Tema compartido · '+label;
       btn.setAttribute('aria-label',btn.title);
-      btn.textContent=editor==='control'?label+' ▾':editor==='ladder'?'◐':'';
+      btn.textContent=label+' ▾';
     }
     window.dispatchEvent(new CustomEvent('editor-theme',{detail:{id,dark,ink,grid,major}}));
   }
@@ -66,23 +69,20 @@
   }
   window.SimuThemes={choose,get id(){return current;}};
   addEventListener('message',e=>{
-    if(e.origin===location.origin&&e.source===parent&&e.data?.type==='simuplc-theme'&&valid(e.data.id))apply(e.data.id);
+    if(e.origin===location.origin&&e.source===parent&&e.data?.type==='simuplc-theme'&&valid(e.data.id)&&current!==e.data.id)apply(e.data.id);
   });
   addEventListener('lsfull:storage',e=>{
-    if(e.detail.key===key&&initial()!==current)apply(initial());
+    if(e.detail.key!==key)return;
+    const id=initial();
+    if(id!==current)apply(id);
   });
   document.addEventListener('DOMContentLoaded',()=>{
     const editor=root.dataset.themeEditor;
     document.body.dataset.themeEditor=editor;
     if(editor==='fbd'){
-      new MutationObserver(hostStyle).observe(document.body,{attributes:true,attributeFilter:['class']});
+      window.addEventListener('simuplc-editor-mode-changed',hostStyle);
     }
-    let btn=document.getElementById(editor==='fbd'?'themeBtnTwo':'sharedThemeBtn');
-    if(editor==='ladder'&&parent===window){
-      btn=document.createElement('button');
-      btn.id='sharedThemeBtn';btn.className='btn secondary';
-      document.querySelector('.toolbar').prepend(btn);
-    }
+    const btn=editor==='control'&&document.getElementById('sharedThemeBtn');
     if(!btn){apply(current);return;}
     const menu=document.createElement('dialog');
     menu.id='sharedThemes';

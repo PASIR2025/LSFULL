@@ -1,6 +1,6 @@
 # SimuPLC · Fase 3.8.1
 
-En [LSFULL](https://pasir2025.github.io/LSFULL/), abre **Preferencias → Tema de los editores** desde Control. En Ladder y FBD toca el círculo de dos tonos junto al botón de biblioteca. El cambio se aplica a los tres editores. El diseño de HMI se conserva.
+En [LSFULL](https://pasir2025.github.io/LSFULL/), abre **Control → Preferencias → Tema de los editores**. Solo Control muestra el selector. Ladder y FBD adoptan automáticamente el tema elegido.
 
 [Ver selector de temas](menu.png)
 
@@ -8,9 +8,9 @@ En [LSFULL](https://pasir2025.github.io/LSFULL/), abre **Preferencias → Tema d
 
 | Antes | Ahora |
 |---|---|
-| ![Corte en el conductor vertical](antes.png) | ![Conductor vertical continuo](despues.png) |
+| ![El conductor vertical tapa el arco](antes.png) | ![Conductor vertical continuo](despues.png) |
 
-El tramo horizontal conserva su arco. La línea vertical queda continua y el cruce sigue sin nodo eléctrico.
+El arco horizontal se dibuja por encima del vertical. La línea vertical queda continua y el cruce sigue sin nodo eléctrico.
 
 ## Comparativa en PC
 
@@ -37,13 +37,10 @@ Se comprobaron las 45 combinaciones de tema, editor y pantalla en Chromium. Se c
 
 El error de sintaxis previo de `simuplc-save-choice-pdf-final` en index.html sigue pendiente. Las pruebas de representación de Control a color y monocroma no cubren la exportación PDF unificada.
 
-## Rendimiento local de Control
+## Bloques y respuesta táctil en FBD
 
-Mediana de 21 lotes por caso del banco de pruebas de conductores en Chromium. Milisegundos por iteración con tema grafito. Las medidas no equivalen a FPS en teléfonos físicos.
+La versión 04141e3 interpretaba la presencia de color de texto como indicador de tema oscuro. Ahora se consulta la clase del tema. Se compararon los estilos de los bloques de Original, LOGO y Plomo Pro con fbdc688.
 
-| Conductores | Operación | fbdc688 | 3.8.1 |
-|---|---|---:|---:|
-| 10 | Dibujo | 0,059 | 0,055 |
-| 10 | Simulación | 0,077 | 0,078 |
-| 109 | Dibujo | 0,760 | 0,787 |
-| 109 | Simulación | 0,820 | 0,840 |
+Con 42 bloques y 21 conexiones en Chromium con pantalla móvil emulada, se midieron 30 toques en bloques y pines. La mediana desde el inicio del toque hasta la primera llamada a requestAnimationFrame tras el clic pasó de 15,35 ms a 15,75 ms. Esta medida no incluye la presentación física del cuadro. Falta verificar la demora en el teléfono afectado.
+
+En Ladder se revisaron los cambios de la fase 3.8.1. Se mantuvo intacta la gestión de arrastre de textos y referencias.
