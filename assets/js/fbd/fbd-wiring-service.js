@@ -157,9 +157,22 @@
     if(!el || el.__simuplcFbdWiringBound) return false;
     el.__simuplcFbdWiringBound=true;
     stats.boundPins++;
-    el.addEventListener('click',function(event){
+    let down=null;
+    el.addEventListener('pointerdown',function(event){
+      if(event.isPrimary && event.button===0) down=event;
+    });
+    el.addEventListener('pointercancel',()=>{down=null;});
+    el.addEventListener('pointerup',function(event){
+      const start=down;
+      down=null;
+      if(!start || event.pointerId!==start.pointerId ||
+         Math.hypot(event.clientX-start.clientX,event.clientY-start.clientY)>12) return;
       event.stopPropagation();
       handleTerminal(el);
+    });
+    el.addEventListener('click',function(event){
+      event.stopPropagation();
+      if(!global.PointerEvent || event.detail===0) handleTerminal(el);
     });
     return true;
   }

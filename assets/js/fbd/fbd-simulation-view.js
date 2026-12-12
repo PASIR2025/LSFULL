@@ -49,8 +49,13 @@
     var applySignal=typeof options.applySignal==='function' ? options.applySignal : function(){};
     var updateConnections=typeof options.updateConnections==='function' ? options.updateConnections : function(){};
 
+    const outputs=new Map();
     nodes.forEach(function(node){
       if(!node || !node.el) return;
+      if(running){
+        const pins=node.outputs?.length?node.outputs:(node.output?[node.output]:[]);
+        pins.forEach((pin,index)=>outputs.set(pin,{node,index}));
+      }
       var analogApi=global.SimuPLCFBDAnalog;
       var isAnalog=!!(analogApi && analogApi.isAnalogType && analogApi.isAnalogType(node.type));
       var isAnalogSource=!!(analogApi && analogApi.isAnalogSource && analogApi.isAnalogSource(node));
@@ -74,9 +79,10 @@
       connections.forEach(function(connection){
         if(!connection || !connection.from || !connection.to) return;
         if(!document.body.contains(connection.from) || !document.body.contains(connection.to)) return;
-        var source=null,sourceIndex=0;nodes.some(function(node){var outs=node?(Array.isArray(node.outputs)&&node.outputs.length?node.outputs:(node.output?[node.output]:[])):[];var ix=outs.indexOf(connection.from);if(ix>=0){source=node;sourceIndex=ix;return true;}return false;});
+        const entry=outputs.get(connection.from);
+        const source=entry?.node,sourceIndex=entry?.index;
         var signal=source?(source.type==='split_range'?(sourceIndex===1?source.splitDrain:source.splitFill):source.value):0;
-        applySignal(connection,signal);
+        applySignal(connection,signal,source);
       });
     }else{
       updateConnections();

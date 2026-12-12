@@ -4616,100 +4616,7 @@ workspace.addEventListener('touchend', e=>{
   if(!still) touchPan.active=false; enableWireHits();
 });
 
-/* DnD + selección paleta */
-components.forEach(comp=>{
-  comp.addEventListener("dragstart", e=>{
-    const t = String(comp.dataset.type||"").toLowerCase();
-    const full = (typeof isFullDevice==="function") ? isFullDevice() : (localStorage.getItem("lsfull_logicsoft_full_v1")==="1");
-    const isPrem = (typeof PRO_TYPES!=="undefined") ? PRO_TYPES.includes(t) : (comp.dataset.premium==="1");
-    if(isPrem && !full){
-      e.preventDefault();
-      comp.classList.add("shake-premium");
-      setTimeout(()=>comp.classList.remove("shake-premium"),300);
-      return;
-    }
-
-    e.dataTransfer.setData("application/x-simupasir", comp.dataset.type);
-    e.dataTransfer.setData("text/plain", comp.dataset.type);
-    e.dataTransfer.effectAllowed='copy';
-  });
-  // Drag de biblioteca (paridad con móvil): arrastra y suelta para insertar
-  comp.addEventListener("pointerdown", (e)=>{
-    
-      window.__libGestureActive = true;
-      window.__libGestureCreated = false;
-      window.__libGesturePointerId = e.pointerId;
-if(e.button!==0) return;
-    const t = String(comp.dataset.type||"").toLowerCase();
-    const full = (typeof isFullDevice==="function") ? isFullDevice() : (localStorage.getItem("lsfull_logicsoft_full_v1")==="1");
-    const isPrem = (typeof PRO_TYPES!=="undefined") ? PRO_TYPES.includes(t) : (comp.dataset.premium==="1");
-    if(isPrem && !full){
-      comp.classList.add("shake-premium");
-      setTimeout(()=>comp.classList.remove("shake-premium"),300);
-      return;
-    }
-
-    const startX=e.clientX, startY=e.clientY;
-    let moved=false;
-
-    const ghost=document.createElement("div");
-    ghost.className="drag-ghost";
-    ghost.textContent=(comp.textContent||"").trim();
-    ghost.style.left=startX+"px";
-    ghost.style.top=startY+"px";
-    document.body.appendChild(ghost);
-    document.body.classList.add("dragging-lib");
-
-    const onMove=(ev)=>{
-      const dx=ev.clientX-startX, dy=ev.clientY-startY;
-      if(!moved && Math.hypot(dx,dy)>6) moved=true;
-      ghost.style.left=ev.clientX+"px";
-      ghost.style.top=ev.clientY+"px";
-      ev.preventDefault();
-    };
-
-    const onUp=(ev)=>{
-      window.removeEventListener("pointermove", onMove);
-      document.body.classList.remove("dragging-lib");
-      ghost.remove();
-
-      if(moved){
-        // Evita que el click siguiente active el modo "click para colocar"
-        comp.__skipClick=true;
-        setTimeout(()=>{comp.__skipClick=false;},0);
-
-        if(!simulation){
-          const el=document.elementFromPoint(ev.clientX, ev.clientY);
-          const overCanvas = el && (el===canvas || (el.closest && el.closest("#canvas")));
-          if(overCanvas){
-            const pos=clientToWorkspace(ev.clientX, ev.clientY);
-            createNode(comp.dataset.type, pos.x, pos.y);
-          }
-        }
-      }
-    };
-
-    window.addEventListener("pointermove", onMove, {passive:false});
-    window.addEventListener("pointerup", onUp, {once:true});
-    window.addEventListener("pointercancel", onUp, {once:true});
-    window.addEventListener("pointercancel", onUp, {once:true});
-    e.preventDefault();
-  }, {passive:false});
-
-  comp.addEventListener("click", ()=>{ if(comp.__skipClick){return;} 
-    const t = String(comp.dataset.type||"").toLowerCase();
-    const full = (typeof isFullDevice==="function") ? isFullDevice() : (localStorage.getItem("lsfull_logicsoft_full_v1")==="1");
-    const isPrem = (typeof PRO_TYPES!=="undefined") ? PRO_TYPES.includes(t) : (comp.dataset.premium==="1");
-    if(isPrem && !full){
-      comp.classList.add("shake-premium");
-      setTimeout(()=>comp.classList.remove("shake-premium"),300);
-      return;
-    }
-    currentToPlace = null; // Solo insertar arrastrando
-    components.forEach(c=>c.classList.remove('selected'));
-    comp.classList.add('selected');
-  });
-});
+/* Library gestures are handled by SimuPLCFBDTapPlacement. */
 canvas.addEventListener("dragover", e=>{ e.preventDefault(); e.dataTransfer.dropEffect='copy'; });
 canvas.addEventListener("drop", e=>{
   e.preventDefault(); if(simulation) return;
@@ -5037,7 +4944,7 @@ function _createNodeImpl(type,x,y){
     }
   });
 
-  updateConnections();
+  // Inserting an unconnected block does not move existing terminals.
 }
 
 function normalizeMemoryNode(node){
@@ -5404,8 +5311,8 @@ document.addEventListener('click', (e)=>{
 });
 
 /* ===== Señal visual ===== */
-function applySignalStyles(conn, val){
-  const srcNode = nodes.find(n=>n && (Array.isArray(n.outputs)&&n.outputs.length?n.outputs:(n.output?[n.output]:[])).includes(conn.from));
+function applySignalStyles(conn, val, source){
+  const srcNode = source || nodes.find(n=>n && (Array.isArray(n.outputs)&&n.outputs.length?n.outputs:(n.output?[n.output]:[])).includes(conn.from));
   const analog = !!(srcNode && window.SimuPLCFBDAnalog && window.SimuPLCFBDAnalog.isAnalogSource(srcNode));
   const on = analog ? !!simulation : (val===1);
   try{
@@ -8660,187 +8567,6 @@ document.addEventListener('DOMContentLoaded', ()=>{
 
 <script id="scan-cycle-buffer">/* disabled to avoid tablet flicker */</script>
 
-<!-- PWA Fix: Pointer Events patch for drag/insert (universal: mouse/touch/emulator) -->
-
-<script id="pointer-events-patch">
-(function () {
-  function $(sel, root){ return (root||document).querySelector(sel); }
-  function $all(sel, root){ return Array.from((root||document).querySelectorAll(sel)); }
-
-  if (window.__pointerPatchApplied) return;
-  window.__pointerPatchApplied = true;
-
-  const components = $all('.component');
-  components.forEach(el => {
-    el.setAttribute('draggable','false');
-    // Bloqueo fuerte de menú contextual / long-press en Android/Tablet
-    el.addEventListener('contextmenu', (e)=>{
-      e.preventDefault();
-      e.stopPropagation();
-      return false;
-    }, {passive:false});
-  });
-
-  // Lista de bloques premium (coincide con la paleta)
-  const PRO_TYPES = ['sr','ton','toff','cnt'];
-
-  function makeGhost(label){
-    const g = document.createElement('div');
-    g.textContent = String(label||'').toUpperCase();
-    g.style.cssText = [
-      'position:fixed','left:0','top:0','transform:translate(-50%,-50%)',
-      'padding:6px 10px','font-weight:900','border-radius:10px',
-      'background:#ffffff','color:#003366','border:3px solid #003366',
-      'pointer-events:none','z-index:9999','font-family:system-ui,Segoe UI,Roboto,Arial'
-    ].join(';');
-    document.body.appendChild(g);
-    return g;
-  }
-
-  function clientToWorkspace(cx, cy){
-    try {
-      if (typeof window.clientToWorkspace === 'function') {
-        const p = window.clientToWorkspace(cx, cy);
-        if (p && typeof p.x === 'number' && typeof p.y === 'number') return p;
-      }
-    } catch(e){}
-    const ws = $('#workspace') || $('#canvas') || document.body;
-    const rect = ws.getBoundingClientRect();
-    const x = cx - rect.left + (ws.scrollLeft || 0);
-    const y = cy - rect.top  + (ws.scrollTop  || 0);
-    return {x, y};
-  }
-
-  function createNodeCompat(type, x, y){
-    if (typeof window.createNode === 'function') {
-      window.createNode(type, x, y);
-    try{ window.currentToPlace=null; document.querySelectorAll('.component.selected').forEach(el=>el.classList.remove('selected')); }catch(e){}
-    } else {
-      const ws = $('#workspace') || $('#canvas') || document.body;
-      ws.dispatchEvent(new CustomEvent('create-node', { detail: { type, x, y } }));
-      console.warn('[PWA Patch] createNode() no encontrada; se emitió evento "create-node". Integra en tu app si es necesario.');
-    }
-  }
-
-  function isFullDevice(){
-    try { return localStorage.getItem('lsfull_logicsoft_full_v1') === '1'; }
-    catch(e){ return !!window.isFull; }
-  }
-
-  let placingType = null;
-  let ghost = null;
-
-  components.forEach(comp => {
-    let pressTimer = null;
-    let pressActive = false;
-    let startX = 0;
-    let startY = 0;
-
-    comp.addEventListener('pointerdown', (e) => {
-      // No permitir insertar bloques mientras la simulación está activa
-      if (typeof simulation !== 'undefined' && simulation) {
-        pressActive = false;
-        return;
-      }
-      pressActive = true;
-      startX = e.clientX;
-      startY = e.clientY;
-
-      // Programamos un "long press" (~220 ms) antes de empezar a arrastrar
-      pressTimer = setTimeout(() => {
-        if (!pressActive) return;
-
-        const tRaw = comp.dataset.type || comp.getAttribute('data-type') || comp.textContent.trim();
-        const t = String(tRaw || '').toLowerCase();
-        const esProfesional = PRO_TYPES.includes(t);
-        const full = isFullDevice();
-
-        if (esProfesional && !full){
-          // feedback visual sin permitir arrastre (bloques bloqueados)
-          comp.classList.add('shake-premium');
-          setTimeout(()=>comp.classList.remove('shake-premium'), 300);
-          placingType = null;
-          if (ghost){ ghost.remove(); ghost = null; }
-          return;
-        }
-
-        placingType = tRaw;
-        components.forEach(c => c.classList.remove('selected'));
-        comp.classList.add('selected');
-        // Sin pointerCapture para no interferir con el scroll
-        // No usamos ghost de vista previa; el bloque aparece al soltar
-        ghost = null;
-      }, 220);
-    });
-
-    // Si el usuario desliza (mueve el dedo) antes de que termine el long-press,
-    // cancelamos la acción y dejamos que la lista se desplace normalmente.
-    comp.addEventListener('pointermove', (e) => {
-      if (!pressActive || !pressTimer) return;
-      const dx = Math.abs(e.clientX - startX);
-      const dy = Math.abs(e.clientY - startY);
-      if (dx > 6 || dy > 6){
-        clearTimeout(pressTimer);
-        pressTimer = null;
-        pressActive = false;
-        components.forEach(c => c.classList.remove('selected'));
-      }
-    }, { passive: true });
-
-    comp.addEventListener('pointerup', () => {
-      pressActive = false;
-      if (pressTimer){
-        clearTimeout(pressTimer);
-        pressTimer = null;
-      }
-    });
-
-    comp.addEventListener('pointercancel', () => {
-      pressActive = false;
-      if (pressTimer){
-        clearTimeout(pressTimer);
-        pressTimer = null;
-      }
-    });
-  });
-
-window.addEventListener('pointermove', (e) => {
-    if (!ghost) return;
-    ghost.style.left = e.clientX + 'px';
-    ghost.style.top  = e.clientY + 'px';
-  }, { passive: true });
-
-  function isDropTarget(el){
-    if (!el) return false;
-    return (el.id === 'canvas' || el.id === 'workspace' || (el.closest && el.closest('#canvas, #workspace')));
-  }
-
-  window.addEventListener('pointerup', (e) => {
-    if (!placingType) {
-      if (ghost) { ghost.remove(); ghost = null; }
-      // limpiamos selección de la biblioteca aunque solo haya sido scroll
-      components.forEach(c => c.classList.remove('selected'));
-      return;
-    }
-    const el = document.elementFromPoint(e.clientX, e.clientY);
-    if (isDropTarget(el) && !(typeof simulation !== 'undefined' && simulation)) {
-      const pos = clientToWorkspace(e.clientX, e.clientY);
-      createNodeCompat(placingType, pos.x, pos.y);
-    }
-    placingType = null;
-    if (ghost) { ghost.remove(); ghost = null; }
-    // después de soltar, limpiamos selección en la biblioteca
-    components.forEach(c => c.classList.remove('selected'));
-  });
-
-  const canvasEl = $('#canvas') || $('#workspace');
-  if (canvasEl) {
-    canvasEl.addEventListener('touchmove', (e) => {
-      if (placingType) e.preventDefault();
-    }, { passive: false });
-  }
-})();
-</script>
 <script>
 (function(){
   // URL de la API de Apps Script (suscripciones)
@@ -9318,7 +9044,7 @@ document.addEventListener('DOMContentLoaded', function(){
 
   function onDown(ev){
     // si estás moviendo un nodo, no tocar la selección
-    if (window.draggingBend) return;
+    if (window.draggingBend || !selectedConn || !document.body.classList.contains('mode-fbd')) return;
     const t = ev.target;
     if (isInteractiveTarget(t)) return;
     // toque en blanco => deseleccionar cable
@@ -12045,75 +11771,6 @@ body.full-mode #btnSoporte{ display:none !important; }
     }catch(e){}
   }
 
-  function patchLibraryDrag(){
-    var canvas=document.getElementById('canvas');
-    if(!canvas) return;
-    var comps=[].slice.call(document.querySelectorAll('#sidebar .component'));
-    comps.forEach(function(comp){
-      if(comp.__logicsoftDragPatched) return;
-      comp.__logicsoftDragPatched=true;
-      comp.setAttribute('draggable','false');
-      comp.addEventListener('dragstart', function(e){ e.preventDefault(); e.stopImmediatePropagation(); }, true);
-      comp.addEventListener('pointerdown', function(e){
-        if(e.button!==0) return;
-        var source=e.currentTarget || comp;
-        var t=String(source.dataset.type||'').toLowerCase();
-        var isPrem=String(source.dataset.premium||'')==='1';
-        var isFull=false;
-        try{ isFull=(typeof window.isFullDevice==='function') ? window.isFullDevice() : (localStorage.getItem('lsfull_logicsoft_full_v1')==='1'); }catch(_){ }
-        if(isPrem && !isFull){
-          e.preventDefault();
-          e.stopImmediatePropagation();
-          source.classList.add('shake-premium');
-          setTimeout(function(){ source.classList.remove('shake-premium'); }, 260);
-          return;
-        }
-        var startX=e.clientX, startY=e.clientY, moved=false;
-        var ghost=document.createElement('div');
-        ghost.className='drag-ghost';
-        ghost.textContent=(source.textContent||'').trim();
-        ghost.style.left=startX+'px'; ghost.style.top=startY+'px';
-        document.body.appendChild(ghost);
-        document.body.classList.add('dragging-lib');
-        function cleanup(){
-          window.removeEventListener('pointermove', onMove, true);
-          window.removeEventListener('pointerup', onUp, true);
-          window.removeEventListener('pointercancel', onUp, true);
-          document.body.classList.remove('dragging-lib');
-          try{ ghost.remove(); }catch(_){ }
-        }
-        function onMove(ev){
-          var dx=ev.clientX-startX, dy=ev.clientY-startY;
-          if(!moved && Math.hypot(dx,dy)>6) moved=true;
-          ghost.style.left=ev.clientX+'px'; ghost.style.top=ev.clientY+'px';
-          ev.preventDefault();
-        }
-        function onUp(ev){
-          cleanup();
-          source.classList.remove('selected');
-          if(moved && !window.simulation){
-            var el=document.elementFromPoint(ev.clientX, ev.clientY);
-            var overCanvas=el && (el===canvas || (el.closest && el.closest('#canvas')));
-            if(overCanvas && typeof window.clientToWorkspace==='function' && typeof window.createNode==='function'){
-              var pos=window.clientToWorkspace(ev.clientX, ev.clientY);
-              window.createNode(t, pos.x, pos.y);
-            }
-          }else{
-            document.querySelectorAll('#sidebar .component').forEach(function(c){ c.classList.remove('selected'); });
-            source.classList.add('selected');
-          }
-          ev.preventDefault();
-          ev.stopImmediatePropagation();
-        }
-        window.addEventListener('pointermove', onMove, true);
-        window.addEventListener('pointerup', onUp, true);
-        window.addEventListener('pointercancel', onUp, true);
-        e.preventDefault();
-        e.stopImmediatePropagation();
-      }, true);
-    });
-  }
-
   function patchProfesionalFlow(){
     var btnLockIngresar=document.getElementById('btnLockIngresar');
     if(btnLockIngresar && !btnLockIngresar.__patched){
@@ -12147,7 +11804,6 @@ body.full-mode #btnSoporte{ display:none !important; }
   function init(){
     syncTopbarHeight();
     attachProfesionalButton();
-    patchLibraryDrag();
     patchCircuitsStorage();
     patchEditButton();
     patchNewCenter();
@@ -18610,7 +18266,7 @@ body.mode-ladder:not(.modular-external-editor) #topbar{display:flex!important}
   window.__FBD_TAP_INSERT_BLOCK_READY__ = true;
 
   function getComponents(){ return Array.from(document.querySelectorAll('#sidebar .component')); }
-  function isFBDMode(){ return !document.body.classList.contains('mode-ladder'); }
+  function isFBDMode(){ return document.body.classList.contains('mode-fbd'); }
   function isFullDeviceSafe(){
     try{ if(typeof isFullDevice === 'function') return !!isFullDevice(); }catch(e){}
     try{ return localStorage.getItem('lsfull_logicsoft_full_v1') === '1'; }catch(e){ return false; }
@@ -18640,7 +18296,7 @@ body.mode-ladder:not(.modular-external-editor) #topbar{display:flex!important}
   }
 
   var selectedType = null;
-  var suppressPanOnce = false;
+  let selectedComponent=null;
 
   function ensureHint(){
     var hint = document.getElementById('fbdPlacementHint');
@@ -18654,11 +18310,9 @@ body.mode-ladder:not(.modular-external-editor) #topbar{display:flex!important}
   function setSelectedType(type, comp){
     selectedType = type || null;
     try{ currentToPlace = selectedType; }catch(e){}
-    getComponents().forEach(function(c){
-      var on = !!selectedType && c === comp;
-      c.classList.toggle('selected', on);
-      c.classList.toggle('fbd-tap-selected', on);
-    });
+    selectedComponent?.classList.remove('selected','fbd-tap-selected');
+    selectedComponent=comp;
+    comp?.classList.add('selected','fbd-tap-selected');
     document.body.classList.toggle('fbd-placement-mode', !!selectedType && isFBDMode());
     var hint = ensureHint();
     if(selectedType) hint.textContent = 'Toca el canvas para insertar: ' + getTypeSymbol(selectedType);
@@ -18666,7 +18320,8 @@ body.mode-ladder:not(.modular-external-editor) #topbar{display:flex!important}
   function clearSelectedType(){
     selectedType = null;
     try{ currentToPlace = null; }catch(e){}
-    getComponents().forEach(function(c){ c.classList.remove('selected','fbd-tap-selected'); });
+    selectedComponent?.classList.remove('selected','fbd-tap-selected');
+    selectedComponent=null;
     document.body.classList.remove('fbd-placement-mode');
   }
 
@@ -18692,89 +18347,88 @@ body.mode-ladder:not(.modular-external-editor) #topbar{display:flex!important}
     var target = ev.target;
     if(!shouldInsertOnTarget(target)) return false;
 
-    var pos = canvasPointFromEvent(ev);
-    if(typeof createNode === 'function'){
-      createNode(selectedType, pos.x, pos.y);
-      try{
-        if(typeof updateConnections === 'function') updateConnections();
-      }catch(e){}
-    }
+    const pos=canvasPointFromEvent(ev);
+    const count=nodes.length;
+    createNode(selectedType,pos.x,pos.y);
+    if(nodes.length===count) return false;
     clearSelectedType();
-    suppressPanOnce = true;
-    setTimeout(function(){ suppressPanOnce = false; }, 250);
     ev.preventDefault();
-    ev.stopPropagation();
-    if(ev.stopImmediatePropagation) ev.stopImmediatePropagation();
+    ev.stopImmediatePropagation();
     return true;
   }
 
   function bindLibrary(){
-    getComponents().forEach(function(comp){
-      if(comp.__fbdTapInsertBound) return;
-      comp.__fbdTapInsertBound = true;
-
-      // Desactiva arrastre HTML5 como experiencia principal.
-      comp.setAttribute('draggable','false');
-      comp.style.cursor = 'pointer';
-
-      // Bloquea el drag fantasma antiguo de la biblioteca.
-      comp.addEventListener('dragstart', function(ev){
-        ev.preventDefault();
-        ev.stopImmediatePropagation();
-      }, true);
-      comp.addEventListener('pointerdown', function(ev){
-        if(!isFBDMode()) return;
-        ev.stopImmediatePropagation();
-      }, true);
-
-      comp.addEventListener('click', function(ev){
-        if(!isFBDMode()) return;
-        var type = comp.dataset.type;
-        var full = isFullDeviceSafe();
-        if(isProfesionalType(type) && !full){
-          shake(comp);
-          clearSelectedType();
-          ev.preventDefault();
-          ev.stopImmediatePropagation();
-          return;
+    for(const comp of getComponents()){
+      comp.draggable=false;
+      comp.addEventListener('contextmenu',e=>e.preventDefault());
+      function choose(){
+        const type=comp.dataset.type;
+        if(!isFBDMode()||simulation||!type) return false;
+        if((isProfesionalType(type)||comp.dataset.premium==='1')&&!isFullDeviceSafe()){
+          shake(comp); clearSelectedType();return false;
         }
-        setSelectedType(type, comp);
-        ev.preventDefault();
-        ev.stopImmediatePropagation();
-      }, true);
-    });
+        setSelectedType(type,comp);
+        return true;
+      }
+      comp.addEventListener('pointerdown',down=>{
+        if(!down.isPrimary||down.button!==0||!isFBDMode()||simulation) return;
+        const controller=new AbortController();
+        const opts={signal:controller.signal,capture:true};
+        let ghost=null;
+        function cleanup(){
+          controller.abort();
+          ghost?.remove();
+          document.body.classList.remove('dragging-lib');
+        }
+        window.addEventListener('pointercancel',cleanup,opts);
+        window.addEventListener('blur',cleanup,opts);
+        window.addEventListener('pointermove',e=>{
+          if(e.pointerId!==down.pointerId) return;
+          if(!ghost){
+            if(Math.hypot(e.clientX-down.clientX,e.clientY-down.clientY)<9) return;
+            ghost=document.createElement('div');
+            ghost.className='drag-ghost';
+            ghost.textContent=comp.textContent.trim();
+            document.body.append(ghost);
+            document.body.classList.add('dragging-lib');
+          }
+          ghost.style.left=e.clientX+'px';
+          ghost.style.top=e.clientY+'px';
+        },opts);
+        window.addEventListener('pointerup',e=>{
+          if(e.pointerId!==down.pointerId)return;
+          cleanup();
+          e.stopImmediatePropagation();
+          if(!ghost){choose();return;}
+          const target=document.elementFromPoint(e.clientX,e.clientY);
+          if(!target?.closest('#canvas')||!choose())return;
+          const pos=canvasPointFromEvent(e);
+          createNode(selectedType,pos.x,pos.y);
+          clearSelectedType();
+        },opts);
+      });
+      comp.addEventListener('click',e=>{
+        // A compatibility click may arrive after the canvas tap.
+        if(!window.PointerEvent||e.detail===0) choose();
+        e.stopPropagation();
+      });
+    }
   }
 
   function bindCanvas(){
-    var canvasEl = document.getElementById('canvas');
-    var workspaceEl = document.getElementById('workspace');
-    if(!canvasEl || canvasEl.__fbdTapInsertCanvasBound) return;
-    canvasEl.__fbdTapInsertCanvasBound = true;
-
-    ['click','pointerup','touchend'].forEach(function(evtName){
-      canvasEl.addEventListener(evtName, function(ev){
-        insertSelectedBlock(ev);
-      }, true);
-      if(workspaceEl){
-        workspaceEl.addEventListener(evtName, function(ev){
-          insertSelectedBlock(ev);
-        }, true);
-      }
-    });
-
-    // Si hay bloque seleccionado, evita que el pan del fondo se active antes de insertar.
-    ['mousedown','touchstart','pointerdown'].forEach(function(evtName){
-      canvasEl.addEventListener(evtName, function(ev){
-        if(!selectedType || !shouldInsertOnTarget(ev.target) || suppressPanOnce) return;
-        ev.stopImmediatePropagation();
-      }, true);
-      if(workspaceEl){
-        workspaceEl.addEventListener(evtName, function(ev){
-          if(!selectedType || !shouldInsertOnTarget(ev.target) || suppressPanOnce) return;
-          ev.stopImmediatePropagation();
-        }, true);
-      }
-    });
+    const canvasEl=document.getElementById('canvas');
+    if(!canvasEl)return;
+    for(const type of ['pointerdown','mousedown','touchstart']){
+      canvasEl.addEventListener(type,e=>{
+        if(selectedType&&isFBDMode()&&shouldInsertOnTarget(e.target)) e.stopImmediatePropagation();
+      },true);
+    }
+    canvasEl.addEventListener('pointerup',e=>{
+      if(e.isPrimary&&e.button===0) insertSelectedBlock(e);
+    },true);
+    canvasEl.addEventListener('click',e=>{
+      if(!window.PointerEvent||e.detail===0) insertSelectedBlock(e);
+    },true);
   }
 
   window.SimuPLCFBDTapPlacement = {
@@ -18976,7 +18630,7 @@ body.mode-ladder:not(.modular-external-editor) #topbar{display:flex!important}
     setSimTimer: function(value){ simTimer=value || null; return simTimer; },
     getScanInterval: function(){ return SCAN_MS; },
     clearSelection: function(){ return clearSelection(); },
-    applySignalStyles: function(connection,value){ return applySignalStyles(connection,value); },
+    applySignalStyles: function(connection,value,source){ return applySignalStyles(connection,value,source); },
     attachInputModeBehavior: function(node,reset){ return typeof global.attachInputModeBehavior==='function' ? global.attachInputModeBehavior(node,reset) : undefined; },
     getScale: function(){ return scale; },
     getCounts: function(){ return {inputCount:inputCount,outputCount:outputCount,memoryCount:memoryCount,analogInputCount:analogInputCount,blockCodeCount:blockCodeCount,nextNodeId:nextNodeId}; },
