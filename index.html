@@ -4519,6 +4519,9 @@ function clientToWorkspace(clientX, clientY){
   const rect = canvas.getBoundingClientRect();
   return { x:(clientX-rect.left-panX)/scale, y:(clientY-rect.top-panY)/scale };
 }
+// Client rectangles still reflect the last applied transform while a zoom
+// frame is queued. Keep both endpoints in that same coordinate system.
+let appliedWorkspaceScale=1;
 function terminalEdge(term){
   const rect = term.getBoundingClientRect();
   const wsRect = workspace.getBoundingClientRect();
@@ -4526,7 +4529,7 @@ function terminalEdge(term){
   const isOutput=term.classList.contains('output');
   const xScreen = isInput ? rect.left : (isOutput ? rect.right : rect.left + rect.width/2);
   const yScreen = rect.top + rect.height/2;
-  return { x:(xScreen-wsRect.left)/scale, y:(yScreen-wsRect.top)/scale };
+  return { x:(xScreen-wsRect.left)/appliedWorkspaceScale, y:(yScreen-wsRect.top)/appliedWorkspaceScale };
 }
 
 /* Zoom & Pan */
@@ -4541,6 +4544,7 @@ function setZoom(next){
 }
 function updateTransform(){ 
   workspace.style.transform=`translate(${panX}px,${panY}px) scale(${scale})`;
+  appliedWorkspaceScale=scale;
   try{ applyUltraFluidMode(scale); }catch(e){}
 }
 // --- Pan (PC): arrastra el fondo blanco o el SVG de cables (zona vacía).

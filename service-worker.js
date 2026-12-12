@@ -1,4 +1,4 @@
-/* SimuPLC LSFULL 3.9.6 · puentes compartidos sin purgar datos. */
+/* SimuPLC LSFULL 3.9.7 · zoom FBD sin purgar datos. */
 const CACHE_NAME = 'lsfull-storage-v1';
 const EDITOR_SHELL = [
   './assets/js/fbd/fbd-wiring-service.js','./assets/js/fbd/fbd-simulation-view.js',
