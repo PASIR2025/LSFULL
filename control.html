@@ -2155,7 +2155,7 @@ body:not(.simulating) #paper .device.selected .symbol-stage img{filter:brightnes
 body.editor-theme-dark:not(.simulating) #paper .device.selected .symbol-stage img{filter:brightness(0) saturate(100%) invert(76%) sepia(72%) saturate(1646%) hue-rotate(164deg)!important}
 body:not(.simulating) #paper .device.selected :is(.tag,.term-label){color:var(--focus-blue)!important}
 body:not(.simulating) #paper .device.selected .term::after{background:var(--focus-blue);border-color:var(--focus-blue)}
-#paper #wires .junction{r:var(--dot-radius,5px);stroke:none!important;pointer-events:none;fill:var(--custom,var(--auto-edit,var(--rest-wire,#172331)))}
+#paper #wires .junction{r:4.5px;stroke:none!important;pointer-events:none;fill:var(--custom,var(--auto-edit,var(--rest-wire,#172331)))}
 body.editor-theme-dark #paper #wires .junction{fill:var(--night,var(--auto-edit,#cbd5e1))}
 body.neutral-wires #paper #wires .junction{fill:var(--rest-wire,#64748b)}
 body.simulating #paper #wires .junction:is(.live,.return-live,.star-live,.capacitor-live){filter:drop-shadow(0 0 3px var(--lit,#339aff))}
@@ -3319,8 +3319,8 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
   function worldPoint(clientX,clientY){const r=d.viewport.getBoundingClientRect();return {x:(clientX-r.left-state.panX)/state.zoom,y:(clientY-r.top-state.panY)/state.zoom};}
   function applyCamera(){
     d.paper.style.setProperty('--focus-unit',1/state.zoom+'px');
-    d.paper.style.setProperty('--dot-radius',Math.max(4.5,3.8/state.zoom)+'px');
-    d.paper.style.setProperty('--origin-size',Math.max(10,10/state.zoom)+'px');
+    // The visible circle scales with the drawing. Only the invisible touch target compensates for zoom.
+    d.paper.style.setProperty('--origin-size',Math.max(10,6/state.zoom)+'px');
     d.paper.style.setProperty('--dot-hit',Math.max(7,12/state.zoom)+'px');
     d.world.style.transform=`translate(${state.panX}px,${state.panY}px) scale(${state.zoom})`;d.zoomBadge.textContent=Math.round(state.zoom*100)+'%';}
   function zoomAt(cx,cy,z){z=clamp(z,.3,2.5);const r=d.viewport.getBoundingClientRect();const wx=(cx-r.left-state.panX)/state.zoom,wy=(cy-r.top-state.panY)/state.zoom;state.panX=(cx-r.left)-wx*z;state.panY=(cy-r.top)-wy*z;state.zoom=z;applyCamera();}
@@ -4423,13 +4423,16 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
     if(sameElementTerminalConnection(a,b)){
       cancelPendingSilent();render();toast('No se puede unir esos dos bornes del mismo elemento');return;
     }
-    const w=createWire(a,b);
-    if(w){
-      if(pendingBranch||branch)followSelectedBranches(w,pendingBranch,branch);
-      repairSharedTerminalBranches();
-      const earth=activeColor&&protectiveNodes();
-      if(activeColor&&!(earth&&earth.has(endpointKey(a))))w.wireColor=activeColor;
+    if(pendingBranch||branch){
+      if(reach(buildStaticGraphBase(),[endpointKey(a)]).has(endpointKey(b))){
+        cancelPending();toast('Los puntos ya están unidos');return;
+      }
     }
+    const w=(pendingBranch||branch)?connectBranch(a,b,pendingBranch,branch):createWire(a,b);
+    if(!w){cancelPending();toast('No se creó una nueva conexión');return;}
+    repairSharedTerminalBranches();
+    const earth=activeColor&&protectiveNodes();
+    if(activeColor&&!(earth&&earth.has(endpointKey(w.a))))w.wireColor=activeColor;
     cancelPendingSilent();persist();solve();render();toast('Cable conectado');
   }
   function selectWireForEdit(w){cancelPendingSilent();state.selected=null;state.selectedWire=w.id;state.lastSelectedElement=null;state.lastSelectedWire=w.id;document.body.classList.remove('properties-open');renderWires();renderSelectionOnly();}
@@ -4569,15 +4572,150 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
       else startPending(ep,prefix?v:null);
     });
   }
-  // Follow the chosen common leg back to the existing electrical endpoint.
-  // A new connection is created only by the normal validated second tap.
-  function followSelectedBranches(w,from,to){
-    const head=from?from.prefix:[endpointPoint(w.a)],tail=to?to.prefix.slice().reverse():[endpointPoint(w.b)];
-    const a=head[head.length-1],b=tail[0];
-    const leg=from||to,previous=leg.prefix[leg.prefix.length-2];
-    const horizontal=previous.y===leg.y;
-    const elbow=horizontal===!!from?{x:a.x,y:b.y}:{x:b.x,y:a.y};
-    setWirePolyline(w,[...head,elbow,...tail]);
+  // Split only a confirmed destination, never a crossing, drag or project load.
+  function branchCut(w,ep,q){
+    const r=routeForWire(w);
+    if(!r)return null;
+    const reversed=endpointEq(ep,w.b);
+    const pts=simplifyPolyline(r.points);
+    if(reversed)pts.reverse();
+    if(samePoint(q,pts[0])||samePoint(q,pts[pts.length-1]))return null;
+    for(let i=1;i<pts.length;i++){
+      const p=closestPointOnSegment(q,pts[i-1],pts[i]);
+      if(!samePoint(q,p,.001))continue;
+      return {w,reversed,head:simplifyPolyline([...pts.slice(0,i),p]),
+        tail:simplifyPolyline([p,...pts.slice(i)])};
+    }
+    return null;
+  }
+  function matchingCable(a,b){
+    return ['wireColor','conductorMaterial','conductorSectionMm2','conductorTempC','conductorXOhmKm']
+      .every(key=>a[key]===b[key]);
+  }
+  function branchPlan(v){
+    if(!state.wires.includes(v.wire))return null;
+    const primary=branchCut(v.wire,v.ep,v);
+    if(!primary)return null;
+    const cuts=[primary];
+    // Share a single trunk only for identical, unmeasured runs from that endpoint.
+    // Distinct lengths or properties must remain on their own conductors.
+    if(v.prefix&&!v.wire.conductorLengthM){
+      for(const w of state.wires){
+        if(w===v.wire||w.conductorLengthM||!matchingCable(w,v.wire))continue;
+        if(!endpointEq(w.a,v.ep)&&!endpointEq(w.b,v.ep))continue;
+        const cut=branchCut(w,v.ep,v);
+        if(cut&&cut.head.length===primary.head.length&&cut.head.every((p,i)=>samePoint(p,primary.head[i],.001)))cuts.push(cut);
+      }
+    }
+    return {v,cuts};
+  }
+  function drawnLength(pts){
+    let length=0;
+    for(let i=1;i<pts.length;i++)length+=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y);
+    return length;
+  }
+  function commitBranch({v,cuts}){
+    const j={id:uid('jbranch'),x:v.x,y:v.y,auto:true},ep=junctionEndpoint(j.id);
+    const {head,tail}=cuts[0];
+    const trunk={...v.wire,id:uid('w'),a:clone(v.ep),b:ep};
+    const length=Number(v.wire.conductorLengthM)||0;
+    trunk.conductorLengthM=length*drawnLength(head)/(drawnLength(head)+drawnLength(tail));
+    v.wire.conductorLengthM=length-trunk.conductorLengthM;
+    setWirePolyline(trunk,head);
+    state.junctions.push(j);
+    state.wires.push(trunk);
+    for(const cut of cuts){
+      const {w,reversed,tail}=cut;
+      w[reversed?'b':'a']=ep;
+      setWirePolyline(w,reversed?tail.reverse():tail);
+    }
+    return ep;
+  }
+  function connectBranch(a,b,from,to){
+    const plans=[from,to].map(v=>v&&branchPlan(v));
+    if((from&&!plans[0])||(to&&!plans[1]))return null;
+    const seen=new Set();
+    for(const plan of plans){
+      if(!plan)continue;
+      for(const {w} of plan.cuts){
+        if(seen.has(w))return null;
+        seen.add(w);
+      }
+    }
+    if(plans[0])a=commitBranch(plans[0]);
+    if(plans[1])b=commitBranch(plans[1]);
+    const w=createWire(a,b);
+    if(w){
+      const p=endpointPoint(a),q=endpointPoint(b),leg=plans[0]||plans[1];
+      const path=leg.cuts[0].head;
+      const horizontal=path[path.length-2].y===path[path.length-1].y;
+      const elbow=horizontal===!!from?{x:p.x,y:q.y}:{x:q.x,y:p.y};
+      setWirePolyline(w,[p,elbow,q]);
+    }
+    return w;
+  }
+  function tapWireDestination(ev,w){
+    const cursor=worldPoint(ev.clientX,ev.clientY),route=routeForWire(w);
+    let best=Infinity,q;
+    if(!route)return;
+    for(let i=1;i<route.points.length;i++){
+      const a=route.points[i-1],b=route.points[i],p=closestPointOnSegment(cursor,a,b);
+      if(!p||samePoint(a,b))continue;
+      const dist=Math.hypot(cursor.x-p.x,cursor.y-p.y);
+      if(dist<best){
+        best=dist;q=p;
+        const origin=pendingBranch||endpointPoint(state.pending);
+        const snap=closestPointOnSegment(origin,a,b);
+        if(snap&&samePoint(p,snap,snapRadius(ev)))q=snap;
+      }
+    }
+    if(!q||best>14/state.zoom)return;
+    // The direction in which the original wire was drawn must not change validation.
+    if([w.a,w.b].some(ep=>sameElementTerminalConnection(state.pending,ep))){
+      toast('No se puede puentear este elemento');return;
+    }
+    const margin=6/state.zoom;
+    if([w.a,w.b].some(ep=>samePoint(q,endpointPoint(ep),margin))){
+      toast('Toca el borne o elige un punto interior');return;
+    }
+    // At an overlap the topmost hit path is not a reliable choice of net.
+    for(const other of state.wires){
+      if(other===w)continue;
+      const pts=routeForWire(other)?.points||[];
+      if(pts.some((p,i)=>i&&samePoint(q,closestPointOnSegment(q,pts[i-1],p),margin))){
+        toast('Elige un tramo libre de cruces o toca un nodo');return;
+      }
+    }
+    finishConnection(w.a,{x:q.x,y:q.y,ep:w.a,wire:w});
+  }
+  // Only collapse junctions created here after explicit deletion. Keep older
+  // anchors, changes of material/color and intentional parallel runs intact.
+  function tidyBranches(){
+    let changed=true;
+    while(changed){
+      changed=false;
+      for(const j of state.junctions){
+        if(!j.auto||!/^jbranch\d+$/.test(j.id))continue;
+        const ep=junctionEndpoint(j.id);
+        const list=state.wires.filter(w=>endpointEq(w.a,ep)||endpointEq(w.b,ep));
+        if(list.length>2)continue;
+        if(list.length===2){
+          const [u,v]=list;
+          const a=endpointEq(u.a,ep)?u.b:u.a,b=endpointEq(v.a,ep)?v.b:v.a;
+          const length=(u.conductorLengthM||0)+(v.conductorLengthM||0);
+          if(!matchingCable(u,v)||length>10000||endpointEq(a,b)||sameElementTerminalConnection(a,b))continue;
+          const left=routeForWire(u).points.slice(),right=routeForWire(v).points.slice();
+          if(endpointEq(u.a,ep))left.reverse();
+          if(endpointEq(v.b,ep))right.reverse();
+          u.a=a;u.b=b;u.conductorLengthM=length;
+          setWirePolyline(u,left.concat(right));
+        }
+        state.wires=state.wires.filter(w=>w!==list[list.length-1]);
+        state.junctions=state.junctions.filter(x=>x!==j);
+        changed=true;break;
+      }
+    }
+    pruneUnusedJunctions();
   }
   function outlineWire(p){
     const ns='http://www.w3.org/2000/svg',path=p.getAttribute('d');
@@ -4735,8 +4873,8 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
     p.dataset.id=h.dataset.id=w.id;
     h.setAttribute('class','wire-hit');
     h.style.pointerEvents='stroke';
-    h.addEventListener('pointerdown',ev=>{ev.stopPropagation();if(state.pending)cancelPendingSilent();else startWireDrag(ev,w);});
-    h.addEventListener('click',ev=>{if(state.mode!=='design')return;ev.stopPropagation();if(painting)paintExisting(w);else selectWireForEdit(w);});
+    h.addEventListener('pointerdown',ev=>{ev.stopPropagation();if(!state.pending)startWireDrag(ev,w);});
+    h.addEventListener('click',ev=>{if(state.mode!=='design')return;ev.stopPropagation();if(state.pending)tapWireDestination(ev,w);else if(painting)paintExisting(w);else selectWireForEdit(w);});
     h.addEventListener('dblclick',ev=>{if(state.mode!=='design')return;ev.preventDefault();ev.stopPropagation();if(!painting){selectWireForEdit(w);openSelectedProperties();}});
     pair={p,h,color:''};
     wireNodes.set(w,pair);
@@ -6802,9 +6940,9 @@ function renderTechnicalDataBadge(n,e,p){if(!n||!e||!p||electricalLevel==='basic
   function pruneUnusedJunctions(){const used=new Set();state.wires.forEach(w=>[w.a,w.b].forEach(raw=>{const ep=normalizeEndpoint(raw);if(ep&&ep.kind==='junction')used.add(ep.j);}));state.junctions=state.junctions.filter(j=>used.has(String(j.id)));}
   function remove(){
     if(state.mode!=='design')return;if(state.selectedFreeText&&deleteSelectedFreeText())return;const wid=state.selectedWire||state.lastSelectedWire;
-    if(wid&&state.wires.some(w=>w.id===wid)){state.wires=state.wires.filter(w=>w.id!==wid);state.selectedWire=null;state.lastSelectedWire=null;pruneUnusedJunctions();persist();solve();render();toast('Cable seleccionado eliminado');return;}
+    if(wid&&state.wires.some(w=>w.id===wid)){state.wires=state.wires.filter(w=>w.id!==wid);state.selectedWire=null;state.lastSelectedWire=null;tidyBranches();persist();solve();render();toast('Cable seleccionado eliminado');return;}
     const id=state.selected||state.lastSelectedElement;if(!id||!state.elements.some(e=>e.id===id))return;
-    state.elements=state.elements.filter(e=>e.id!==id);state.wires=state.wires.filter(w=>!endpointTouchesElement(w.a,id)&&!endpointTouchesElement(w.b,id));pruneUnusedJunctions();state.selected=null;state.lastSelectedElement=null;document.body.classList.remove('properties-open');persist();solve();render();toast('Elemento eliminado');
+    state.elements=state.elements.filter(e=>e.id!==id);state.wires=state.wires.filter(w=>!endpointTouchesElement(w.a,id)&&!endpointTouchesElement(w.b,id));tidyBranches();state.selected=null;state.lastSelectedElement=null;document.body.classList.remove('properties-open');persist();solve();render();toast('Elemento eliminado');
   }
   function motorFormElectricalValues(){const e=state.elements.find(x=>x.id===state.selected),p=e&&part(e.type);if(!e||!p||!p.motor)return null;let v=p.motor==='6wire'?Number(d.propMotorReferenceVoltage&&d.propMotorReferenceVoltage.value):Number(d.propMotorRating&&d.propMotorRating.value);if(!Number.isFinite(v)||v<=0)v=Number(e.motorReferenceVoltage)||220;const pf=clamp(Number(d.propMotorPf&&d.propMotorPf.value)||.82,.4,1),eff=clamp((Number(d.propMotorEfficiency&&d.propMotorEfficiency.value)||88)/100,.4,1),unit=(d.propMotorPowerUnit&&d.propMotorPowerUnit.value)==='HP'?'HP':'kW';return{e,p,v,pf,eff,unit};}
   function syncMotorPowerFieldsFromCurrent(){const z=motorFormElectricalValues();if(!z||!d.propMotorPower||!d.propMotorCurrent)return;const i=Math.max(.1,Number(d.propMotorCurrent.value)||0),factor=motorPartIsSinglePhase(z.p)?1:Math.sqrt(3),kw=factor*z.v*i*z.pf*z.eff/1000,val=motorKwToUnit(kw,z.unit);d.propMotorPower.value=val.toFixed(3).replace(/0+$/,'').replace(/\.$/,'');}

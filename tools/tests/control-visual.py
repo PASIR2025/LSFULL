@@ -44,7 +44,7 @@ def check(b,w,h):
     shot('origin')
     assert saved(p)['wires']==base['wires']
     p.locator('.device[data-id=e4] .term[data-t=X1]').evaluate('n=>n.click()')
-    assert len(saved(p)['wires'])==6
+    assert len(saved(p)['wires'])==7 and len(saved(p)['junctions'])==1
     p.evaluate('SimuPLCControlEditor.undo()')
     assert saved(p)['wires']==base['wires']
     load(p,base)
