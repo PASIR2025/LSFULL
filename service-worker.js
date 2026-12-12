@@ -1,4 +1,4 @@
-/* SimuPLC LSFULL 3.9.3 · edición e historial Ladder y FBD sin purgar datos. */
+/* SimuPLC LSFULL 3.9.4 · gestos y cruces FBD sin purgar datos. */
 const CACHE_NAME = 'lsfull-storage-v1';
 const EDITOR_SHELL = [
   './assets/js/fbd/fbd-labels.js','./assets/js/fbd/fbd-groups.js',

@@ -240,7 +240,9 @@ window.FBDRoutes = (function(){
         const a=pts[i-1],b=pts[i], y=a.y;
         if(same(y,b.y)){
           const dir=Math.sign(b.x-a.x), r=Math.max(14,Math.min(26,10/scale));
-          const hits=vertical.filter(v=>v.c!==c && v.c.from!==c.from && v.c.to!==c.to &&
+          // Only interior crossings bridge. Shared prefixes and T endpoints
+          // are handled by drawDots, even on branches of the same output.
+          const hits=vertical.filter(v=>v.c!==c &&
             y>v.top+r && y<v.bottom-r && v.x>Math.min(a.x,b.x)+r && v.x<Math.max(a.x,b.x)-r);
           if(dir<0) hits.reverse();
           let last=a.x-dir*r;

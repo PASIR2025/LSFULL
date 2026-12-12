@@ -5230,8 +5230,11 @@ function attachDragToTag(branch){
   const tag = branch.tagEl;
   let dragging=false, sx=0, sy=0, ox=0, oy=0;
   const start=(ev)=>{
-    if(simulation)return;
+    if(simulation || (ev.type==='mousedown' && ev.button!==0))return;
     ev.stopPropagation();
+    clearSelection();
+    selectTag(tag);
+    selectedBranch=branch;
     dragging=true;
     const pt=(ev.touches? ev.touches[0]:ev);
     const wp=clientToWorkspace(pt.clientX, pt.clientY);
@@ -5240,6 +5243,7 @@ function attachDragToTag(branch){
     document.addEventListener('mouseup',end);
     document.addEventListener('touchmove',move,{passive:false});
     document.addEventListener('touchend',end,{passive:true});
+    document.addEventListener('touchcancel',end);
   };
   const move=(ev)=>{
     if(!dragging) return;
@@ -5255,7 +5259,9 @@ function attachDragToTag(branch){
     document.removeEventListener('mouseup',end);
     document.removeEventListener('touchmove',move);
     document.removeEventListener('touchend',end);
+    document.removeEventListener('touchcancel',end);
   };
+  tag.addEventListener('contextmenu',e=>e.preventDefault());
   tag.addEventListener('mousedown', start);
   tag.addEventListener('touchstart', start, {passive:false});
   tag.addEventListener('click', (e)=>{ e.stopPropagation(); selectTag(tag); });
@@ -6777,100 +6783,27 @@ if (typeof removeConnectionById !== 'function') {
     currentConn = null;
   }
 
-  // Acciones
-  if (btnTagDelete){
-    btnTagDelete.addEventListener('click', function(){
-      try{
-        if (currentConn) {  try{    if (typeof removeConnection === 'function'){ removeConnection(currentConn); }    else {      try { deleteLabelByConn(currentConn); } catch(e){}      try { if(currentConn.path) currentConn.path.remove(); } catch(e){}      try { if(currentConn.hit)  currentConn.hit.remove(); } catch(e){}      try { if(Array.isArray(window.connections)){ const i=connections.indexOf(currentConn); if(i>=0) connections.splice(i,1);} } catch(e){}    }    try { if (typeof updateConnections==='function') updateConnections(); } catch(e){}    try { if (typeof purgeOrphanSVG==='function') purgeOrphanSVG(); } catch(e){}  } catch(e) { console.warn('Eliminar etiqueta+wire error', e); }}}finally{
-        hideTagMenu();
-      }
-    });
+  function applyTagAction(action){
+    const conn=currentConn;
+    hideTagMenu();
+    if(simulation || !connections.includes(conn) || conn.mode!=='label') return;
+    clearSelection();
+    action(conn);
   }
-  if (btnTagRevert){
-    btnTagRevert.addEventListener('click', function(){
-      try{
-        if (currentConn) revertLabelToCable(currentConn);
-      }finally{
-        hideTagMenu();
-      }
-    });
-  }
+  btnTagDelete.addEventListener('click',()=>applyTagAction(removeConnection));
+  btnTagRevert.addEventListener('click',()=>applyTagAction(revertLabelToCable));
 
-  // Long-press y right-click sobre .conn-tag
-  function enhanceOneTag(tag){
-    if (!tag || tag.__ctxEnhanced) return;
-    tag.__ctxEnhanced = true;
-
-    // Right click (desktop)
-    tag.addEventListener('contextmenu', function(e){
-      e.preventDefault();
-      showTagMenuAt(e.clientX, e.clientY, tag);
-    });
-
-    // Long-press (touch / mouse)
-    var lpTimer = null;
-    var startEv = null;
-    function clearLP(){
-      if (lpTimer){ clearTimeout(lpTimer); lpTimer = null; }
-    }
-    function onDown(ev){
-      startEv = ev.touches ? ev.touches[0] : ev;
-      clearLP();
-      lpTimer = setTimeout(function(){
-        var x = startEv.clientX, y = startEv.clientY;
-        showTagMenuAt(x, y, tag);
-      }, 600);
-    }
-    function onUpCancel(){
-      clearLP();
-    }
-    tag.addEventListener('mousedown', onDown);
-    tag.addEventListener('mouseup', onUpCancel);
-    tag.addEventListener('mouseleave', onUpCancel);
-    tag.addEventListener('touchstart', onDown, {passive:true});
-    tag.addEventListener('touchend', onUpCancel);
-    tag.addEventListener('touchcancel', onUpCancel);
-  }
-
-  function enhanceAllTags(){
-    try{
-      var tags = document.querySelectorAll('.conn-tag');
-      for (var i=0;i<tags.length;i++) enhanceOneTag(tags[i]);
-    }catch(e){}
-  }
-
-  // Enhance existentes al cargar
-  enhanceAllTags();
-
-  // Hook para nuevas etiquetas creadas: envolver createBranch y convertWireToLabel si existen
-  try {
-    if (typeof createBranch === 'function'){
-      var __createBranch = createBranch;
-      window.createBranch = function(args){
-        var br = __createBranch(args);
-        try { if (br && br.tagEl) enhanceOneTag(br.tagEl); } catch(e){}
-        return br;
-      };
-    }
-  } catch(e){}
-  try {
-    if (typeof convertWireToLabel === 'function'){
-      var __convert = convertWireToLabel;
-      window.convertWireToLabel = function(conn){
-        var r = __convert(conn);
-        try {
-          if (conn && conn.srcBranch && conn.srcBranch.tagEl) enhanceOneTag(conn.srcBranch.tagEl);
-          if (conn && conn.dstBranch && conn.dstBranch.tagEl) enhanceOneTag(conn.dstBranch.tagEl);
-        } catch(e){}
-        return r;
-      };
-    }
-  } catch(e){}
-
-  // Por si tus rutinas limpian/actualizan conexiones, re-intentar
-  window.addEventListener('connection-added', enhanceAllTags);
-  window.addEventListener('connection-removed', enhanceAllTags);
-  window.addEventListener('connections-updated', enhanceAllTags);
+  // The edit button owns tag actions. Holding a tag only selects or moves it.
+  window.addEventListener('click',function(e){
+    if(!document.body.classList.contains('mode-fbd') || simulation ||
+       !selectedTag?.isConnected || !e.target.closest('#btnEdit')) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const rect=document.getElementById('btnEdit').getBoundingClientRect();
+    showTagMenuAt(rect.left,rect.bottom+5,selectedTag);
+    tagMenu.style.left=Math.max(4,Math.min(rect.left,innerWidth-tagMenu.offsetWidth-4))+'px';
+  },true);
+  window.addEventListener('simuplc-editor-mode-changed',hideTagMenu);
 })();
 </script>
 

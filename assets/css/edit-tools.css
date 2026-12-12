@@ -14,3 +14,12 @@ body:not(.mode-fbd) #topbar #fbdSelect,body:not(.mode-fbd):not(.mode-ladder) #to
 html body.mode-fbd #workspace .conn-tag{background:#0047ff!important;color:white!important;border:3px solid #0047ff!important;touch-action:none}
 html body.mode-fbd #workspace .conn-tag::before,html body.mode-fbd #workspace .conn-tag::after{display:none!important}
 html body.mode-fbd #workspace .conn-tag.signal{background:#007d50!important;border-color:#007d50!important}
+
+html body.mode-fbd #workspace .conn-tag{
+  -webkit-touch-callout:none;user-select:none;-webkit-user-select:none;
+}
+html body.mode-fbd:not(.simulating):not(.sim-running) #workspace .conn-tag.selected{
+  background:#ffbe32!important;border-color:#ffbe32!important;color:#102440!important;
+  outline:none!important;
+}
+html body.mode-fbd #tagMenu{z-index:200001!important}

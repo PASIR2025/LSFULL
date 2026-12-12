@@ -12,18 +12,24 @@ def check(browser,w,h):
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
     session=page.context.new_cdp_session(page)
-    def drag(x,y,dx,dy):
+    def hold():
+        page.wait_for_timeout(850)
+        assert ev("getComputedStyle(document.querySelector('.conn-tag.selected')).backgroundColor==='rgb(255, 190, 50)' && getComputedStyle(tagMenu).display==='none'")
+        page.screenshot(path=f'/tmp/selected-{w}.png')
+    def drag(x,y,dx,dy,long=False):
         assert 0<x<w and 0<y<h
         if touch:
             def send(event,pts):
                 session.send('Input.dispatchTouchEvent',dict(type=event,touchPoints=pts))
             send('touchStart',[dict(x=x,y=y)])
+            if long:hold()
             for i in range(1,6):
                 send('touchMove',[dict(x=x+dx*i/5,y=y+dy*i/5)])
             send('touchEnd',[])
         else:
             page.mouse.move(x,y)
             page.mouse.down()
+            if long:hold()
             page.mouse.move(x+dx,y+dy,steps=5)
             page.mouse.up()
         page.wait_for_timeout(160)
@@ -52,6 +58,18 @@ def check(browser,w,h):
         updateConnections()
     }""")
     wait()
+    ev("""()=>{
+        for(const [i,c] of connections.entries()){
+          const start=terminalEdge(c.from),end=terminalEdge(c.to);
+          const x=[560,340,470][i];
+          c.bends=[{x,y:start.y},{x,y:end.y}];
+          renderConnection(c);
+        }
+    }""")
+    wait()
+    assert ev("connections[1].path.getAttribute('d').includes(' a') && document.querySelectorAll('.junction-dot').length===2")
+    page.screenshot(path=f'/tmp/crossing-{w}.png')
+    print(w,'same-source bridge OK')
     for i in [1,2]:
         ev('i=>convertWireToLabel(connections[i])',i)
         wait()
@@ -73,13 +91,25 @@ def check(browser,w,h):
     press('#redoBtn')
     assert design()['connections']==labels['connections']
     print(w,'labels OK')
-    drag(*center('.conn-tag-src'),22,12)
+    drag(*center('.conn-tag-src'),22,12,long=True)
+    assert not page.locator('#tagMenu').is_visible()
+    press('#btnEdit')
+    assert page.locator('#tagMenu').is_visible()
+    press('#tagRevert')
+    assert ev("connections[1].mode==='wire'")
+    press('#undoBtn')
+    tap(*center('.conn-tag:not(.conn-tag-src)'));wait()
+    press('#btnEdit')
+    press('#tagDelete')
+    assert ev('connections.length')==2
+    press('#undoBtn')
+    print(w,'label actions OK')
     wait()
     manual=design()['connections'][1]['srcTag']
     assert manual['tx']>labels['connections'][1]['srcTag']['tx']+30,manual
     def move_source():
         x,y=center('#workspace .node')
-        tap(x,y);wait()
+        assert ev('!selectedNode')
         drag(x,y,14,15);wait()
     move_source()
     assert abs(design()['connections'][1]['srcTag']['tx']-manual['tx']-14/.47)<1
@@ -172,6 +202,7 @@ def check(browser,w,h):
 
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
-    for size in [(390,844),(1366,768),(820,1180)]:check(browser,*size)
+    for size in [(390,844),(1366,768),(820,1180)]:
+        if "--width" not in sys.argv or int(sys.argv[sys.argv.index("--width")+1])==size[0]:check(browser,*size)
     browser.close()
 suite['server'].shutdown()

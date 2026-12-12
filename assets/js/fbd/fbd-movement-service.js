@@ -107,9 +107,11 @@
       document.removeEventListener('mouseup',onMouseUp);
     }
     el.addEventListener('mousedown',function(event){
+      if(event.button!==0) return;
       if(event.target && event.target.closest && event.target.closest('.node-associated-description,.fbd-free-text')) return;
-      if(event.target && event.target.classList && event.target.classList.contains('terminal')) return;
-      if(adapter.getSimulation() || adapter.getSelectedNode()!==node) return;
+      if(event.target.closest('.terminal,button,input,textarea,select,[contenteditable]')) return;
+      if(adapter.getSimulation()) return;
+      if(adapter.getSelectedNode()!==node) global.SimuPLCFBDSelection.selectNode(node);
       event.preventDefault();
       begin(event.clientX,event.clientY);
       if(!dragging) return;
@@ -133,9 +135,11 @@
       document.removeEventListener('touchcancel',onTouchEnd);
     }
     el.addEventListener('touchstart',function(event){
+      if(event.touches.length!==1) return;
       if(event.target && event.target.closest && event.target.closest('.node-associated-description,.fbd-free-text')) return;
-      if(event.target && event.target.classList && event.target.classList.contains('terminal')) return;
-      if(adapter.getSimulation() || adapter.getSelectedNode()!==node) return;
+      if(event.target.closest('.terminal,button,input,textarea,select,[contenteditable]')) return;
+      if(adapter.getSimulation()) return;
+      if(adapter.getSelectedNode()!==node) global.SimuPLCFBDSelection.selectNode(node);
       var touch=event.changedTouches && event.changedTouches[0];
       if(!touch) return;
       begin(touch.clientX,touch.clientY);
