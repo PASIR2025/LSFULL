@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html lang="es" class="simuplc-booting"><head>
+<html data-theme-editor="fbd" lang="es" class="simuplc-booting"><head>
 <script src="./assets/js/core/lsfull-storage.js"></script>
 <script>
 // Fail closed if the isolation script is unavailable during an offline update.
@@ -3544,6 +3544,8 @@ body.mode-control #editorSelectBtn{display:none!important}
 #lockOverlayCard .play-plan-btn:focus-visible{outline:2px solid #a9dfff;outline-offset:2px}
 @media(max-width:330px){#lockOverlayCard #btnGooglePlayAnnual,#lockOverlayCard #btnGooglePlayMonthly{grid-column:1/-1}}
 </style>
+<link rel="stylesheet" href="./assets/css/editor-themes.css">
+<script defer src="./assets/js/core/editor-themes.js"></script>
 </head>
 <body>
 <div id="simuplcBootScreen" aria-label="Cargando SimuPLC">
@@ -7975,30 +7977,8 @@ document.addEventListener('DOMContentLoaded', ()=>{
 })();
 </script>
 
-<script id="logicsoft-two-themes-controller">
+<script id="arduino-codegen-compact">
 (function(){
-  var KEY = 'logicsoft.theme.two';        // 'original' | 'logosoft'
-  var root = document.documentElement;
-
-  function apply(name){
-    // Original: sin clase; LOGOSOFT: agrega la clase
-    if(name === 'logosoft'){
-      root.classList.add('theme-logosoft');
-    } else {
-      root.classList.remove('theme-logosoft');
-      name = 'original';
-    }
-    try{ localStorage.setItem(KEY, name); }catch(e){}
-    var btn = document.getElementById('themeBtnTwo');
-    if(btn){
-      btn.title = 'Tema: ' + (name === 'logosoft' ? 'LOGOSOFT' : 'Original');
-      btn.setAttribute('aria-label', btn.title);
-      btn.textContent = (name === 'logosoft' ? '🧁' : '🎨'); // icono distinto para feedback
-    }
-  }
-
-  function next(curr){ return (curr === 'logosoft') ? 'original' : 'logosoft'; }
-
   // ---- Arduino codegen: Compact vs PLC (auto) ----
   function __arduinoAsciiSanitize(s){
     if(!s) return '';
@@ -8510,85 +8490,10 @@ document.addEventListener('DOMContentLoaded', ()=>{
   window.generateArduinoSketchCompact = generateArduinoSketchCompact;
   if (typeof generateArduinoSketchFull === "function") window.generateArduinoSketchFull = generateArduinoSketchFull;
 
-  // Init
-  var saved = 'original';
-  try{ saved = localStorage.getItem(KEY) || 'original'; }catch(e){}
-  apply(saved);
-
-  // Button
-  var btn = document.getElementById('themeBtnTwo');
-  if(btn){
-    btn.addEventListener('click', function(){
-      var now = next(localStorage.getItem(KEY) || 'original');
-      apply(now);
-      btn.animate([{transform:'scale(1)'},{transform:'scale(.9)'},{transform:'scale(1)'}], {duration:160});
-    }, {passive:true});
-  }
-
-  // Helpers globales (opcional)
-  window.__setTwoTheme = function(name){ apply(name); };
-  window.__toggleTwoTheme = function(){ var now = next(localStorage.getItem(KEY)||'original'); apply(now); return now; };
 })();
 </script>
 
-<script id="theme-rotator-fixed">
-document.addEventListener('DOMContentLoaded', function(){
-  const KEY = 'logicsoft:theme';
-  const html = document.documentElement;
-  const btn = document.getElementById('themeBtnTwo');
-  if(!btn){ console.warn('[theme] No se encontró #themeBtnTwo'); return; }
 
-  const THEMES = ['original','logosoft','dark'];
-  function apply(theme){
-    html.classList.remove('theme-logosoft','theme-dark');
-    if(theme === 'logosoft') html.classList.add('theme-logosoft');
-    if(theme === 'dark') html.classList.add('theme-dark');
-    localStorage.setItem(KEY, theme);
-    const label = (theme === 'original' ? 'Original' : (theme === 'logosoft' ? 'LOGOSOFT' : 'Oscuro'));
-    btn.title = 'Tema: ' + label;
-    btn.setAttribute('aria-label', btn.title);
-    // breve feedback visual
-    try{
-      let toast = document.getElementById('themeToast');
-      if(!toast){
-        toast = document.createElement('div');
-        toast.id = 'themeToast';
-        toast.style.position = 'fixed';
-        toast.style.right = '12px';
-        toast.style.top = '56px';
-        toast.style.zIndex = '99999';
-        toast.style.padding = '8px 12px';
-        toast.style.borderRadius = '10px';
-        toast.style.fontWeight = '900';
-        toast.style.background = '#000';
-        toast.style.color = '#fff';
-        toast.style.boxShadow = '0 6px 18px rgba(0,0,0,.3)';
-        document.body.appendChild(toast);
-      }
-      toast.textContent = 'Tema: ' + label;
-      toast.style.opacity = '1';
-      clearTimeout(window.__themeToastTimer);
-      window.__themeToastTimer = setTimeout(()=>{ toast.style.transition='opacity .4s'; toast.style.opacity='0'; }, 900);
-    }catch(e){}
-  }
-
-  // Load saved theme
-  const saved = localStorage.getItem(KEY);
-  if(saved && THEMES.includes(saved)){
-    apply(saved);
-  }else{
-    apply('original');
-  }
-
-  // Rotate on click
-  btn.addEventListener('click', function(){
-    const current = localStorage.getItem(KEY) || 'original';
-    const idx = THEMES.indexOf(current);
-    const next = THEMES[(idx+1) % THEMES.length];
-    apply(next);
-  });
-});
-</script>
 
 <!-- ===== Assistant Patch C: Junction/hub inherit cable color ===== -->
 <style id="assistant-hubdot-fixC">
@@ -11808,52 +11713,7 @@ html.theme-plomo #simulate.active{
   border-color:#0d8c4b !important;
 }
 </style>
-<script id="theme-rotator-plomo-definitivo">
-(function(){
-  function boot(){
-    const KEY='logicsoft:theme';
-    const html=document.documentElement;
-    const old=document.getElementById('themeBtnTwo');
-    if(!old) return;
-    const btn=old.cloneNode(true);
-    old.parentNode.replaceChild(btn, old);
-    const THEMES=['original','logosoft','dark','plomo'];
-    const labels={original:'Original', logosoft:'LOGO', dark:'Oscuro', plomo:'Plomo Pro'};
-    function apply(theme){
-      html.classList.remove('theme-logosoft','theme-dark','theme-plomo');
-      if(theme==='logosoft') html.classList.add('theme-logosoft');
-      if(theme==='dark') html.classList.add('theme-dark');
-      if(theme==='plomo') html.classList.add('theme-plomo');
-      try{ localStorage.setItem(KEY, theme); }catch(e){}
-      const label=labels[theme]||'Original';
-      btn.title='Tema: '+label;
-      btn.setAttribute('aria-label', btn.title);
-      btn.textContent = theme==='logosoft' ? 'LOGO' : (theme==='dark' ? '🌙' : (theme==='plomo' ? '◩' : '🎨'));
-      let toast=document.getElementById('themeToast');
-      if(!toast){
-        toast=document.createElement('div');
-        toast.id='themeToast';
-        Object.assign(toast.style,{position:'fixed',right:'12px',top:'56px',zIndex:'99999',padding:'8px 12px',borderRadius:'10px',fontWeight:'900',background:'#000',color:'#fff',boxShadow:'0 6px 18px rgba(0,0,0,.3)'});
-        document.body.appendChild(toast);
-      }
-      toast.textContent='Tema: '+label;
-      toast.style.opacity='1';
-      toast.style.transition='none';
-      clearTimeout(window.__themeToastTimer);
-      window.__themeToastTimer=setTimeout(()=>{ toast.style.transition='opacity .35s'; toast.style.opacity='0'; },900);
-    }
-    const saved=(localStorage.getItem(KEY)||'original');
-    apply(THEMES.includes(saved)?saved:'original');
-    btn.addEventListener('click', function(){
-      const current=localStorage.getItem(KEY)||'original';
-      const idx=THEMES.indexOf(current);
-      apply(THEMES[(idx+1)%THEMES.length]);
-    });
-  }
-  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', boot, {once:true});
-  else boot();
-})();
-</script>
+
 
 <style id="theme-logo-dark-final-tuning">
 /* ===== Ajustes finales: LOGO colorido + Oscuro bonito ===== */
@@ -22718,6 +22578,7 @@ body.mode-fbd #wires .bend-handle{fill:#f59e0b!important;stroke:#7c4a03!importan
     var ordered=[
       document.getElementById('editorSelectBtn'),
       document.getElementById('burger'),
+      document.getElementById('themeBtnTwo'),
       document.getElementById('btnEdit'),
       document.getElementById('deleteBtn'),
       document.getElementById('undoBtn'),
@@ -22733,8 +22594,7 @@ body.mode-fbd #wires .bend-handle{fill:#f59e0b!important;stroke:#7c4a03!importan
       document.getElementById('btnSave'),
       document.getElementById('btnExportUnified'),
       document.getElementById('btnImportUnified'),
-      document.getElementById('btnGridSnap'),
-      document.getElementById('themeBtnTwo')
+      document.getElementById('btnGridSnap')
     ].filter(Boolean);
     ordered.forEach(function(el){if(el.parentNode===topbar)topbar.insertBefore(el,spacer)});
     var keep=new Set(ordered.concat([spacer]));

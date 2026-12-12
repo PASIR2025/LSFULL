@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html data-theme-editor="ladder" lang="es">
 <head>
 <script src="./assets/js/core/lsfull-storage.js"></script>
 <script>
@@ -1027,6 +1027,8 @@ body.ladder-pro-only .branch-panel {
   }
 </style>
 
+<link rel="stylesheet" href="./assets/css/editor-themes.css">
+<script defer src="./assets/js/core/editor-themes.js"></script>
 </head>
 <body>
   <div class="app">
@@ -1406,6 +1408,23 @@ body.ladder-pro-only .branch-panel {
       return { w, railLeftX, railRightX, rungStartY, rungSpacing };
     }
 
+    // Canvas palette is independent of the Ladder project and its simulation.
+    let screenPalette=null;
+    function ladderPalette(p){
+      state.lineColor=p?.dark?p.ink:'#1f1c20';
+      state.textColor=p?.dark?p.ink:'#201c20';
+      state.accentColor=p?.dark?'#ff8080':'#b10000';
+      state.gridColor=p?.grid||'#d7d7d7';
+      state.majorColor=p?.major||'#c9c9c9';
+      state.referenceColor=p?.dark?'#bbcce0':'#475569';
+      state.activeInk=p?.dark?'#65baff':'#0066ff';
+      state.analogInk=p?.dark?'#54d6e8':'#087e9a';
+    }
+    ladderPalette(null);
+    window.addEventListener('editor-theme',({detail})=>{
+      screenPalette=detail;ladderPalette(detail);
+      if(!document.hidden)window.scheduleDraw?.();
+    });
     function drawGrid(layout) {
       const w = canvas.clientWidth;
       const h = canvas.clientHeight;
@@ -1465,7 +1484,7 @@ body.ladder-pro-only .branch-panel {
 
     function drawLabel(text, x, y, active = false) {
       ctx.save();
-      ctx.fillStyle = active ? '#0066ff' : state.textColor;
+      ctx.fillStyle = active ? state.activeInk : state.textColor;
       ctx.font = `700 ${Math.round(S(22))}px Arial`;
       ctx.textAlign = 'center';
       ctx.fillText(text, x, y);
@@ -1476,7 +1495,7 @@ body.ladder-pro-only .branch-panel {
       text = String(text || '').trim();
       if (!text) return;
       ctx.save();
-      ctx.fillStyle = active ? '#0057c7' : '#475569';
+      ctx.fillStyle = active ? state.activeInk : state.referenceColor;
       ctx.font = `700 ${Math.round(S(14))}px Arial`;
       ctx.textAlign = 'center';
       const maxWidth = S(190);
@@ -1497,7 +1516,7 @@ body.ladder-pro-only .branch-panel {
     }
 
     function setSymbolStroke(active = false) {
-      ctx.strokeStyle = active ? '#0066ff' : state.lineColor;
+      ctx.strokeStyle = active ? state.activeInk : state.lineColor;
       ctx.lineWidth = S(8);
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
@@ -1510,7 +1529,7 @@ body.ladder-pro-only .branch-panel {
     // Rojo = contacto dejando pasar energia, solo cuando no esta accionado.
     // Negro = reposo sin accionamiento ni energia de salida.
     function setContactStroke(energized = false, actuated = false) {
-      ctx.strokeStyle = actuated ? '#0066ff' : (energized ? '#ff0000' : state.lineColor);
+      ctx.strokeStyle = actuated ? state.activeInk : (energized ? '#ff0000' : state.lineColor);
       ctx.lineWidth = energized || actuated ? S(8.4) : S(8);
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
@@ -3658,14 +3677,14 @@ body.ladder-pro-only .branch-panel {
 
   // 3) Dibujo de nuevos simbolos.
   function drawTextCentered(text, x, y, active){
-    ctx.save(); ctx.fillStyle = active ? '#0066ff' : state.textColor; ctx.font = '900 ' + Math.round(S(26)) + 'px Arial'; ctx.textAlign='center'; ctx.fillText(text, x, y + S(8)); ctx.restore();
+    ctx.save(); ctx.fillStyle = active ? state.activeInk : state.textColor; ctx.font = '900 ' + Math.round(S(26)) + 'px Arial'; ctx.textAlign='center'; ctx.fillText(text, x, y + S(8)); ctx.restore();
   }
   function drawBoxElement(text, x, y, active){
     ctx.save(); setSymbolStroke(active); ctx.strokeRect(x-S(46), y-S(32), S(92), S(64)); ctx.restore(); drawTextCentered(text, x, y, active);
   }
   function drawSetReset(text, x, y, active){
     drawCoil(x, y, false, active);
-    ctx.save(); ctx.fillStyle = active ? '#0066ff' : state.textColor; ctx.font = '900 ' + Math.round(S(20)) + 'px Arial'; ctx.textAlign='center'; ctx.fillText(text, x, y + S(8)); ctx.restore();
+    ctx.save(); ctx.fillStyle = active ? state.activeInk : state.textColor; ctx.font = '900 ' + Math.round(S(20)) + 'px Arial'; ctx.textAlign='center'; ctx.fillText(text, x, y + S(8)); ctx.restore();
   }
   var oldDrawBasicElement = window.drawBasicElement || drawBasicElement;
   window.drawBasicElement = drawBasicElement = function(el, x, y){
@@ -6281,6 +6300,7 @@ body.simuplc-ladder-pdf #simuplcLadderPdfBrand{display:block!important;position:
   const oldCanvas={width:c.width,height:c.height,styleWidth:c.style.width,styleMinWidth:c.style.minWidth,styleHeight:c.style.height};
   const logicalW=Math.max(1,c.clientWidth),logicalH=Math.max(1,c.clientHeight);
   const pdfRatio=3;
+  ladderPalette(null);
 
   state.freeSelectedId=null;state.selectedId=null;state.selectedWireId=null;state.proWireStart=null;state.proHoveredPinId=null;
 
@@ -6347,6 +6367,7 @@ body.simuplc-ladder-pdf #simuplcLadderPdfBrand{display:block!important;position:
   });
 
   function restoreCanvas(){
+    ladderPalette(screenPalette);
     c.width=oldCanvas.width;c.height=oldCanvas.height;
     c.style.width=oldCanvas.styleWidth;c.style.minWidth=oldCanvas.styleMinWidth;c.style.height=oldCanvas.styleHeight;
     const ratio=Math.min(window.devicePixelRatio||1,1.5);
@@ -6361,11 +6382,13 @@ body.simuplc-ladder-pdf #simuplcLadderPdfBrand{display:block!important;position:
    const c=document.getElementById('ladderCanvas');if(!c){resolve(null);return}
    if(window.__SIMUPLC_LADDER_CAPTURE_V25_BUSY){resolve(null);return}
    window.__SIMUPLC_LADDER_CAPTURE_V25_BUSY=true;
+   ladderPalette(null);
    const ctx=c.getContext('2d');
    const oldState={freeSelectedId:state.freeSelectedId,selectedId:state.selectedId,selectedWireId:state.selectedWireId,proWireStart:state.proWireStart,proHoveredPinId:state.proHoveredPinId};
    const oldCanvas={width:c.width,height:c.height,styleWidth:c.style.width,styleMinWidth:c.style.minWidth,styleHeight:c.style.height};
    const logicalW=Math.max(1,c.clientWidth),logicalH=Math.max(1,c.clientHeight),ratio=3;
    function restore(){
+    ladderPalette(screenPalette);
     try{
      c.width=oldCanvas.width;c.height=oldCanvas.height;
      c.style.width=oldCanvas.styleWidth;c.style.minWidth=oldCanvas.styleMinWidth;c.style.height=oldCanvas.styleHeight;
@@ -7217,10 +7240,10 @@ body.simuplc-ladder-pdf #simuplcLadderPdfBrand{display:block!important;position:
       var step = px(80), major = px(320);
       ctx.save();
       ctx.lineWidth = 1;
-      ctx.strokeStyle = '#e1e1e1';
+      ctx.strokeStyle = state.gridColor;
       for(var x=0; x<=w; x+=step){ ctx.beginPath(); ctx.moveTo(x+.5,0); ctx.lineTo(x+.5,h); ctx.stroke(); }
       for(var y=0; y<=h; y+=step){ ctx.beginPath(); ctx.moveTo(0,y+.5); ctx.lineTo(w,y+.5); ctx.stroke(); }
-      ctx.strokeStyle = '#c9c9c9';
+      ctx.strokeStyle = state.majorColor;
       for(var xb=0; xb<=w; xb+=major){ ctx.beginPath(); ctx.moveTo(xb+.5,0); ctx.lineTo(xb+.5,h); ctx.stroke(); }
       for(var yb=0; yb<=h; yb+=major){ ctx.beginPath(); ctx.moveTo(0,yb+.5); ctx.lineTo(w,yb+.5); ctx.stroke(); }
       ctx.restore();
@@ -8109,8 +8132,8 @@ body.simuplc-ladder-pdf #simuplcLadderPdfBrand{display:block!important;position:
       var analogValue = state.analogWireValues && Object.prototype.hasOwnProperty.call(state.analogWireValues,w.id)
         ? state.analogWireValues[w.id] : null;
       var analogWire = w.signalType==='analog' || (a.signalType==='analog' && b.signalType==='analog');
-      var baseColor = analogWire ? '#087e9a' : '#1f1c20';
-      var color = energized ? '#ff0000' : (selected ? '#0066ff' : baseColor);
+      var baseColor = analogWire ? state.analogInk : state.lineColor;
+      var color = energized ? '#ff0000' : (selected ? state.activeInk : baseColor);
       drawOrthogonalPath(pts, {color:color, width:selected ? px(6) : px(4.5)});
       if(energized) drawOrthogonalPath(pts, {color:'#ff0000', width:px(2.4), dash:[px(16),px(10)]});
       else if(analogWire && state.simulationOn && Number.isFinite(analogValue)) drawOrthogonalPath(pts, {color:'#18a9c3', width:px(2.2), dash:[px(14),px(9)]});
@@ -8128,7 +8151,7 @@ body.simuplc-ladder-pdf #simuplcLadderPdfBrand{display:block!important;position:
     }
 
     function drawJunctionDot(x,y,active,radius){
-      ctx.fillStyle=active ? '#ff0000' : '#1f1c20';
+      ctx.fillStyle=active ? '#ff0000' : state.lineColor;
       ctx.strokeStyle=ctx.fillStyle;
       ctx.lineWidth=px(1.5);
       ctx.beginPath();

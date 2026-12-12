@@ -95,9 +95,12 @@ def check(b,w,h):
     wires=saved(p)['wires']
     def arc():return ' A ' in p.locator('.wire[data-id=a]').get_attribute('d')
     assert arc() and not p.locator('.junction').count()
+    straight=p.locator('.wire[data-id=b]')
+    original=straight.get_attribute('d')
+    assert original.count('M')==1 and ' A ' not in original
     shot('bridge')
     setpref(p,'wireBridges',False)
-    assert not arc()
+    assert not arc() and straight.get_attribute('d')==original
     setpref(p,'wireBridges',True)
     assert arc() and wires==saved(p)['wires'] and not saved(p)['junctions']
     # An existing editable junction is not a derived shared-path indicator.

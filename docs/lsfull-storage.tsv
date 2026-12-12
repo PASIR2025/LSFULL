@@ -72,3 +72,4 @@ localStorage	simuplc_variable_catalog_v1	lsfull:simuplc_variable_catalog_v1
 localStorage	ultimoNombreCircuito	lsfull:ultimoNombreCircuito
 IndexedDB	simuplc_backup_handle_v1	lsfull:simuplc_backup_handle_v1
 Cache Storage	lsfull-v25-5a89c57	lsfull-storage-v1
+localStorage	simuplc_editor_theme_v1	lsfull:simuplc_editor_theme_v1

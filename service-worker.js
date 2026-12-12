@@ -1,9 +1,11 @@
 /* SimuPLC V16 - Service Worker offline-first. */
 const CACHE_NAME = 'lsfull-storage-v1';
+const EDITOR_SHELL = [
+  './','./index.html','./control.html','./ladder_mobile_compact.html',
+  './control.html?v=25.12-project-stability','./ladder_mobile_compact.html?v=25.2',
+  './assets/js/core/lsfull-storage.js','./assets/js/core/editor-themes.js','./assets/css/editor-themes.css'
+];
 const APP_SHELL = [
-  "./",
-  "./index.html",
-  "./assets/js/core/lsfull-storage.js",
   "./.nojekyll",
   "./HMI_ANALOGICO_PRUEBA.png",
   "./HMI_ANALOGICO_PRUEBA_MOVIL.png",
@@ -56,7 +58,6 @@ const APP_SHELL = [
   "./assets/js/shared/text-palette.js",
   "./assets/js/webusb-serial-v21.js",
   "./cajetin_pro.html",
-  "./control.html",
   "./diagnostico_usb_android.html",
   "./docs/generated-tests/fbd_pid_pwm_state.json",
   "./docs/generated-tests/ladder_pid_pwm_state.json",
@@ -93,7 +94,6 @@ const APP_SHELL = [
   "./icons/youtube.png",
   "./instalarpc.html",
   "./instalarwindows.html",
-  "./ladder_mobile_compact.html",
   "./manifest.json",
   "./privacy.html",
   "./service-worker.js",
@@ -104,7 +104,10 @@ self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) =>
-      Promise.allSettled(APP_SHELL.map((url) => cache.add(new Request(url, {cache:'reload'}))))
+      Promise.all([
+        cache.addAll(EDITOR_SHELL.map(url=>new Request(url,{cache:'reload'}))),
+        Promise.allSettled(APP_SHELL.map(url=>cache.add(new Request(url,{cache:'reload'}))))
+      ])
     )
   );
 });
