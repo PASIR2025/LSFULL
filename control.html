@@ -959,10 +959,8 @@ body.editor-theme-dark .motor-direction{color:#00ff88}
 .motor-direction.inner-arc{width:66%}
 .simulating .motor-running .motor-direction{display:block}
 .motor-left .motor-direction{transform:translate(-50%,-50%) scaleX(-1)}
-.motor-connection-symbol{width:52%;aspect-ratio:1;color:#075ef4}
-.motor-connection-symbol[data-mode="delta"]{color:#e85e00}
-body.editor-theme-dark .motor-connection-symbol{color:#43baff}
-body.editor-theme-dark .motor-connection-symbol[data-mode="delta"]{color:#ff9a29}
+.motor-connection-symbol{width:52%;aspect-ratio:1;color:#e85e00}
+body.editor-theme-dark .motor-connection-symbol{color:#ff9a29}
 body.hide-motor-direction .motor-direction,body.hide-motor-connection .motor-connection-symbol,
 .motor-connection-symbol[data-mode=""]{display:none!important}
 .motor-connection-symbol path{stroke-linecap:round;stroke-linejoin:round}
@@ -4074,7 +4072,7 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
     st.append(rotor,direction);
     const cfg=mk('div','motor-connection-symbol');
     cfg.dataset.mode=motorSymbolMode(e);
-    const paths='<path class="star" d="M10 27 L50 50 L90 27 M50 50 V96"/><path class="delta" d="M50 9 L12 75 H88 Z"/>';
+    const paths='<path class="star" d="M13.2 28.84 L50 50 L86.8 28.84 M50 50 V92.32"/><path class="delta" d="M50 9 L12 75 H88 Z"/>';
     cfg.innerHTML=`<svg viewBox="0 0 100 100" fill="none" aria-hidden="true">
       <g class="motor-indicator-edge" stroke-width="7">${paths}</g>
       <g stroke="currentColor" stroke-width="4.5">${paths}</g>
