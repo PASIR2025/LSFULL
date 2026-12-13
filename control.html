@@ -948,18 +948,27 @@ left:calc(50% + 3px);
 /* === SimuPLC VFD V3 · motor dinámico, control LOCAL/EXTERNO y rampas === */
 /* Unequal sectors and a single index keep the shaft readable on video. */
 .motor-rotor{width:48%!important;border:2px solid #08765f!important;border-radius:50%!important;background:conic-gradient(from -22deg,#049668 0 57deg,transparent 57deg 119deg,#188c7680 119deg 149deg,transparent 149deg 222deg,#188c7659 222deg 245deg,transparent 245deg)!important;box-shadow:inset 0 0 0 2px #ffffffb0!important}
-.motor-tail{position:absolute;inset:0;border-radius:50%;background:conic-gradient(transparent var(--trail-start,290deg),#07966f 352deg,transparent 352deg);mask-image:radial-gradient(transparent 42%,black 48%);opacity:0}
+.motor-tail{position:absolute;inset:0;border-radius:50%;opacity:0;
+ background:conic-gradient(transparent var(--wake,340deg),#049776 332deg,#57ffc3 357deg,transparent 359deg);
+ mask-image:radial-gradient(transparent 39%,black 44% 54%,transparent 55% 57%,black 58% 66%,transparent 68%)}
 .motor-left .motor-tail{transform:scaleX(-1)}
-.motor-running .motor-rotor[data-trail="1"] .motor-tail{opacity:.28}
-.motor-running .motor-rotor[data-trail="2"] .motor-tail{opacity:.57;--trail-start:240deg}
-.motor-running .motor-rotor[data-trail="3"] .motor-tail{opacity:.81;--trail-start:195deg}
-.motor-running .motor-rotor[data-trail="4"] .motor-tail{opacity:.96;--trail-start:140deg}
-.motor-direction{display:none;position:absolute;transform:translate(-50%,-50%);width:90%;aspect-ratio:1;pointer-events:none;z-index:5;color:#007759}
-.motor-direction svg{display:block;width:100%;height:100%}
-body.editor-theme-dark .motor-direction{color:#50edbb}
+.motor-running .motor-tail{opacity:var(--motion,0)}
+.motor-direction{display:none;position:absolute;transform:translate(-50%,-50%);width:96%;aspect-ratio:1;pointer-events:none;z-index:5;color:#00ba5f}
+.motor-direction svg,.motor-connection-symbol svg{display:block;width:100%;height:100%}
+body.editor-theme-dark .motor-direction{color:#00ff88}
 .motor-direction.inner-arc{width:66%}
 .simulating .motor-running .motor-direction{display:block}
 .motor-left .motor-direction{transform:translate(-50%,-50%) scaleX(-1)}
+.motor-connection-symbol{width:52%;aspect-ratio:1;color:#075ef4}
+.motor-connection-symbol[data-mode="delta"]{color:#e85e00}
+body.editor-theme-dark .motor-connection-symbol{color:#43baff}
+body.editor-theme-dark .motor-connection-symbol[data-mode="delta"]{color:#ff9a29}
+body.hide-motor-direction .motor-direction,body.hide-motor-connection .motor-connection-symbol,
+.motor-connection-symbol[data-mode=""]{display:none!important}
+.motor-connection-symbol path{stroke-linecap:round;stroke-linejoin:round}
+.motor-connection-symbol[data-mode="star"] .delta,.motor-connection-symbol[data-mode="delta"] .star{display:none}
+.motor-indicator-edge{stroke:#fff;opacity:.9}
+body.editor-theme-dark .motor-indicator-edge{stroke:#102737}
 .motor-rotor::before{content:"";position:absolute;left:50%;top:50%;width:26%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:#ecfdf5;border:2px solid #047857;box-shadow:0 0 0 2px rgba(255,255,255,.72)}
 .motor-rotor::after{content:""!important;position:absolute!important;left:50%!important;top:3%!important;right:auto!important;width:12%!important;height:30%!important;transform:translateX(-50%)!important;border:0!important;border-radius:4px!important;background:#ffdc56!important;box-shadow:0 0 0 1px #064e3b!important}
 .simulating .device.motor-running .motor-rotor{display:block;animation-timing-function:linear!important;animation-iteration-count:infinite!important}
@@ -2455,6 +2464,8 @@ body.solid-earth #paper #wires .wire:is(.protective-earth,.pe-live){stroke-dasha
         <label class="editor-settings-check"><input id="terminalMagnet" type="checkbox"> <span>Alinear bornes al mover componentes</span></label>
         <div class="editor-settings-section-title">Animación de motores</div>
         <label>Velocidad visual<select id="motorAnimation"><option value="slow">Suave</option><option value="balanced">Equilibrada</option><option value="fast">Rápida</option></select></label>
+        <label class="editor-settings-check"><input id="motorDirectionVisible" type="checkbox"> Mostrar sentido de giro</label>
+        <label class="editor-settings-check"><input id="motorConnectionVisible" type="checkbox"> Mostrar conexión estrella/triángulo</label>
         <div class="editor-settings-section-title">Conductores · Diseño</div>
         <label>Representación<select id="wireDesign">
           <option value="neutral">Neutro</option><option value="custom">Colores personalizados</option>
@@ -3648,7 +3659,7 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
       n.classList.toggle('live',!!live);n.classList.toggle('return-live',!!retLive);n.classList.toggle('pe-live',!!peLive);
       n.classList.toggle('closed',!!(isPositionSwitchPart(p)?dynamicSwitchBridges(e,p,state.coil).length:(isContactClosed(e)||powerSwitchActive(e,p))));
       n.classList.toggle('thermal-tripped',!!(p.type==='thermal_relay_3p'&&e.active));applyThermalVisualState(n,e,p);applyItmVisualState(n,e,p);applyTransformerVisualState(n,e,p);n.classList.toggle('fault-trip',e.tripFault==='short');n.classList.toggle('ground-fault-trip',e.tripFault==='ground');n.classList.toggle('motor-protection-trip',e.tripFault==='motor');n.classList.toggle('dc-supply-fault',!!e.dcSupplyFault);n.classList.toggle('load-supply-fault',!!e.loadSupplyFault);n.classList.toggle('motor-electrical-fault',!!(p.motor&&(e.motorElectricalMessage||e.motorElectricalTripMessage)&&!e.motorStarStart));n.classList.toggle('motor-electrical-info',!!(p.motor&&(e.motorStarStart||e.motorElectricalTransient)));n.classList.toggle('motor-electrical-ok',!!(p.motor&&e.motorElectricalInfo&&!e.motorElectricalTransient&&!e.motorElectricalMessage&&!e.motorElectricalTripMessage));n.classList.toggle('vfd-ground-fault',!!(p.vfdPower&&e.vfdGroundTrip));
-      if(p.motor){n.classList.add('motor-device');n.classList.toggle('motor-running',!!e.motorRunning);n.classList.toggle('motor-left',e.motorDirection==='left');n.classList.toggle('motor-right',e.motorDirection!=='left');n.classList.toggle('motor-vibrating',!!e.motorVibrating);n.classList.toggle('motor-stalled',!!e.motorStalled);n.classList.toggle('motor-damaged',!!e.motorDamaged);const rotor=n.querySelector('.motor-rotor'),hz=Math.max(0,Number(e.motorVisualHz)||Number(e.motorFrequency)||(e.motorRunning?60:0));if(rotor){rotor.dataset.hz=String(e.motorRunning?hz:0);rotor.dataset.dir=e.motorDirection==='left'?'-1':'1';}const sym=n.querySelector('.motor-connection-symbol');if(sym){const tx=e.motorConnection==='TRIÁNGULO'?'△':e.motorConnection==='ESTRELLA'?'Y':'';if(sym.textContent!==tx)sym.textContent=tx;}const badge=n.querySelector('.motor-state-badge');if(badge){const tx=motorStateBadgeText(e);if(badge.textContent!==tx)badge.textContent=tx;}}
+      if(p.motor){n.classList.add('motor-device');n.classList.toggle('motor-running',!!e.motorRunning);n.classList.toggle('motor-left',e.motorDirection==='left');n.classList.toggle('motor-right',e.motorDirection!=='left');n.classList.toggle('motor-vibrating',!!e.motorVibrating);n.classList.toggle('motor-stalled',!!e.motorStalled);n.classList.toggle('motor-damaged',!!e.motorDamaged);const rotor=n.querySelector('.motor-rotor'),hz=Math.max(0,Number(e.motorVisualHz)||Number(e.motorFrequency)||(e.motorRunning?60:0));if(rotor){rotor.dataset.hz=String(e.motorRunning?hz:0);rotor.dataset.dir=e.motorDirection==='left'?'-1':'1';}const sym=n.querySelector('.motor-connection-symbol');if(sym){const mode=motorSymbolMode(e);if(sym.dataset.mode!==mode)sym.dataset.mode=mode;}const badge=n.querySelector('.motor-state-badge');if(badge){const tx=motorStateBadgeText(e);if(badge.textContent!==tx)badge.textContent=tx;}}
       if(p.centrifugalSwitch){const cb=n.querySelector('.centrifugal-state-badge');if(cb){const tx=centrifugalSwitchBadgeText(e);if(cb.textContent!==tx)cb.textContent=tx;cb.classList.toggle('warning',!!e.centrifugalWarning);cb.classList.toggle('open',!e.centrifugalWarning&&!!e.active);}}if(p.capacitor||p.capacitorBank3p){n.classList.toggle('capacitor-energized',!!e.capacitorEnergized);n.classList.toggle('capacitor-aux-path',!!e.capacitorInMotorAuxPath);n.classList.toggle('capacitor-warning',!!e.capacitorWarning);n.classList.toggle('capacitor-damaged',!!e.capacitorDamaged);}
       const im=n.querySelector('.symbol-stage > img');if(im){const key=symbolImage(p,e)||p.img||'',tk=tintKind(e,p);if(im.dataset.svgKey!==key){im.dataset.svgKey=key;const next=SVG[key]||SVG[p.img]||'';if(next&&im.src!==next)im.src=next;}im.classList.toggle('live-tint',tk==='source');im.classList.toggle('return-tint',tk==='return');}
       if(p.timerCoil){const td=n.querySelector('.timer-internal-time'),v=timerDisplayValue(e,p);if(td&&td.textContent!==v)td.textContent=v;}
@@ -4045,14 +4056,30 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
       else z.classList.add(sameElementTerminalConnection(state.pending,dest)||state.wires.some(w=>
         (endpointEq(w.a,dest)&&endpointEq(w.b,state.pending))||(endpointEq(w.b,dest)&&endpointEq(w.a,state.pending)))?'invalid-end':'valid-end');
     }const lab=mk('span','term-label','');if(pp&&pp.vfdControl&&String(displayLabel||'').includes('\n')){const bits=String(displayLabel||'').split('\n');lab.appendChild(mk('span','vfd-term-main',bits.shift()||''));lab.appendChild(mk('span','vfd-term-secondary',bits.join(' ')||''));}else lab.textContent=displayLabel||'';z.appendChild(lab);z.addEventListener('pointerdown',ev=>{ev.stopPropagation();const node=z.closest('.device');if(node)beginSelectedTermDragCandidate(ev,e,node);});z.addEventListener('click',ev=>termClick(ev,e,t));return z;}
+  function motorSymbolMode(e){
+    return e.motorConnection==='TRIÁNGULO'?'delta':e.motorConnection==='ESTRELLA'?'star':'';
+  }
   function renderSvg(n,e,p){const st=mk('div','symbol-stage');st.style.transform=`rotate(${e.rotation||0}deg)`;const im=new Image();const key=symbolImage(p,e),tk=tintKind(e,p);im.alt=p.name||e.type;im.dataset.svgKey=key||p.img||'';im.src=SVG[key]||SVG[p.img]||'';if(tk==='source')im.classList.add('live-tint');else if(tk==='return')im.classList.add('return-tint');im.onerror=function(){this.style.display='none';const fb=mk('div','symbol-fallback',e.tag||p.name||'?');fb.style.cssText='position:absolute;inset:12px;border:2px solid #172331;background:#fff;display:grid;place-items:center;font:900 12px Arial;color:#172331';st.appendChild(fb);};st.appendChild(im);if(p.motor){const rotor=mk('div','motor-rotor');const rc=p.motorRotorCenter||{x:e.w/2,y:e.h/2};rotor.style.left=(100*rc.x/Math.max(1,p.size?p.size.w:e.w)).toFixed(4)+'%';rotor.style.top=(100*rc.y/Math.max(1,p.size?p.size.h:e.h)).toFixed(4)+'%';rotor.dataset.motorId=e.id;rotor.appendChild(mk('span','motor-tail'));
     const direction=mk('div','motor-direction');
     direction.style.left=rotor.style.left;
     direction.style.top=rotor.style.top;
     // Keep the arc inside the housing when terminals exit below.
     if(p.terms.some(t=>t.y>rc.y))direction.classList.add('inner-arc');
-    direction.innerHTML='<svg viewBox="0 0 100 100" aria-hidden="true" fill="currentColor"><path d="M85 78.28 A45 45 0 0 1 18.5 82.14" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round"/><path d="M13.5 76.3 L23.8 81.2 L17.2 87 Z"/></svg>';
-    st.append(rotor,direction);const cfg=mk('div','motor-connection-symbol',e.motorConnection==='TRIÁNGULO'?'△':e.motorConnection==='ESTRELLA'?'Y':'');cfg.style.left=rotor.style.left;cfg.style.top=rotor.style.top;st.appendChild(cfg);}n.appendChild(st);(p.transformer3p?transformer3pTerms(e,p):(p.terms||[])).forEach(t=>n.appendChild(renderTerm(e,t)));}
+    const arc='M89 72.45 A45 45 0 0 1 14 77';
+    direction.innerHTML=`<svg viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke-linecap="round">
+      <path class="motor-indicator-edge" d="${arc}" stroke-width="5"/>
+      <path d="${arc}" stroke="currentColor" stroke-width="3.1"/>
+      <path d="M9.5 70 L19.5 76 L12 81 Z" stroke-linejoin="round" class="motor-indicator-edge" stroke-width="1" fill="currentColor"/>
+    </svg>`;
+    st.append(rotor,direction);
+    const cfg=mk('div','motor-connection-symbol');
+    cfg.dataset.mode=motorSymbolMode(e);
+    const paths='<path class="star" d="M10 27 L50 50 L90 27 M50 50 V96"/><path class="delta" d="M50 9 L12 75 H88 Z"/>';
+    cfg.innerHTML=`<svg viewBox="0 0 100 100" fill="none" aria-hidden="true">
+      <g class="motor-indicator-edge" stroke-width="7">${paths}</g>
+      <g stroke="currentColor" stroke-width="4.5">${paths}</g>
+    </svg>`;
+    cfg.style.left=rotor.style.left;cfg.style.top=rotor.style.top;st.appendChild(cfg);}n.appendChild(st);(p.transformer3p?transformer3pTerms(e,p):(p.terms||[])).forEach(t=>n.appendChild(renderTerm(e,t)));}
 
   let motorVisualClock={raf:0,last:0,angle:new Map()};
   function stopMotorVisualLoop(){if(motorVisualClock.raf){cancelAnimationFrame(motorVisualClock.raf);motorVisualClock.raf=0;}motorVisualClock.last=0;}
@@ -4067,8 +4094,13 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
     rotors.forEach(rotor=>{
       const id=String(rotor.dataset.motorId||rotor.closest('.device')?.dataset.id||''),e=byId.get(id);if(!e)return;
       const hz=Math.max(0,Number(e.motorVisualHz??e.motorFrequency)||0),dir=e.motorDirection==='left'?-1:1;let a=Number(motorVisualClock.angle.get(id))||0;
-      const trail=hz<7?'0':hz<22?'1':hz<38?'2':hz<53?'3':'4';
-      if(rotor.dataset.trail!==trail)rotor.dataset.trail=trail;
+      // Only repaint the wake when the simulated speed changes.
+      const level=Math.min(60,Math.round(hz));
+      if(rotor.dataset.trail!==String(level)){
+        rotor.dataset.trail=String(level);
+        rotor.style.setProperty('--motion',String(Math.min(1,level/50)));
+        rotor.style.setProperty('--wake',(320-4.9*level)+'deg');
+      }
       // Compress overspeed visually to keep the index readable beyond 60 Hz.
       const visualHz=hz<=60?hz:60+24*(hz-60)/(hz-36);
       a=(a+dir*dt*visualHz*degreesPerHz)%360;motorVisualClock.angle.set(id,a);rotor.style.transform='translate3d(-50%,-50%,0) rotate('+a.toFixed(3)+'deg)';
@@ -8128,7 +8160,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   'use strict';
   if(window.__SIMUPLC_EDITOR_PREFS_V1__)return;window.__SIMUPLC_EDITOR_PREFS_V1__=true;
   const KEY='simuplc_control_editor_preferences_v1';
-  const DEFAULTS={motorAnimation:'balanced',theme:'light',darkCanvas:'graphite',gridStyle:'lines',gridSize:20,snapToGrid:false,wireDirect:true,wireBridges:true,alignmentGuides:true,segmentMagnet:true,terminalMagnet:true,wireDesign:'neutral',simColors:true,simManual:true,peDashes:true,wireLight:true,wireIntensity:50,wirePrintMode:'color',wireL1:'#d81c1c',wireL2:'#d79a22',wireL3:'#2563eb',wireN:'#126fbe',wirePE:'#159447',wireDCPlus:'#dc2626',wireDCMinus:'#334155'};
+  const DEFAULTS={motorDirectionVisible:true,motorConnectionVisible:true,motorAnimation:'balanced',theme:'light',darkCanvas:'graphite',gridStyle:'lines',gridSize:20,snapToGrid:false,wireDirect:true,wireBridges:true,alignmentGuides:true,segmentMagnet:true,terminalMagnet:true,wireDesign:'neutral',simColors:true,simManual:true,peDashes:true,wireLight:true,wireIntensity:50,wirePrintMode:'color',wireL1:'#d81c1c',wireL2:'#d79a22',wireL3:'#2563eb',wireN:'#126fbe',wirePE:'#159447',wireDCPlus:'#dc2626',wireDCMinus:'#334155'};
   const $=id=>document.getElementById(id);
   const goodColor=(v,f)=>/^#[0-9a-f]{6}$/i.test(String(v||''))?String(v):f;
   function load(){let p={};try{p=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(_){}const legacyTheme=p.theme;
@@ -8147,6 +8179,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       window.dispatchEvent(new Event('control-bridges'));
     }
     const root=document.documentElement,body=document.body;if(!body)return;body.classList.toggle('editor-theme-dark',prefs.theme==='dark');body.classList.remove('editor-theme-gray');body.dataset.darkCanvas=prefs.darkCanvas;
+    body.classList.toggle('hide-motor-direction',!prefs.motorDirectionVisible);
+    body.classList.toggle('hide-motor-connection',!prefs.motorConnectionVisible);
     body.classList.toggle('no-wire-light',prefs.wireLight===false);
     root.style.setProperty('--halo-strength',Math.min(100,Math.max(0,Number(prefs.wireIntensity)))/100);
     $('wireIntensity').disabled=prefs.wireLight===false;
@@ -8167,6 +8201,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     $('alignmentGuides').checked=prefs.alignmentGuides!==false;
     $('wireLight').checked=prefs.wireLight!==false;
     $('wireIntensity').value=prefs.wireIntensity;
+    $('motorDirectionVisible').checked=prefs.motorDirectionVisible;
+    $('motorConnectionVisible').checked=prefs.motorConnectionVisible;
     $('motorAnimation').value=prefs.motorAnimation;
     $('wireDesign').value=prefs.wireDesign;
     for(const k of ['simColors','simManual','peDashes'])$(k).checked=prefs[k];
@@ -8185,6 +8221,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     prefs.alignmentGuides=$('alignmentGuides').checked;
     prefs.wireLight=$('wireLight').checked;
     prefs.wireIntensity=Number($('wireIntensity').value);
+    prefs.motorDirectionVisible=$('motorDirectionVisible').checked;
+    prefs.motorConnectionVisible=$('motorConnectionVisible').checked;
     prefs.motorAnimation=$('motorAnimation').value;
     prefs.wireDesign=$('wireDesign').value;
     for(const k of ['simColors','simManual','peDashes'])prefs[k]=$(k).checked;
@@ -8195,7 +8233,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   }
   function show(){const m=$('editorSettingsModal');if(!m)return;syncForm();m.classList.add('show');m.setAttribute('aria-hidden','false');}
   function hide(){const m=$('editorSettingsModal');if(!m)return;m.classList.remove('show');m.setAttribute('aria-hidden','true');}
-  function bind(){apply();syncForm();const btn=$('editorSettingsBtn'),m=$('editorSettingsModal');if(btn)btn.addEventListener('click',show);if($('editorSettingsClose'))$('editorSettingsClose').addEventListener('click',hide);if($('editorSettingsDone'))$('editorSettingsDone').addEventListener('click',hide);if(m)m.addEventListener('pointerdown',ev=>{if(ev.target===m)hide();});['editorThemeSelect','editorDarkCanvasSelect','editorGridStyle','editorGridSize','segmentMagnet','wireDirect','wireBridges','alignmentGuides','editorSnapToGrid','terminalMagnet','motorAnimation','wireDesign','simColors','simManual','peDashes','wireLight','wireIntensity','wirePrintMode','wireColorL1','wireColorL2','wireColorL3','wireColorN','wireColorPE','wireColorDCPlus','wireColorDCMinus'].forEach(id=>{const el=$(id);if(el)el.addEventListener('input',readForm);});if($('editorSettingsReset'))$('editorSettingsReset').addEventListener('click',()=>{prefs=Object.assign({},DEFAULTS);save();window.SimuThemes.choose("original");});document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&m&&m.classList.contains('show'))hide();});}
+  function bind(){apply();syncForm();const btn=$('editorSettingsBtn'),m=$('editorSettingsModal');if(btn)btn.addEventListener('click',show);if($('editorSettingsClose'))$('editorSettingsClose').addEventListener('click',hide);if($('editorSettingsDone'))$('editorSettingsDone').addEventListener('click',hide);if(m)m.addEventListener('pointerdown',ev=>{if(ev.target===m)hide();});['editorThemeSelect','editorDarkCanvasSelect','editorGridStyle','editorGridSize','segmentMagnet','wireDirect','wireBridges','alignmentGuides','editorSnapToGrid','terminalMagnet','motorAnimation','motorDirectionVisible','motorConnectionVisible','wireDesign','simColors','simManual','peDashes','wireLight','wireIntensity','wirePrintMode','wireColorL1','wireColorL2','wireColorL3','wireColorN','wireColorPE','wireColorDCPlus','wireColorDCMinus'].forEach(id=>{const el=$(id);if(el)el.addEventListener('input',readForm);});if($('editorSettingsReset'))$('editorSettingsReset').addEventListener('click',()=>{prefs=Object.assign({},DEFAULTS);save();window.SimuThemes.choose("original");});document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&m&&m.classList.contains('show'))hide();});}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind,{once:true});else bind();
 })();
 </script>

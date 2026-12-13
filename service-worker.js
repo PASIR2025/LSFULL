@@ -1,4 +1,4 @@
-/* SimuPLC LSFULL 3.9.10 · animación de motores sin purgar datos. */
+/* SimuPLC LSFULL 3.9.11 · animación de motores sin purgar datos. */
 const CACHE_NAME = 'lsfull-storage-v1';
 const EDITOR_SHELL = [
   './assets/js/fbd/fbd-wiring-service.js','./assets/js/fbd/fbd-simulation-view.js',

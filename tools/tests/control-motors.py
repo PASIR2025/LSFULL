@@ -13,6 +13,18 @@ def motors():
         for j,pin in enumerate(t):
             data['wires'].append(dict(id=str(i)+pin,a=dict(e='s',t='L'+str(j+1)),b=dict(e=str(i),t=pin)))
     return data
+def star_delta():
+    data=motors()
+    for e in data['elements'][1:]:
+        e['type']='motor_3p_6wire'
+    for wire in data['wires']:
+        wire['b']['t']+='1'
+    for i,pairs in enumerate([['U2 V2','V2 W2'],['U1 W2','V1 U2','W1 V2']]):
+        for pair in pairs:
+            a,b=pair.split()
+            data['wires'].append(dict(id=str(i)+a+b,a=dict(e=str(i),t=a),b=dict(e=str(i),t=b)))
+    return data
+
 def check(b,width):
     p=b.new_page(viewport=dict(width=width,height=850),has_touch=width<1000,is_mobile=width<1000,service_workers='block')
     p.context.route('**/*',lambda r:r.continue_() if r.request.url.startswith(url) else r.abort())
@@ -48,6 +60,26 @@ def check(b,width):
     p.wait_for_selector('.motor-running .motor-direction',timeout=3500)
     assert not errors
     print(width,'single phase OK')
+    ev('runBtn.click()')
+    suite['load'](p,star_delta())
+    ev('runBtn.click()')
+    p.wait_for_timeout(900)
+    for mode in ['star','delta']:
+        assert p.locator(f'.motor-connection-symbol[data-mode={mode}]:visible').count()==1,ev("SimuPLCControlEditor.getState().elements.map(e=>[e.motorConnection,e.motorRunning])")
+    assert p.locator('.inner-arc:visible').count()==2
+    if width==1366:
+        for theme in ['light','deep']:
+            suite['theme'](p,theme)
+            p.wait_for_timeout(300)
+            for i in range(2):
+                p.locator('.motor-device').nth(i).screenshot(path=f'/tmp/{theme}{i}.png')
+    for key,sel in [('motorDirectionVisible','.motor-direction'),('motorConnectionVisible','.motor-connection-symbol')]:
+        suite['setpref'](p,key,False)
+        assert not p.locator(sel+':visible').count()
+        suite['setpref'](p,key,True)
+        assert p.locator(sel+':visible').count()==2
+    assert not errors
+    print(width,'star, delta and preferences OK')
     p.close()
 if __name__=='__main__':
     with sync_playwright() as pw:
