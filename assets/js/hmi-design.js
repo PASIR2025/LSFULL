@@ -41,24 +41,4 @@
     host.querySelector('.hmi-library-scroll').scrollTop = 0;
   });
 
-  const more = host.querySelector('#hmiMore');
-  const tools = host.querySelector('#hmiTools');
-  function show(open) {
-    tools.hidden = !open;
-    more.setAttribute('aria-expanded', String(open));
-  }
-  more.onclick = () => show(tools.hidden);
-  document.addEventListener('pointerdown', e => {
-    if (!tools.hidden && !tools.contains(e.target) && !more.contains(e.target)) show(false);
-  }, true);
-  host.addEventListener('keydown', e => {
-    if (!tools.hidden && e.key === 'Escape') {
-      show(false);
-      more.focus();
-    }
-  });
-  tools.addEventListener('click', e => {
-    if (e.target.closest('button') && !e.target.closest('#hmiSurface')) show(false);
-  });
-  host.querySelector('#hmiLibraryToggleBtn').addEventListener('click', () => host.classList.remove('hmi-settings-open'));
 })();

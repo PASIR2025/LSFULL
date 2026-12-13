@@ -6,7 +6,7 @@
  background:var(--panel)!important;color:var(--ink)!important;border-color:var(--edge)!important
 }
 #hmiHost #hmiTools:not([hidden]){
- display:grid!important;gap:10px;position:fixed;right:10px;top:65px;z-index:99999;
+ display:grid!important;gap:10px;position:fixed;left:clamp(8px,var(--menu-x,8px),100vw - 350px);top:65px;z-index:999995;
  width:min(340px,94vw);padding:16px;max-height:calc(100dvh - 80px);overflow:auto;
  border:1px solid;border-radius:14px;box-shadow:0 14px 35px #0007
 }
@@ -84,7 +84,7 @@
  #hmiHost .hmi-app-shell.operation-mode #hmiStopBtn{order:-1}
 }
 #hmiHost #hmiPalette button[data-hmi-add][hidden]{display:none!important}
-#hmiHost .hmi-editor-toolbar #hmiTools:not([hidden]){
+#hmiHost .hmi-app-shell #hmiTools:not([hidden]){
  display:flex!important;flex-direction:column!important;align-items:stretch!important;
  width:min(340px,94vw)!important;box-sizing:border-box!important;height:auto!important
 }
@@ -146,3 +146,7 @@
 #hmiHost #hmiSurface :is(output,#hmiGrow){font:13px/1.45 system-ui;white-space:normal}
 #hmiHost #hmiSurface output{color:#ffcc91}
 #hmiHost #hmiSurface output:empty{display:none}
+
+#hmiHost #hmiMore[aria-expanded=true]{background:#164b42!important;color:var(--accent)!important}
+#hmiHost #hmiTools{max-height:calc(100vh - 80px);max-height:calc(100dvh - 80px);overscroll-behavior:contain;touch-action:pan-y}
+#hmiHost #hmiTools > button{display:block!important}

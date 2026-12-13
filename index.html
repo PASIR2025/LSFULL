@@ -3789,6 +3789,11 @@ body.mode-control #editorSelectBtn{display:none!important}
 </select>
 </label>
 <button class="hmi-toolbar-btn" type="button" id="hmiMore" aria-expanded="false" aria-controls="hmiTools" aria-label="Configuración HMI" title="Configuración HMI">⚙</button>
+<button class="hmi-toolbar-btn hmi-stop-btn" id="hmiStopBtn" type="button">⏸ Pausa</button>
+<button class="hmi-toolbar-btn" id="hmiToggleUiBtn" title="Pantalla completa" aria-label="Pantalla completa" type="button">⛶ Pantalla HMI</button>
+<div class="hmi-plan-badge free" id="hmiPlanBadge" title="Plan HMI activo">HMI FREE</div>
+<div class="hmi-connection-badge offline" id="hmiConnectionBadge"><span></span> Simulación detenida</div>
+</div>
 <div id="hmiTools" hidden>
 <strong>Área de trabajo</strong>
 <form id="hmiSurface">
@@ -3846,11 +3851,6 @@ body.mode-control #editorSelectBtn{display:none!important}
 <button class="hmi-toolbar-btn hmi-io-connect-btn" id="hmiIoConnectBtn" type="button">🔌 Conectar</button>
 <button class="hmi-toolbar-btn hmi-io-settings-btn" id="hmiIoSettingsBtn" title="Configurar comunicación" type="button">⚙</button>
 <div class="hmi-io-badge simulation" id="hmiIoBadge"><span></span> Simulación</div>
-</div>
-<button class="hmi-toolbar-btn hmi-stop-btn" id="hmiStopBtn" type="button">⏸ Pausa</button>
-<button class="hmi-toolbar-btn" id="hmiToggleUiBtn" title="Pantalla completa" aria-label="Pantalla completa" type="button">⛶ Pantalla HMI</button>
-<div class="hmi-plan-badge free" id="hmiPlanBadge" title="Plan HMI activo">HMI FREE</div>
-<div class="hmi-connection-badge offline" id="hmiConnectionBadge"><span></span> Simulación detenida</div>
 </div>
 <button type="button" hidden id="hmiCancelPlacement"></button>
 <div class="hmi-editor-layout">
@@ -20112,7 +20112,32 @@ body.mode-hmi #hmiHost{top:0!important}
       if(!resolution.value)resolution.value='custom';
       fields();
     }
-    get('More').addEventListener('click',refresh);
+    // Settings belong to the integrated HMI, independently of the library script.
+    const more=get('More'),tools=get('Tools');
+    function showSettings(open){
+      if(open){
+        dom.palette.classList.remove('open');
+        refresh();
+        tools.style.setProperty('--menu-x',Math.round(more.getBoundingClientRect().left)+'px');
+      }
+      tools.hidden=!open;
+      more.setAttribute('aria-expanded',String(open));
+      if(open)tools.scrollTop=0;
+    }
+    more.onclick=()=>showSettings(tools.hidden);
+    document.addEventListener('pointerdown',ev=>{
+      if(!tools.hidden&&!tools.contains(ev.target)&&!more.contains(ev.target))showSettings(false);
+    },true);
+    document.addEventListener('keydown',ev=>{
+      if(ev.key==='Escape'&&!tools.hidden){
+        showSettings(false);
+        more.focus();
+      }
+    });
+    tools.addEventListener('click',ev=>{
+      if(ev.target.closest('button')&&!ev.target.closest('#hmiSurface'))showSettings(false);
+    });
+    dom.libraryToggle.addEventListener('click',()=>dom.host.classList.remove('hmi-settings-open'));
     mode.onchange=resolution.onchange=fields;
     get('GrowX').onclick=()=>{growArea(800,0);fields();};
     get('GrowY').onclick=()=>{growArea(0,600);fields();};
@@ -20147,7 +20172,7 @@ body.mode-hmi #hmiHost{top:0!important}
         view.scrollTo(restore?.x||0,restore?.y||0);
         persist();
       }
-      get('More').click();
+      showSettings(false);
     };
   }
   function currentZoom(){
@@ -23196,7 +23221,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <script src="./assets/js/fbd/fbd-groups.js"></script>
 <link rel="stylesheet" href="./assets/css/edit-tools.css">
 <script src="./assets/js/shared/edit-history.js"></script>
-<link rel="stylesheet" href="./assets/css/hmi-design.css">
-<script src="./assets/js/hmi-design.js"></script>
+<link rel="stylesheet" href="./assets/css/hmi-design.css?v=412b">
+<script src="./assets/js/hmi-design.js?v=412b"></script>
 </body>
 </html>
