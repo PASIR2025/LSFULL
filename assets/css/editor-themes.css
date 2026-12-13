@@ -62,3 +62,10 @@ html.night-sheet body.mode-fbd #canvas{background:var(--shared-panel)!important}
 #wires .fbd-outline,#wires .fbd-crest{pointer-events:none!important}
 @media print{.fbd-outline{display:none}}
 body.mode-fbd #wires :is(.wire-hit,.wire-path){touch-action:none}
+
+#firstThemeTip{position:fixed;display:flex;align-items:center;z-index:11900;max-width:calc(100vw - 16px);border:1px solid #68eac5;border-radius:13px;background:#103e39;box-shadow:0 5px 16px #0004}
+#firstThemeTip.points-up::before{content:"";position:absolute;top:-8px;left:var(--point);width:13px;height:13px;background:#103e39;border:solid #68eac5;border-width:1px 0 0 1px;transform:translateX(-50%) rotate(45deg)}
+#firstThemeTip button{cursor:pointer;font:600 14px system-ui;color:white;background:none;border:0;min-height:44px;padding:0 12px}
+#firstThemeTip button:last-child{border-left:1px solid #ffffff40;font-size:21px;min-width:44px;color:#94f5dc}
+#firstThemeTip span{color:#94f5dc}
+@media print{#firstThemeTip{display:none}}

@@ -21,12 +21,13 @@
       if(old==='dark')return 'graphite';
       if(valid(old))return old;
     }catch(_){}
-    return 'original';
+    return null;
   }
-  let current=initial();
+  const savedTheme=initial();
+  let current=savedTheme||'graphite';
   // Preserve a legacy FBD choice even if Control later saves unrelated settings.
   try{
-    if(!valid(localStorage.getItem(key))&&current!=='original')localStorage.setItem(key,current);
+    if(savedTheme&&!valid(localStorage.getItem(key)))localStorage.setItem(key,current);
   }catch(_){}
   let lastStyle;
   function hostStyle(){
@@ -67,13 +68,50 @@
       if(frame)frame.contentWindow.postMessage({type:'simuplc-theme',id},location.origin);
     }
   }
+  function firstThemeTip(open){
+    const settings=document.getElementById('editorSettingsBtn');
+    if(savedTheme||!settings)return;
+    const observer=new IntersectionObserver(entries=>{
+      if(!entries.some(entry=>entry.isIntersecting))return;
+      observer.disconnect();
+      try{
+        if(localStorage.getItem(key))return;
+        localStorage.setItem(key,current);
+      }catch(_){return;}
+      const tip=document.createElement('div');
+      tip.id='firstThemeTip';
+      tip.innerHTML='<button type="button">Puedes cambiar el tema aquí <span aria-hidden="true">→ 🎨</span></button><button type="button" aria-label="Cerrar ayuda">×</button>';
+      document.body.append(tip);
+      const toolbar=document.getElementById('toolbar');
+      function position(){
+        const r=settings.getBoundingClientRect(), center=r.left+r.width/2;
+        const visible=r.left>=0&&r.right<=innerWidth;
+        const left=Math.max(8,Math.min(innerWidth-tip.offsetWidth-8,(visible?center:innerWidth/2)-tip.offsetWidth/2));
+        tip.style.left=left+'px';
+        tip.style.top=toolbar.getBoundingClientRect().bottom+12+'px';
+        tip.style.setProperty('--point',center-left+'px');
+        tip.classList.toggle('points-up',visible);
+      }
+      const events=new AbortController();
+      const opts={signal:events.signal};
+      function close(){events.abort();tip.remove();}
+      tip.firstChild.onclick=()=>{close();open.click();};
+      tip.lastChild.onclick=close;
+      document.addEventListener('pointerdown',e=>{if(!tip.contains(e.target))close();},{...opts,capture:true});
+      document.addEventListener('keydown',e=>{if(e.key==='Escape')close();},opts);
+      toolbar.addEventListener('scroll',position,opts);
+      window.addEventListener('resize',position,opts);
+      position();
+    });
+    observer.observe(document.getElementById('toolbar'));
+  }
   window.SimuThemes={choose,get id(){return current;}};
   addEventListener('message',e=>{
     if(e.origin===location.origin&&e.source===parent&&e.data?.type==='simuplc-theme'&&valid(e.data.id)&&current!==e.data.id)apply(e.data.id);
   });
   addEventListener('lsfull:storage',e=>{
     if(e.detail.key!==key)return;
-    const id=initial();
+    const id=initial()||'graphite';
     if(id!==current)apply(id);
   });
   document.addEventListener('DOMContentLoaded',()=>{
@@ -105,5 +143,6 @@
       menu.querySelector('[aria-pressed=true]').focus();
     };
     apply(current);
+    firstThemeTip(btn);
   });
 })();
