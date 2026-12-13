@@ -101,3 +101,34 @@
 #hmiHost #hmiPalette.open #hmiPaletteCloseBtn{display:block!important}
 #hmiHost #hmiPalette #hmiFind{flex-shrink:0}
 #hmiHost #hmiPalette #hmiFind::placeholder{color:#a6bbcc}
+
+/* One simulation toggle. Keep the original design action for integrations. */
+#hmiHost .hmi-mode-switch #hmiDesignModeBtn,
+#hmiHost .hmi-mode-switch #hmiOperateModeBtn::after,
+#hmiHost .operation-mode #hmiLibraryToggleBtn,
+#hmiHost .operation-mode #hmiOpenSettingsBtn,
+#hmiHost .operation-mode .hmi-program-field,
+#hmiHost .operation-mode #hmiTools .hmi-template-field,
+#hmiHost .operation-mode #hmiTools #hmiApplyTemplateBtn{display:none!important}
+#hmiHost .hmi-editor-toolbar .hmi-mode-switch #hmiOperateModeBtn{
+ background:#07dba1!important;color:#09271f!important;border:0!important;
+ width:auto!important;min-width:66px!important;font:bold 14px system-ui!important}
+#hmiHost .hmi-editor-toolbar .hmi-mode-switch #hmiOperateModeBtn.active{
+ background:#ec4957!important;color:white!important}
+#hmiHost .hmi-editor-toolbar #hmiMore[aria-controls]{font-size:20px!important;min-width:40px!important}
+#hmiHost #hmiTools .hmi-framing{display:grid;grid-template-columns:auto auto 42px 42px;gap:4px}
+#hmiHost #hmiTools .hmi-framing button,#hmiHost #hmiCancelPlacement{
+ background:#193c43;color:#7dfad8;border:1px solid #32766e;border-radius:9px;
+ min-height:42px;cursor:pointer;font:bold 13px system-ui}
+#hmiHost #hmiTools label:has(#hmiSnap){display:flex!important;align-items:center}
+#hmiHost #hmiSnap{accent-color:var(--accent);width:18px;height:18px}
+#hmiHost #hmiCancelPlacement:not([hidden]){
+ position:absolute;top:68px;left:50%;transform:translateX(-50%);z-index:500;
+ padding:0 14px;white-space:nowrap;max-width:95vw}
+#hmiHost.hmi-placing #hmiCanvas{cursor:crosshair}
+#hmiHost #hmiCanvasStage{overflow:clip}
+#hmiHost .operation-mode .hmi-editor-layout{display:block!important}
+#hmiHost .operation-mode #hmiViewport{height:100%!important}
+#hmiHost .hmi-editor-toolbar #hmiToggleUiBtn{font-size:0!important;width:42px!important;min-width:42px!important;padding:0!important}
+#hmiHost .hmi-editor-toolbar #hmiToggleUiBtn::after{content:'⛶'!important;font-size:20px!important}
+#hmiHost.hmi-placing .hmi-app-shell #hmiOpenSettingsBtn{display:none!important}

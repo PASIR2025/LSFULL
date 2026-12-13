@@ -1,4 +1,4 @@
-/* SimuPLC LSFULL 3.9.13 · Grafito y motores sin purgar datos. */
+/* SimuPLC LSFULL HMI 4.1.1 · Vista y colocación. */
 const CACHE_NAME = 'lsfull-storage-v1';
 const EDITOR_SHELL = [
   './assets/css/hmi-design.css','./assets/js/hmi-design.js',
