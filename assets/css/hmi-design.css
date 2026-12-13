@@ -1,0 +1,103 @@
+/* Scoped overrides for the integrated editor's legacy inline styles. */
+#hmiHost {--panel:#19232e;--edge:#354657;--ink:#e4eef6;--accent:#50e8be;color-scheme:dark}
+#hmiHost .hmi-app-shell .hmi-editor-toolbar,
+#hmiHost .hmi-app-shell .hmi-editor-layout,
+#hmiHost #hmiProperties,#hmiHost #hmiPalette,#hmiHost #hmiTools {
+ background:var(--panel)!important;color:var(--ink)!important;border-color:var(--edge)!important
+}
+#hmiHost #hmiTools:not([hidden]){
+ display:grid!important;gap:10px;position:fixed;right:10px;top:65px;z-index:99999;
+ width:min(340px,94vw);padding:16px;max-height:calc(100dvh - 80px);overflow:auto;
+ border:1px solid;border-radius:14px;box-shadow:0 14px 35px #0007
+}
+#hmiHost #hmiTools label{display:grid!important;gap:6px;color:var(--ink)!important}
+#hmiHost #hmiTools select{width:100%!important;max-width:100%!important}
+#hmiHost #hmiTools .hmi-toolbar-separator,
+#hmiHost #hmiTools[hidden],#hmiHost #hmiPalette [hidden],#hmiHost #hmiPropertyForm [hidden]{display:none!important}
+#hmiHost #hmiPalette,#hmiHost #hmiProperties{padding:12px!important;box-sizing:border-box;backdrop-filter:none!important}
+#hmiHost .hmi-side-panel .hmi-panel-head{background:var(--panel)!important;position:sticky;top:-12px;z-index:4;padding:12px 0!important}
+#hmiHost .hmi-side-panel .hmi-panel-title,#hmiHost #hmiProperties label,#hmiHost #hmiNoSelection,
+#hmiHost #hmiProperties .hmi-property-help,#hmiHost #hmiProperties .hmi-size-note{color:#c8d8e6!important;background:none!important}
+#hmiHost #hmiPropertiesCloseBtn{width:auto!important;padding:0 10px!important;color:var(--accent)!important;background:#123d39!important}
+#hmiHost #hmiPalette .hmi-library-category{background:none!important;margin:6px 0!important;padding:0!important}
+#hmiHost #hmiPalette .hmi-library-category button{
+ text-align:left;width:100%;white-space:normal;border:0;border-top:1px solid var(--edge);
+ color:#c5d7e6;background:none;min-height:38px;font:bold 13px system-ui;cursor:pointer
+}
+#hmiHost .hmi-library-category button:before{content:'▸  '}
+#hmiHost .hmi-library-category button[aria-expanded=true]:before{content:'▾  '}
+#hmiHost .hmi-library-category button:after{content:' · ' attr(data-count);color:var(--accent)}
+#hmiHost #hmiPalette .hmi-library-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}
+#hmiHost #hmiPalette button[data-hmi-add]{background:#223141!important;border:1px solid #354657!important;border-radius:10px!important;color:var(--ink)!important;min-height:70px!important;width:100%!important}
+#hmiHost #hmiPalette button[data-hmi-add] span{color:var(--ink)!important;white-space:normal!important;overflow-wrap:anywhere;font-size:11px!important}
+#hmiHost #hmiPalette button[data-hmi-add] b{color:var(--accent)!important}
+#hmiHost #hmiPalette button[data-hmi-add]:is(:hover,:focus-visible){border-color:var(--accent)!important;background:#15463f!important}
+#hmiHost #hmiProperties .hmi-special-properties{background:none!important;border:none!important;padding:0!important}
+#hmiHost #hmiProperties :is(input:not([type=checkbox]),select),#hmiHost #hmiFind{
+ width:100%!important;min-width:0;box-sizing:border-box;background:#101a24!important;
+ color:var(--ink)!important;border:1px solid #405268!important;border-radius:8px!important;
+ min-height:40px;padding:8px!important;font:14px system-ui!important
+}
+#hmiHost #hmiProperties label{font:13px system-ui!important;margin:6px 0!important}
+#hmiHost #hmiCurrentType{color:var(--accent);font-size:16px}
+#hmiHost .hmi-section summary{border-top:1px solid var(--edge);padding:13px 0;cursor:pointer;font:bold 14px system-ui}
+#hmiHost #hmiViewport{background:#101821!important}
+#hmiHost #hmiCanvas .hmi-object.selected{outline:2px dashed var(--accent)!important;outline-offset:5px!important}
+@media(min-width:901px){
+ #hmiHost:not(.hmi-kiosk) .hmi-app-shell:not(.operation-mode) .hmi-editor-layout{
+ display:grid!important;grid-template-columns:216px minmax(0,1fr) 292px!important;grid-template-rows:minmax(0,1fr)!important}
+ #hmiHost:not(.hmi-kiosk) .hmi-app-shell:not(.operation-mode) :is(#hmiPalette,#hmiProperties){
+ position:relative!important;inset:auto!important;display:block!important;visibility:visible!important;opacity:1!important;
+ width:100%!important;max-width:none!important;height:100%!important;max-height:none!important;
+ transform:none!important;pointer-events:auto!important;overflow:auto!important;box-shadow:none!important}
+ #hmiHost #hmiPalette .hmi-library-scroll{height:auto!important;overflow:visible!important}
+ #hmiHost :is(#hmiOpenSettingsBtn,#hmiLibraryToggleBtn,#hmiPaletteCloseBtn){display:none!important}
+}
+@media(max-width:900px){
+ #hmiHost.hmi-settings-open.hmi-has-selection #hmiProperties{
+ position:fixed!important;inset:auto 0 0!important;width:100%!important;max-width:none!important;
+ height:49dvh!important;max-height:none!important;z-index:999990!important;border-radius:18px 18px 0 0!important;
+ padding-bottom:calc(84px + env(safe-area-inset-bottom))!important}
+ #hmiHost #hmiPalette.open{width:min(305px,90vw)!important;z-index:999980!important;overflow:auto!important;padding-bottom:85px!important}
+ #hmiHost #hmiPalette .hmi-library-scroll{height:auto!important;overflow:visible!important}
+ #hmiHost #hmiProperties :is(input:not([type=checkbox]),select),#hmiHost #hmiFind{font-size:16px!important}
+}
+#hmiHost #hmiPalette button[data-hmi-add]{
+ display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;
+ gap:5px!important;padding:8px 3px!important
+}
+#hmiHost #hmiPalette button[data-hmi-add] b{background:#123b3c!important}
+#hmiHost #hmiPalette button[data-hmi-add] span{text-align:center!important}
+#hmiHost #hmiCanvas{
+ background:#1b2a38 radial-gradient(#334758 1px,transparent 1.4px) 0 0/20px 20px!important;
+ border:2px solid #476077!important;box-shadow:0 10px 24px #0003!important
+}
+#hmiHost #hmiCanvas .hmi-object-label{color:#edf6ff!important;text-shadow:0 1px 2px #101923!important}
+#hmiHost .hmi-mode-switch button.active{background:#164b42!important;color:var(--accent)!important;border-color:#309f88!important}
+#hmiHost .hmi-editor-toolbar #hmiStopBtn[hidden],#hmiHost .hmi-editor-toolbar .simuplc-hidden-editor-sources{display:none!important}
+#hmiHost #hmiProperties .hmi-panel-head{top:-12px!important}
+#hmiHost #hmiPropertiesCloseBtn{border-radius:8px!important;font:600 14px system-ui!important}
+@media(max-width:650px){
+ #hmiHost .hmi-editor-toolbar #hmiProgramSource{min-width:66px!important;width:70px!important}
+ #hmiHost .hmi-editor-toolbar :is(#hmiEditorSelectBtn,#hmiMore,#hmiDesignModeBtn,#hmiOperateModeBtn){
+ min-width:0!important;width:auto!important;padding:0 7px!important;font-size:12px!important}
+ #hmiHost .hmi-app-shell.operation-mode #hmiStopBtn{order:-1}
+}
+#hmiHost #hmiPalette button[data-hmi-add][hidden]{display:none!important}
+#hmiHost .hmi-editor-toolbar #hmiTools:not([hidden]){
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;
+ width:min(340px,94vw)!important;box-sizing:border-box!important;height:auto!important
+}
+#hmiHost #hmiTools > :is(label,button){
+ position:static!important;flex:none!important;width:100%!important;max-width:100%!important;
+ font:14px system-ui!important;height:auto!important;min-height:42px!important
+}
+#hmiHost #hmiTools #hmiIoConnectBtn::after{content:none!important}
+#hmiHost #hmiTools #hmiIoBadge{display:block!important}
+#hmiHost #hmiCanvas .hmi-object-label{background:#152536!important;border-radius:5px}
+#hmiHost #hmiCanvas .hmi-text-hit{color:#162a40}
+#hmiHost #hmiNoSelection:not([hidden]){display:block!important;padding:16px 0;line-height:1.5}
+#hmiHost:not(.hmi-has-selection) #hmiPropertiesCloseBtn{display:none!important}
+#hmiHost #hmiPalette.open #hmiPaletteCloseBtn{display:block!important}
+#hmiHost #hmiPalette #hmiFind{flex-shrink:0}
+#hmiHost #hmiPalette #hmiFind::placeholder{color:#a6bbcc}

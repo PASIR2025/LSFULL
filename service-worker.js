@@ -1,6 +1,7 @@
 /* SimuPLC LSFULL 3.9.13 · Grafito y motores sin purgar datos. */
 const CACHE_NAME = 'lsfull-storage-v1';
 const EDITOR_SHELL = [
+  './assets/css/hmi-design.css','./assets/js/hmi-design.js',
   './assets/js/fbd/fbd-wiring-service.js','./assets/js/fbd/fbd-simulation-view.js',
   './assets/js/fbd/fbd-labels.js','./assets/js/fbd/fbd-groups.js',
   './assets/css/edit-tools.css','./assets/js/shared/edit-history.js',
