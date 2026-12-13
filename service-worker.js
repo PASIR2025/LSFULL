@@ -1,4 +1,4 @@
-/* SimuPLC LSFULL HMI 4.1.1 · Vista y colocación. */
+/* SimuPLC LSFULL HMI 4.1.2 · Pantallas y procesos. */
 const CACHE_NAME = 'lsfull-storage-v1';
 const EDITOR_SHELL = [
   './assets/css/hmi-design.css','./assets/js/hmi-design.js',

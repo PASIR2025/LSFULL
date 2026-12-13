@@ -132,3 +132,17 @@
 #hmiHost .hmi-editor-toolbar #hmiToggleUiBtn{font-size:0!important;width:42px!important;min-width:42px!important;padding:0!important}
 #hmiHost .hmi-editor-toolbar #hmiToggleUiBtn::after{content:'⛶'!important;font-size:20px!important}
 #hmiHost.hmi-placing .hmi-app-shell #hmiOpenSettingsBtn{display:none!important}
+
+#hmiHost #hmiTools #hmiSurface{display:grid;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--edge)}
+#hmiHost #hmiTools #hmiSurface [hidden],#hmiHost .operation-mode #hmiTools #hmiSurface{display:none!important}
+#hmiHost #hmiSurface :is(button,input,select){
+  width:100%!important;min-width:0!important;min-height:41px;padding:8px;box-sizing:border-box;
+  border:1px solid #435568;border-radius:8px;background:#101b28;color:#edf7ff;font:14px system-ui}
+#hmiHost #hmiSurface button{cursor:pointer}
+#hmiHost #hmiSurface button[type=submit]{background:#14594e;color:#92ffe3;font-weight:bold}
+#hmiHost #hmiSurface button:disabled{opacity:.45;cursor:default}
+#hmiHost #hmiDimensions,#hmiHost #hmiGrow div{display:flex;gap:6px;margin-top:8px}
+#hmiHost #hmiSurface label{font:13px system-ui;min-width:0}
+#hmiHost #hmiSurface :is(output,#hmiGrow){font:13px/1.45 system-ui;white-space:normal}
+#hmiHost #hmiSurface output{color:#ffcc91}
+#hmiHost #hmiSurface output:empty{display:none}

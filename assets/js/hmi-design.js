@@ -58,7 +58,7 @@
     }
   });
   tools.addEventListener('click', e => {
-    if (e.target.closest('button')) show(false);
+    if (e.target.closest('button') && !e.target.closest('#hmiSurface')) show(false);
   });
   host.querySelector('#hmiLibraryToggleBtn').addEventListener('click', () => host.classList.remove('hmi-settings-open'));
 })();
