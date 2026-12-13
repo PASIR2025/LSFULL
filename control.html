@@ -948,14 +948,18 @@ left:calc(50% + 3px);
 /* === SimuPLC VFD V3 · motor dinámico, control LOCAL/EXTERNO y rampas === */
 /* Unequal sectors and a single index keep the shaft readable on video. */
 .motor-rotor{width:48%!important;border:2px solid #08765f!important;border-radius:50%!important;background:conic-gradient(from -22deg,#049668 0 57deg,transparent 57deg 119deg,#188c7680 119deg 149deg,transparent 149deg 222deg,#188c7659 222deg 245deg,transparent 245deg)!important;box-shadow:inset 0 0 0 2px #ffffffb0!important}
-.motor-tail{position:absolute;inset:0;border-radius:50%;background:conic-gradient(transparent 257deg,#10b981 352deg,transparent 352deg);mask-image:radial-gradient(transparent 47%,black 49%);opacity:0}
+.motor-tail{position:absolute;inset:0;border-radius:50%;background:conic-gradient(transparent var(--trail-start,290deg),#07966f 352deg,transparent 352deg);mask-image:radial-gradient(transparent 42%,black 48%);opacity:0}
 .motor-left .motor-tail{transform:scaleX(-1)}
-.motor-running .motor-rotor[data-trail="1"] .motor-tail{opacity:.22}
-.motor-running .motor-rotor[data-trail="2"] .motor-tail{opacity:.47}
-.motor-running .motor-rotor[data-trail="3"] .motor-tail{opacity:.76}
-.motor-direction{display:none;position:absolute;transform:translate(42%,-234%);width:16%;aspect-ratio:1;pointer-events:none;z-index:5;color:white;background:#065f50;border:1px solid white;border-radius:50%}
+.motor-running .motor-rotor[data-trail="1"] .motor-tail{opacity:.28}
+.motor-running .motor-rotor[data-trail="2"] .motor-tail{opacity:.57;--trail-start:240deg}
+.motor-running .motor-rotor[data-trail="3"] .motor-tail{opacity:.81;--trail-start:195deg}
+.motor-running .motor-rotor[data-trail="4"] .motor-tail{opacity:.96;--trail-start:140deg}
+.motor-direction{display:none;position:absolute;transform:translate(-50%,-50%);width:90%;aspect-ratio:1;pointer-events:none;z-index:5;color:#007759}
+.motor-direction svg{display:block;width:100%;height:100%}
+body.editor-theme-dark .motor-direction{color:#50edbb}
+.motor-direction.inner-arc{width:66%}
 .simulating .motor-running .motor-direction{display:block}
-.motor-left .motor-direction{transform:translate(42%,-234%) scaleX(-1)}
+.motor-left .motor-direction{transform:translate(-50%,-50%) scaleX(-1)}
 .motor-rotor::before{content:"";position:absolute;left:50%;top:50%;width:26%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:#ecfdf5;border:2px solid #047857;box-shadow:0 0 0 2px rgba(255,255,255,.72)}
 .motor-rotor::after{content:""!important;position:absolute!important;left:50%!important;top:3%!important;right:auto!important;width:12%!important;height:30%!important;transform:translateX(-50%)!important;border:0!important;border-radius:4px!important;background:#ffdc56!important;box-shadow:0 0 0 1px #064e3b!important}
 .simulating .device.motor-running .motor-rotor{display:block;animation-timing-function:linear!important;animation-iteration-count:infinite!important}
@@ -4045,7 +4049,9 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
     const direction=mk('div','motor-direction');
     direction.style.left=rotor.style.left;
     direction.style.top=rotor.style.top;
-    direction.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-3 7M14 10l6 2 1-6"/></svg>';
+    // Keep the arc inside the housing when terminals exit below.
+    if(p.terms.some(t=>t.y>rc.y))direction.classList.add('inner-arc');
+    direction.innerHTML='<svg viewBox="0 0 100 100" aria-hidden="true" fill="currentColor"><path d="M85 78.28 A45 45 0 0 1 18.5 82.14" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round"/><path d="M13.5 76.3 L23.8 81.2 L17.2 87 Z"/></svg>';
     st.append(rotor,direction);const cfg=mk('div','motor-connection-symbol',e.motorConnection==='TRIÁNGULO'?'△':e.motorConnection==='ESTRELLA'?'Y':'');cfg.style.left=rotor.style.left;cfg.style.top=rotor.style.top;st.appendChild(cfg);}n.appendChild(st);(p.transformer3p?transformer3pTerms(e,p):(p.terms||[])).forEach(t=>n.appendChild(renderTerm(e,t)));}
 
   let motorVisualClock={raf:0,last:0,angle:new Map()};
@@ -4056,15 +4062,15 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
     if(!rotors.length){motorVisualClock.last=0;return;}
     const now=Number(ts)||performance.now(),dt=Math.min(.1,Math.max(0,(now-(motorVisualClock.last||now))/1000));motorVisualClock.last=now;
     const speed=window.__simuplcEditorPrefs?.motorAnimation;
-    const degreesPerHz=speed==='slow'?8:speed==='fast'?24:12;
+    const degreesPerHz=speed==='slow'?12:speed==='fast'?28:20;
     const byId=new Map(state.elements.map(e=>[String(e.id),e]));
     rotors.forEach(rotor=>{
       const id=String(rotor.dataset.motorId||rotor.closest('.device')?.dataset.id||''),e=byId.get(id);if(!e)return;
       const hz=Math.max(0,Number(e.motorVisualHz??e.motorFrequency)||0),dir=e.motorDirection==='left'?-1:1;let a=Number(motorVisualClock.angle.get(id))||0;
-      const trail=hz<7?'0':hz<22?'1':hz<42?'2':'3';
+      const trail=hz<7?'0':hz<22?'1':hz<38?'2':hz<53?'3':'4';
       if(rotor.dataset.trail!==trail)rotor.dataset.trail=trail;
       // Compress overspeed visually to keep the index readable beyond 60 Hz.
-      const visualHz=hz<=60||speed==="fast"?hz:60+24*(hz-60)/(hz-36);
+      const visualHz=hz<=60?hz:60+24*(hz-60)/(hz-36);
       a=(a+dir*dt*visualHz*degreesPerHz)%360;motorVisualClock.angle.set(id,a);rotor.style.transform='translate3d(-50%,-50%,0) rotate('+a.toFixed(3)+'deg)';
     });
     motorVisualClock.raf=requestAnimationFrame(motorVisualFrame);
