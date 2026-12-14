@@ -1,0 +1,41 @@
+#hmiHost :is(#beamSettings,#boxDock)[hidden]{display:none!important}
+#beamSettings label{min-width:0}
+#hmiHost #hmiCanvas :is(.hmi-object-box,.hmi-object-conveyor){
+  padding:0!important;border:0!important;background:none!important;box-shadow:none!important;overflow:visible!important
+}
+#hmiHost #hmiCanvas .hmi-object-box{z-index:20}
+#hmiHost #hmiCanvas .hmi-box-shape{
+  position:absolute;left:10%;top:15%;width:80%;height:70%;box-sizing:border-box;
+  background:linear-gradient(120deg,#ffdc98,#cf8f49);border:2px solid #75401d;
+  box-shadow:inset 0 3px #ffecc3,inset 0 -5px #955d28,0 5px 6px #0006;pointer-events:auto!important
+}
+#hmiCanvas .hmi-box-shape:before{left:43%;width:14%;background:linear-gradient(90deg,#ba7939,#f6c572,#c88840)}
+#hmiCanvas .hmi-box-shape:after{height:1px;background:#703d2199}
+#hmiCanvas .hmi-box-shape span{inset:12% 6% auto auto;width:28%;height:25%;border:3px solid ivory;background:repeating-linear-gradient(90deg,#372813 0 1px,ivory 1px 3px,#372813 3px 6px,ivory 6px 7px)}
+#hmiCanvas .hmi-box-shape i:before{content:'↑↑';position:absolute;bottom:12%;left:8%;font:bold 15px Arial;color:#633c1c}
+#hmiHost #hmiCanvas .hmi-conveyor-frame{
+  position:absolute;left:0;top:20%;width:100%;height:60%;overflow:visible;border:0;
+  background:linear-gradient(#536675,#f3fafc 4%,#8da1ae 9%,#293c4a 13% 87%,#bacbd4 91%,#6b8494 96%,#213240);
+  box-shadow:0 4px 8px #07142188,inset 0 0 0 2px #163042;pointer-events:auto!important
+}
+#hmiHost #hmiCanvas .hmi-conveyor-belt{
+  inset:12% 0;border:0;border-radius:7px;background:
+    linear-gradient(#061624aa,transparent 23% 76%,#071620bb),
+    repeating-linear-gradient(90deg,#172b39 0 2px,#628195 2px 4px,#355364 4px 22px,#233847 22px 24px);
+  animation-duration:var(--belt-time)!important
+}
+#hmiCanvas .hmi-conveyor-frame:before,#hmiCanvas .hmi-conveyor-frame:after{
+  content:'';position:absolute;top:3%;height:94%;width:12px;z-index:1;border-radius:4px;
+  background:linear-gradient(#455762,#dfebf1 15%,#607b8d 25%,#a8bdca 70%,#304351 84%,#abb9c0);
+  box-shadow:0 0 0 1px #203744
+}
+#hmiCanvas .hmi-conveyor-frame:after{right:0}
+#hmiCanvas .hmi-conveyor-frame:before{left:0}
+#hmiHost #hmiCanvas .hmi-conveyor-sensor{z-index:2;border-radius:6px;font:700 13px monospace;padding:3px 7px;background:#102c40;color:#f5fbff}
+#hmiCanvas .hmi-conveyor-sensor:after{content:'';position:absolute;top:100%;left:50%;width:2px;transform:translateX(-50%);height:var(--beam-height);background:#ffa748;box-shadow:0 0 6px #ffaa48}
+#hmiCanvas .hmi-conveyor-sensor.active:after{background:#28f5af;box-shadow:0 0 7px #28f5af}
+#hmiHost #hmiCanvas .hmi-object-conveyor>:is(.hmi-object-label,.hmi-conveyor-state,.hmi-object-tags),#hmiHost #hmiCanvas .hmi-object-box>.hmi-object-label{
+  position:absolute!important;top:85%!important;left:50%!important;transform:translateX(-50%)!important;white-space:nowrap
+}
+#hmiHost #hmiCanvas .hmi-object-conveyor>.hmi-conveyor-state{left:26%!important}
+#hmiHost #hmiCanvas .hmi-object-conveyor>.hmi-object-tags{left:76%!important}

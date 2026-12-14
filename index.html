@@ -3926,6 +3926,18 @@ body.mode-control #editorSelectBtn{display:none!important}
 <strong id="hmiCurrentType"></strong>
 <label class="hmi-pin-control"><input type="checkbox" id="hmiPinned"> Fijar posición y tamaño</label>
 <label>Texto / nombre<input id="hmiPropLabel" type="text"/></label>
+<div id="boxDock" hidden>
+  <label>Banda de origen<select id="boxBelt"></select></label>
+  <label>Posición inicial del centro (%)<input id="boxPercent" type="number" min="0" max="100" step="0.1"/></label>
+</div>
+<div id="beamSettings" hidden>
+  <strong>Posición de sensores (%)</strong>
+  <div style="display:flex;gap:6px">
+    <label>S1<input id="beam25" type="number" min="0" max="100" step="0.1"/></label>
+    <label>S2<input id="beam50" type="number" min="0" max="100" step="0.1"/></label>
+    <label>S3<input id="beam75" type="number" min="0" max="100" step="0.1"/></label>
+  </div>
+</div>
 <label>Variable PLC<input id="hmiPropTag" placeholder="I1, I2, Q1" type="text"/></label>
 <label hidden="" id="hmiPropTag2Wrap">Variable PLC 2<input id="hmiPropTag2" placeholder="Q2 o I2" type="text"/></label>
 <label hidden="" id="hmiPropTag3Wrap">Variable PLC 3<input id="hmiPropTag3" placeholder="Q1 o Q1,Q2" type="text"/></label>
@@ -19079,6 +19091,7 @@ body.mode-hmi #hmiHost{top:0!important}
 </style>
 <script src="./assets/js/hmi-processes-v435.js"></script>
 <script src="./assets/js/hmi-network-v440.js"></script>
+<link rel="stylesheet" href="./assets/css/hmi-conveyor-v460.css">
 <script src="./assets/js/hmi-pump-v450.js"></script>
 <script src="./assets/js/hmi-valve-v440.js"></script>
 <style>
@@ -19486,6 +19499,7 @@ body.mode-hmi #hmiHost{top:0!important}
   // Keep the process viewport in canvas coordinates, also when transferring a
   // combined project between displays of different sizes.
   function surfaceSnapshot(){
+    syncTransport();
     const data=clone(project);
     const v=dom.viewport;
     if(data?.canvas?.kind==='process'&&v.clientWidth&&data.mode==='design'&&!data.uiCollapsed){
@@ -19821,14 +19835,15 @@ body.mode-hmi #hmiHost{top:0!important}
     });
     project.elements.filter(e=>e.type==='box'&&!e.hidden).forEach(function(box){
       let contact=bestConveyorForBox(box,state),belt=contact&&contact.belt;
-      if(!belt&&box.activeConveyorId){const remembered=conveyorById(box.activeConveyorId);if(remembered&&resolveAnyTag(remembered.tag,state))belt=remembered;}
+      if(!belt&&box.activeConveyorId){const remembered=conveyorById(box.activeConveyorId);if(remembered&&resolveAnyTag(remembered.tag,state)&&Math.abs(boxRelativeToConveyor(remembered,box).lateralSigned)<=Math.max(12,remembered.h*.24))belt=remembered;}
       if(!belt)return;
       const axis=(contact&&contact.axis)||axisForRotation(belt.rotation||0),dir=(belt.direction||1),step=(belt.speed||105)*dt*dir;
-      box.x=clamp(box.x+axis.x*step,0,CANVAS_W-box.w);box.y=clamp(box.y+axis.y*step,24,CANVAS_H-box.h);
+      const nextX=box.x+axis.x*step,nextY=box.y+axis.y*step;
+      box.x=clamp(nextX,0,CANVAS_W-box.w);box.y=clamp(nextY,24,CANVAS_H-box.h);
       const currentContact=conveyorContactScore(belt,box);
       const alternatives=project.elements.filter(function(b){return b.type==='conveyor'&&b.id!==belt.id&&resolveAnyTag(b.tag,state);}).map(function(b){return conveyorContactScore(b,box);}).filter(Boolean).sort(function(a,b){return a.score-b.score;});
       if(alternatives.length&&(!currentContact||alternatives[0].score+2<currentContact.score))box.activeConveyorId=alternatives[0].belt.id;
-      const exited=boxPassedConveyorExit(belt,box);
+      const exited=boxPassedConveyorExit(belt,box)||box.x!==nextX||box.y!==nextY;
       if(exited){
         if(alternatives.length){
           box.activeConveyorId=alternatives[0].belt.id;
@@ -19849,7 +19864,7 @@ body.mode-hmi #hmiHost{top:0!important}
       const detected=project.elements.some(function(box){return box.type==='box'&&!box.hidden&&box.x<zone.x+zone.w&&box.x+box.w>zone.x&&box.y<zone.y+zone.h&&box.y+box.h>zone.y;});
       sensor.detected=!!detected;if(sensor.tag)setProcessInput(sensor.tag,sensorSignalForDetection(sensor,detected),false);
     });
-    project.elements.filter(e=>e.type==='conveyor').forEach(function(belt){[['tag2',25],['tag3',50],['tag4',75]].forEach(function(cfg){const tag=cleanTag(belt[cfg[0]]);if(!tag)return;const zone=conveyorSensorZone(belt,cfg[1]);const detected=project.elements.some(function(box){return box.type==='box'&&!box.hidden&&box.x<zone.x+zone.w&&box.x+box.w>zone.x&&box.y<zone.y+zone.h&&box.y+box.h>zone.y;});setProcessInput(tag,contactSignal(belt['conveyorSensor'+(cfg[1]===25?'1':cfg[1]===50?'2':'3')+'Signal'],detected),false);});});
+    project.elements.filter(e=>e.type==='conveyor').forEach(function(belt){[['tag2',25],['tag3',50],['tag4',75]].forEach(function(cfg){const tag=cleanTag(belt[cfg[0]]);if(!tag)return;const detected=beamDetected(belt,cfg[1]);setProcessInput(tag,contactSignal(belt['conveyorSensor'+(cfg[1]===25?'1':cfg[1]===50?'2':'3')+'Signal'],detected),false);});});
     if(changed)updateRuntimeUi();
   }
   function inputRestValue(el){return el&&el.contactType==='nc';}
@@ -19878,8 +19893,7 @@ body.mode-hmi #hmiHost{top:0!important}
     project.elements.filter(e=>e.type==='conveyor').forEach(function(belt){
       [['tag2',25,'conveyorSensor1Signal'],['tag3',50,'conveyorSensor2Signal'],['tag4',75,'conveyorSensor3Signal']].forEach(function(cfg){
         const tag=cleanTag(belt[cfg[0]]);if(!tag)return;
-        const zone=conveyorSensorZone(belt,cfg[1]);
-        const detected=project.elements.some(function(box){return box.type==='box'&&!box.hidden&&box.x<zone.x+zone.w&&box.x+box.w>zone.x&&box.y<zone.y+zone.h&&box.y+box.h>zone.y;});
+        const detected=beamDetected(belt,cfg[1]);
         setProcessInput(tag,contactSignal(belt[cfg[2]],detected),true);
       });
     });
@@ -19954,7 +19968,7 @@ body.mode-hmi #hmiHost{top:0!important}
     const axis=axisForRotation(belt.rotation||0),perp={x:-axis.y,y:axis.x};
     const cx=belt.x+belt.w/2,cy=belt.y+belt.h/2,bx=box.x+box.w/2,by=box.y+box.h/2;
     const relX=bx-cx,relY=by-cy,along=relX*axis.x+relY*axis.y,lateral=Math.abs(relX*perp.x+relY*perp.y);
-    const boxAlong=projectedHalfSize(box,axis),halfLength=belt.w*.49;
+    const boxAlong=projectedHalfSize(box,axis),halfLength=belt.w*.5;
     // El alcance lateral queda casi al ras del marco visible de la banda.
     // No se suma toda la mitad de la caja: así dos bandas cercanas no compiten por ella.
     const lateralLimit=Math.max(12,belt.h*.24);
@@ -19989,13 +20003,66 @@ body.mode-hmi #hmiHost{top:0!important}
     const lateralLimit=crossLength*.24+boxPerpHalf+12;
     return lateral<=lateralLimit&&farFace>=oldTip-10&&nearFace<=newTip+10&&along>-axisLength*.08;
   }
-  function conveyorSensorStyle(el,pos){const rot=(((Number(el&&el.rotation)||0)%360)+360)%360;pos=clamp(Number(pos)||50,5,95);if(rot===90||rot===270){return 'left:50%;top:'+pos+'%;transform:translate(-50%,-50%) rotate('+rot+'deg)';}return 'left:'+pos+'%;top:50%;transform:translate(-50%,-50%) rotate('+rot+'deg)';}
-  function conveyorSensorZone(el,pos){const rot=(((Number(el&&el.rotation)||0)%360)+360)%360;pos=(Number(pos)||50)/100;const sw=34, sh=34; if(rot===90||rot===270){return {x:el.x+el.w/2-sw/2,y:el.y+el.h*pos-sh/2,w:sw,h:sh};} return {x:el.x+el.w*pos-sw/2,y:el.y+el.h/2-sh/2,w:sw,h:sh};}
-  function conveyorSpawnPlacement(belt){const axis=axisForRotation(belt.rotation||0),perp={x:-axis.y,y:axis.x};const size=baseSizeForType('box');const boxHalfAlong=projectedHalfSize(size,axis),startAlong=-(belt.direction||1)*(belt.w*.49-boxHalfAlong*.62),centerX=belt.x+belt.w/2+axis.x*startAlong+perp.x*0,centerY=belt.y+belt.h/2+axis.y*startAlong+perp.y*0;return {x:clamp(centerX-size.w/2,0,CANVAS_W-size.w),y:clamp(centerY-size.h/2,24,CANVAS_H-size.h),w:size.w,h:size.h};}
+  // Positions are measured along the unrotated belt. Its parent rotates the artwork.
+  const beamSlots=[25,50,75];
+  const beltField=id=>document.getElementById(id);
+  const percentage=(value,fallback)=>value===''||!Number.isFinite(Number(value))?fallback:clamp(Number(value),0,100);
+  const beamPosition=(belt,slot)=>percentage(belt['beam'+slot]??slot,slot);
+  function conveyorSensorStyle(belt,slot){
+    return 'left:'+beamPosition(belt,slot)+'%;top:0;transform:translate(-50%,-100%)';
+  }
+  function visibleBoxHalf(box,axis){
+    const horizontal=axisForRotation(box.rotation).x!==0;
+    return horizontal===!!axis.x?box.w*.4:box.h*.35;
+  }
+  function beamDetected(belt,slot){
+    const at=belt.w*(beamPosition(belt,slot)/100-.5);
+    return project.elements.some(box=>{
+      if(box.type!=='box'||box.hidden)return false;
+      const rel=boxRelativeToConveyor(belt,box);
+      return Math.abs(rel.along-at)<=visibleBoxHalf(box,rel.axis)+1e-6 &&
+        Math.abs(rel.lateralSigned)<=Math.max(12,belt.h*.24);
+    });
+  }
+  function editTransport(el){
+    const box=el.type==='box',belt=el.type==='conveyor';
+    beltField('boxDock').hidden=!box;
+    beltField('beamSettings').hidden=!belt;
+    if(belt)for(const slot of beamSlots)beltField('beam'+slot).value=beamPosition(el,slot);
+    if(!box)return;
+    const select=beltField('boxBelt'),input=beltField('boxPercent');
+    select.replaceChildren(new Option('Posición libre',''));
+    project.elements.filter(e=>e.type==='conveyor').forEach((e,i)=>select.add(new Option((i+1)+' · '+e.label+' · '+(e.tag||'—'),e.id)));
+    select.value=conveyorById(el.homeBeltId)?el.homeBeltId:'';
+    input.value=percentage(el.homePercent,50);
+    input.disabled=!select.value||el.pinned;
+    select.disabled=!!el.pinned;
+  }
+  function syncTransport(){
+    if(project?.mode!=='design')return;
+    for(const box of project.elements){
+      if(box.type!=='box'||!box.homeBeltId||box.pinned)continue;
+      const belt=conveyorById(box.homeBeltId);
+      if(!belt){delete box.homeBeltId;continue;}
+      const axis=axisForRotation(belt.rotation),offset=belt.w*(percentage(box.homePercent,50)/100-.5);
+      box.homeX=box.x=clamp(belt.x+(belt.w-box.w)/2+axis.x*offset,0,CANVAS_W-box.w);
+      box.homeY=box.y=clamp(belt.y+(belt.h-box.h)/2+axis.y*offset,24,CANVAS_H-box.h);
+    }
+  }
+  function dockBox(box){
+    const near=project.elements.filter(e=>e.type==='conveyor'&&!e.hidden)
+      .map(b=>conveyorContactScore(b,box)).filter(c=>c&&Math.abs(c.along)<=c.belt.w/2)
+      .sort((a,b)=>a.score-b.score)[0];
+    if(!near){delete box.homeBeltId;return;}
+    box.homeBeltId=near.belt.id;
+    box.homePercent=Math.round((.5+near.along/near.belt.w)*1000)/10;
+    syncTransport();
+  }
+  function conveyorSpawnPlacement(belt){const axis=axisForRotation(belt.rotation||0),perp={x:-axis.y,y:axis.x};const size=baseSizeForType('box');const boxHalfAlong=projectedHalfSize(size,axis),startAlong=-(belt.direction||1)*(belt.w*.5-boxHalfAlong),centerX=belt.x+belt.w/2+axis.x*startAlong+perp.x*0,centerY=belt.y+belt.h/2+axis.y*startAlong+perp.y*0;return {x:clamp(centerX-size.w/2,0,CANVAS_W-size.w),y:clamp(centerY-size.h/2,24,CANVAS_H-size.h),w:size.w,h:size.h};}
   function canSpawnBoxAt(belt){const pos=conveyorSpawnPlacement(belt);return !project.elements.some(function(box){return box.type==='box'&&!box.hidden&&box.x<pos.x+pos.w&&box.x+box.w>pos.x&&box.y<pos.y+pos.h&&box.y+box.h>pos.y;});}
   function conveyorById(id){return project.elements.find(function(el){return el&&el.type==='conveyor'&&el.id===id;})||null;}
   function boxRelativeToConveyor(belt,box){const axis=axisForRotation(belt.rotation||0),perp={x:-axis.y,y:axis.x};const cx=belt.x+belt.w/2,cy=belt.y+belt.h/2,bx=box.x+box.w/2,by=box.y+box.h/2;const relX=bx-cx,relY=by-cy;return {axis:axis,perp:perp,along:relX*axis.x+relY*axis.y,lateralSigned:relX*perp.x+relY*perp.y};}
-  function boxPassedConveyorExit(belt,box){if(!belt||!box)return false;const rel=boxRelativeToConveyor(belt,box),halfLength=belt.w*.49,boxAlong=projectedHalfSize(box,rel.axis),dir=(belt.direction||1);return dir>=0?(rel.along-boxAlong>halfLength+6):(rel.along+boxAlong<-halfLength-6);}
+  function boxPassedConveyorExit(belt,box){if(!belt||!box)return false;const rel=boxRelativeToConveyor(belt,box),halfLength=belt.w*.5,boxAlong=projectedHalfSize(box,rel.axis),dir=(belt.direction||1);return dir>=0?(rel.along-boxAlong>halfLength+6):(rel.along+boxAlong<-halfLength-6);}
   function spawnBoxForConveyor(belt){if(!belt||!belt.spawnAtEntry||!canSpawnBoxAt(belt))return null;const pos=conveyorSpawnPlacement(belt);const box=normalizeElement({id:uid(),type:'box',label:'CAJA',x:pos.x,y:pos.y,w:pos.w,h:pos.h,color:'amber',homeX:pos.x,homeY:pos.y,autoGenerated:true,activeConveyorId:belt.id});project.elements.push(box);appendRuntimeElement(box);return box;}
   function resetBoxesForDesign(){if(!project)return;project.elements=project.elements.filter(function(el){if(!el||el.type!=='box')return true;if(el.autoGenerated)return false;el.hidden=false;el.activeConveyorId='';if(Number.isFinite(Number(el.homeX)))el.x=Number(el.homeX);if(Number.isFinite(Number(el.homeY)))el.y=Number(el.homeY);return true;});}
   function slotStyle(el,slot){return '--hmi-tag-x:'+(Number(el&&el[slot+'X'])||0)+'px;--hmi-tag-y:'+(Number(el&&el[slot+'Y'])||0)+'px;--hmi-tag-rotation:'+((((Number(el&&el[slot+'Rotation'])||0)%360)+360)%360)+'deg;';}
@@ -20072,6 +20139,7 @@ body.mode-hmi #hmiHost{top:0!important}
   function removeRuntimeElement(el){if(!dom.canvas||!el)return;const node=dom.canvas.querySelector('[data-id="'+el.id+'"]');if(node)node.remove();}
 
   function renderCanvas(){
+    syncTransport();
     if(!dom.canvas)return;dom.canvas.innerHTML='';
     project.elements.forEach(function(el){
       if(el&&el.hidden)return;
@@ -20206,6 +20274,7 @@ body.mode-hmi #hmiHost{top:0!important}
   }
   function renderProperties(){
     const el=selected();dom.host.classList.toggle('hmi-has-selection',!!el);dom.noSelection.hidden=!!el;dom.propForm.hidden=!el;if(!el){return;}
+    editTransport(el);
     const hz=document.getElementById('driveHz');
     hz.parentElement.hidden=el.type!=='analog-pump';
     hz.value=el.driveHz===60?'60':'50';
@@ -20252,6 +20321,11 @@ body.mode-hmi #hmiHost{top:0!important}
   function updateSelectedFromForm(ev){
     const el=selected();if(!el)return;
     if(hmiProjectLocked()){hmiShowUpgrade(hmiValidateFreeProject(project).message);renderProperties();return;}
+    if(el.type==='conveyor')for(const slot of beamSlots)el['beam'+slot]=percentage(beltField('beam'+slot).value,slot);
+    if(el.type==='box'&&!el.pinned){
+      el.homeBeltId=[dom.propX,dom.propY].includes(ev?.target)?'':beltField('boxBelt').value;
+      el.homePercent=percentage(beltField('boxPercent').value,50);
+    }
     if(el.type==='analog-pump')el.driveHz=Number(document.getElementById('driveHz').value);
     const oldContactType=el.contactType,oldRest=inputRestValue(el),oldW=el.w,oldH=el.h,ratio=oldW/Math.max(1,oldH);
     el.label=dom.propLabel.value;el.labelX=Number(dom.propLabelX.value)||0;el.labelY=Number(dom.propLabelY.value)||0;el.labelRotation=(((Math.round(Number(dom.propLabelRotation.value)||0)/90)*90)%360+360)%360;el.showStateText=!!dom.propShowStateText.checked;el.tag=plcProfileTag(dom.propTag.value);el.tag2=plcProfileTag(dom.propTag2.value);el.tag3=plcProfileTag(dom.propTag3.value);el.tag4=plcProfileTag(dom.propTag4.value);if(dom.analogOptions&&!dom.analogOptions.hidden){el.analogMode=dom.propAnalogMode.value;el.analogMin=Number(dom.propAnalogMin.value);el.analogMax=Number(dom.propAnalogMax.value);if(!Number.isFinite(el.analogMin))el.analogMin=0;if(!Number.isFinite(el.analogMax)||el.analogMax===el.analogMin)el.analogMax=el.analogMin+1;el.analogValue=clamp(Number(dom.propAnalogValue.value),Math.min(el.analogMin,el.analogMax),Math.max(el.analogMin,el.analogMax));el.analogUnit=String(dom.propAnalogUnit.value||'').slice(0,12);el.analogDecimals=clamp(Math.round(Number(dom.propAnalogDecimals.value)||0),0,4);el.responseSpeed=clamp(Number(dom.propAnalogResponse.value)||12,.1,100);if(dom.propAnalogCommandScale){el.commandScaleMode=dom.propAnalogCommandScale.value||'auto';el.commandMin=Number(dom.propAnalogCommandMin.value);el.commandMax=Number(dom.propAnalogCommandMax.value);if(!Number.isFinite(el.commandMin))el.commandMin=0;if(!Number.isFinite(el.commandMax)||el.commandMax===el.commandMin)el.commandMax=el.commandMin+1;el.commandUnit=String(dom.propAnalogCommandUnit.value||'%').slice(0,12);}if(el.type==='analog-tank')el.level=analogPercent(el.analogValue,el.analogMin,el.analogMax);}if(el.type==='selector'){el.selectorType=dom.propSelectorType.value==='3'?'3':'2';el.selectorPosition=clamp(dom.propSelectorPosition.value,0,el.selectorType==='3'?2:1);}if(el.type==='vertical-door'&&dom.propDoorMode){el.doorMode=dom.propDoorMode.value==='analog'?'analog':'digital';el.doorUpperContactType=dom.propDoorUpperContact&&dom.propDoorUpperContact.value==='nc'?'nc':'no';el.doorLowerContactType=dom.propDoorLowerContact&&dom.propDoorLowerContact.value==='nc'?'nc':'no';}
@@ -20268,9 +20342,10 @@ body.mode-hmi #hmiHost{top:0!important}
     let newW=clamp(propertyNumber(dom.propW,el.w),60,CANVAS_W-el.x),newH=clamp(propertyNumber(dom.propH,el.h),40,CANVAS_H-el.y);const fixedRatio=baseAspect(el);if(keepsAspect(el)&&ev&&ev.target===dom.propW)newH=newW/fixedRatio;else if(keepsAspect(el)&&ev&&ev.target===dom.propH)newW=newH*fixedRatio;const lim=sizeLimits(el);el.w=clamp(newW,lim.minW,lim.maxW);el.h=clamp(newH,lim.minH,lim.maxH);
     }
     if(!dom.propColorWrap||!dom.propColorWrap.hidden)el.color=normalizeColor(dom.propColor.value);el.contactType=dom.propContactType.value==='nc'?'nc':'no';el.action=dom.propButtonAction.value==='maintained'?'maintained':'momentary';if(el.action==='momentary')el.latched=false;
+    if(el.type==='box'){el.homeX=el.x;el.homeY=el.y;}
     const planCheck=hmiCheckCandidate(el,project.elements,el.id);
     if(!planCheck.ok){el.contactType=oldContactType;dom.propContactType.value=oldContactType||'no';hmiShowUpgrade(planCheck.message);renderCanvas();renderProperties();return;}
-    persist();renderCanvas();renderProperties();refreshHmiPlanUi();if(project.mode==='operate'){if(['pushbutton','sensor','photo-sensor','limit-sensor','universal-sensor','estop'].includes(el.type)&&(oldRest!==inputRestValue(el)||el.tag))syncAllInputs();if(el.type==='selector')syncSelectorInput(el);if(el.type==='tank')syncTankSensors(true);if(el.type==='vertical-door'||el.type==='cylinder'||el.type==='cylinder-v')syncPositionSensors(true);if(el.type==='conveyor'){[['tag2',25,el.conveyorSensor1Signal],['tag3',50,el.conveyorSensor2Signal],['tag4',75,el.conveyorSensor3Signal]].forEach(function(cfg){const tag=cleanTag(el[cfg[0]]);if(!tag)return;const zone=conveyorSensorZone(el,cfg[1]);const detected=project.elements.some(function(box){return box.type==='box'&&!box.hidden&&box.x<zone.x+zone.w&&box.x+box.w>zone.x&&box.y<zone.y+zone.h&&box.y+box.h>zone.y;});setProcessInput(tag,contactSignal(cfg[2],detected),true);});}if(['analog-sensor','analog-setpoint','analog-tank'].includes(el.type))syncAllAnalogInputs(true);}
+    persist();renderCanvas();renderProperties();refreshHmiPlanUi();if(project.mode==='operate'){if(['pushbutton','sensor','photo-sensor','limit-sensor','universal-sensor','estop'].includes(el.type)&&(oldRest!==inputRestValue(el)||el.tag))syncAllInputs();if(el.type==='selector')syncSelectorInput(el);if(el.type==='tank')syncTankSensors(true);if(el.type==='vertical-door'||el.type==='cylinder'||el.type==='cylinder-v')syncPositionSensors(true);if(el.type==='conveyor'){[['tag2',25,el.conveyorSensor1Signal],['tag3',50,el.conveyorSensor2Signal],['tag4',75,el.conveyorSensor3Signal]].forEach(function(cfg){const tag=cleanTag(el[cfg[0]]);if(!tag)return;const detected=beamDetected(el,cfg[1]);setProcessInput(tag,contactSignal(cfg[2],detected),true);});}if(['analog-sensor','analog-setpoint','analog-tank'].includes(el.type))syncAllAnalogInputs(true);}
   }
   let pendingPart=null;
   const viewKey='simuplc_hmi_view_v1';
@@ -20296,6 +20371,7 @@ body.mode-hmi #hmiHost{top:0!important}
       }
       return clamp(best,min,Math.max(min,max-el[size]));
     }
+    if(el.type==='box')delete el.homeBeltId;
     el.x=axis(x,'x','w',0,CANVAS_W);
     el.y=axis(y,'y','h',24,CANVAS_H);
   }
@@ -20325,7 +20401,7 @@ body.mode-hmi #hmiHost{top:0!important}
     const check=hmiCheckCandidate(el,project.elements,null);
     if(!check.ok){hmiShowUpgrade(check.message);return;}
     positionObject(el,point.x-el.w/2,point.y-el.h/2);
-    if(el.type==='box'){el.homeX=el.x;el.homeY=el.y;}project.elements.push(el);selectedId=el.id;dom.host&&dom.host.classList.remove('hmi-settings-open');persist();renderCanvas();renderProperties();refreshHmiPlanUi();
+    if(el.type==='box'){dockBox(el);el.homeX=el.x;el.homeY=el.y;}project.elements.push(el);selectedId=el.id;dom.host&&dom.host.classList.remove('hmi-settings-open');persist();renderCanvas();renderProperties();refreshHmiPlanUi();
   }
   function applyTemplate(name){
     if(!hmiIsPro()&&HMI_PRO_TEMPLATES.includes(name)){hmiShowUpgrade('Esta plantilla industrial está disponible en SimuPLC Pro.');if(dom.template)dom.template.value=project.template||'blank';return;}
@@ -20584,8 +20660,8 @@ body.mode-hmi #hmiHost{top:0!important}
     }
     if(drag.kind==='momentary-hold'){return;}
     if(drag.kind==='operate-pending'){const dist=Math.hypot(ev.clientX-drag.startClientX,ev.clientY-drag.startClientY);if(dist>7&&!el.pinned){drag.kind='operate-move';drag.moved=true;const n=dom.canvas.querySelector('[data-id="'+el.id+'"]');if(n)n.classList.add('operation-dragging');}else return;}
-    if(drag.kind==='operate-move'){el.x=Math.round(clamp(p.x-drag.dx,0,CANVAS_W-el.w)/5)*5;el.y=Math.round(clamp(p.y-drag.dy,24,CANVAS_H-el.h)/5)*5;const node=dom.canvas.querySelector('[data-id="'+el.id+'"]');if(node){node.style.left=el.x+'px';node.style.top=el.y+'px';}HmiNetwork.position();return;}
-    if(drag.kind==='move'){positionObject(el,p.x-drag.dx,p.y-drag.dy);const node=dom.canvas.querySelector('[data-id="'+el.id+'"]');if(node){node.style.left=el.x+'px';node.style.top=el.y+'px';}dom.propX.value=el.x;dom.propY.value=el.y;HmiNetwork.position();return;}
+    if(drag.kind==='operate-move'){el.x=Math.round(clamp(p.x-drag.dx,0,CANVAS_W-el.w)/5)*5;el.y=Math.round(clamp(p.y-drag.dy,24,CANVAS_H-el.h)/5)*5;const node=dom.canvas.querySelector('[data-id="'+el.id+'"]');if(node){node.style.left=el.x+'px';node.style.top=el.y+'px';}if(el.type==='conveyor'){syncTransport();updateRuntimeUi();}HmiNetwork.position();return;}
+    if(drag.kind==='move'){positionObject(el,p.x-drag.dx,p.y-drag.dy);const node=dom.canvas.querySelector('[data-id="'+el.id+'"]');if(node){node.style.left=el.x+'px';node.style.top=el.y+'px';}dom.propX.value=el.x;dom.propY.value=el.y;if(el.type==='conveyor'){syncTransport();updateRuntimeUi();}HmiNetwork.position();return;}
     if(drag.kind==='resize'){
       let anchorX,anchorY,rawW,rawH,newX=drag.x,newY=drag.y;const c=drag.corner;
       // Resize relative to the pressed handle, including the visual frame inset.
@@ -20598,7 +20674,7 @@ body.mode-hmi #hmiHost{top:0!important}
       const lim=sizeLimits(el);rawW=Math.max(lim.minW,Math.min(lim.maxW,rawW));rawH=Math.max(lim.minH,Math.min(lim.maxH,rawH));
       if(drag.fixed){const dw=Math.abs(rawW/drag.w-1),dh=Math.abs(rawH/drag.h-1);if(dw>=dh)rawH=rawW/drag.aspect;else rawW=rawH*drag.aspect;rawW=clamp(rawW,lim.minW,lim.maxW);rawH=clamp(rawH,lim.minH,lim.maxH);}
       if(c==='sw'||c==='nw')newX=anchorX-rawW;if(c==='ne'||c==='nw')newY=anchorY-rawH;newX=clamp(newX,0,CANVAS_W-rawW);newY=clamp(newY,24,CANVAS_H-rawH);
-      el.x=Math.round(newX);el.y=Math.round(newY);el.w=Math.round(rawW);el.h=Math.round(rawH);const node=dom.canvas.querySelector('[data-id="'+el.id+'"]');if(node){node.style.left=el.x+'px';node.style.top=el.y+'px';node.style.width=el.w+'px';node.style.height=el.h+'px';}dom.propX.value=el.x;dom.propY.value=el.y;dom.propW.value=el.w;dom.propH.value=el.h;HmiNetwork.position();
+      el.x=Math.round(newX);el.y=Math.round(newY);el.w=Math.round(rawW);el.h=Math.round(rawH);const node=dom.canvas.querySelector('[data-id="'+el.id+'"]');if(node){node.style.left=el.x+'px';node.style.top=el.y+'px';node.style.width=el.w+'px';node.style.height=el.h+'px';}dom.propX.value=el.x;dom.propY.value=el.y;dom.propW.value=el.w;dom.propH.value=el.h;if(el.type==='conveyor'){syncTransport();updateRuntimeUi();}HmiNetwork.position();
     }
   }
   function onCanvasPointerEnd(ev){
@@ -20615,7 +20691,12 @@ body.mode-hmi #hmiHost{top:0!important}
     }
     else if(d.kind==='tank-level'){dom.host.classList.remove('hmi-tank-adjusting');selectedId=null;renderProperties();if(el){el.manualOverrideUntil=Date.now()+450;setTankLevel(el,el.level,true);}}
     else if(d.kind==='label-move'||d.kind==='tag-move'){persist();renderCanvas();renderProperties();}
-    else{if(el&&d.kind==='move'&&el.type==='box'){el.homeX=el.x;el.homeY=el.y;}persist();renderProperties();}
+    else{
+      if(el&&d.kind==='move'&&el.type==='box'){dockBox(el);el.homeX=el.x;el.homeY=el.y;}
+      persist();
+      if(el&&['box','conveyor'].includes(el.type))renderCanvas();
+      renderProperties();
+    }
   }
   function releaseMomentaryButtons(){project.elements.filter(e=>['pushbutton','sensor','photo-sensor','limit-sensor','universal-sensor','estop'].includes(e.type)&&e.action!=='maintained').forEach(function(e){e.latched=false;});dom.canvas&&dom.canvas.querySelectorAll('.hmi-pushbutton').forEach(function(n){const el=project.elements.find(e=>e.id===n.dataset.id);if(el&&el.action!=='maintained')n.classList.remove('pressed');});}
 
@@ -20764,14 +20845,15 @@ body.mode-hmi #hmiHost{top:0!important}
     });
   }
   function conveyorRuntime(el,node,state){
+    node.style.setProperty('--beam-height',el.h*.6+'px');
+    node.style.setProperty('--belt-time',48/Math.max(1,el.speed||105)+'s');
     const on=resolveAnyTag(el.tag,state);node.classList.toggle('on',on);node.classList.toggle('reverse',(el.direction||1)<0);
     const st=node.querySelector('.hmi-conveyor-state');if(st)st.textContent=on?'EN MOVIMIENTO':'DETENIDA';
     node.querySelectorAll('[data-conveyor-sensor]').forEach(function(sn){
       const tag=cleanTag(sn.getAttribute('data-conveyor-sensor'));
-      const cfg=[['tag2',25,'conveyorSensor1Signal'],['tag3',50,'conveyorSensor2Signal'],['tag4',75,'conveyorSensor3Signal']].find(function(c){return cleanTag(el[c[0]])===tag;});
+      const cfg=[['tag2',25,'conveyorSensor1Signal'],['tag3',50,'conveyorSensor2Signal'],['tag4',75,'conveyorSensor3Signal']].find((c,i)=>sn.classList.contains('s'+(i+1)));
       if(!cfg)return;
-      const zone=conveyorSensorZone(el,cfg[1]);
-      const detected=project.elements.some(function(box){return box.type==='box'&&!box.hidden&&box.x<zone.x+zone.w&&box.x+box.w>zone.x&&box.y<zone.y+zone.h&&box.y+box.h>zone.y;});
+      const detected=beamDetected(el,cfg[1]);
       const logical=contactSignal(el[cfg[2]],detected);
       sn.classList.toggle('active',detected);
       sn.title=tag+' · '+(detected?'DETECTANDO':'SIN DETECCIÓN')+' · Señal HMI='+Number(logical);
@@ -20896,7 +20978,7 @@ body.mode-hmi #hmiHost{top:0!important}
       HmiProcesses.changeKind(el,next);
       persist();renderCanvas();renderProperties();refreshHmiPlanUi();
     });
-    [document.getElementById("driveHz"),dom.propLabel,dom.propLabelX,dom.propLabelY,dom.propLabelRotation,dom.propShowStateText,dom.propTag,dom.propTag2,dom.propTag3,dom.propTag4,dom.propAnalogMode,dom.propAnalogMin,dom.propAnalogMax,dom.propAnalogValue,dom.propAnalogUnit,dom.propAnalogDecimals,dom.propAnalogResponse,dom.propAnalogCommandScale,dom.propAnalogCommandMin,dom.propAnalogCommandMax,dom.propAnalogCommandUnit,dom.propDoorMode,dom.propDoorUpperContact,dom.propDoorLowerContact,dom.propMotionSpeed,dom.propDirection,dom.propPosition,dom.propSpawnAtEntry,dom.propDisappearAtExit,dom.propRetractSensorPos,dom.propExtendSensorPos,dom.propRetractSensorSignal,dom.propExtendSensorSignal,dom.propConveyorSensor1Signal,dom.propConveyorSensor2Signal,dom.propConveyorSensor3Signal,dom.propTankLevel,dom.propLowThreshold,dom.propHighThreshold,dom.propLowContactType,dom.propHighContactType,dom.propFillSpeed,dom.propDrainSpeed,dom.propTankMode,dom.propSelectorType,dom.propSelectorPosition,dom.propX,dom.propY,dom.propW,dom.propH,dom.propColor,dom.propContactType,dom.propButtonAction].forEach(function(c){if(!c)return;const eventName=c.tagName==='SELECT'||c.type==='checkbox'?'change':(c.type==='number'?'change':'input');c.addEventListener(eventName,updateSelectedFromForm);if(c.type==='number')c.addEventListener('keydown',function(ev){if(ev.key==='Enter'){ev.preventDefault();c.blur();}});});
+    [beltField("boxBelt"),beltField("boxPercent"),...beamSlots.map(n=>beltField("beam"+n)),document.getElementById("driveHz"),dom.propLabel,dom.propLabelX,dom.propLabelY,dom.propLabelRotation,dom.propShowStateText,dom.propTag,dom.propTag2,dom.propTag3,dom.propTag4,dom.propAnalogMode,dom.propAnalogMin,dom.propAnalogMax,dom.propAnalogValue,dom.propAnalogUnit,dom.propAnalogDecimals,dom.propAnalogResponse,dom.propAnalogCommandScale,dom.propAnalogCommandMin,dom.propAnalogCommandMax,dom.propAnalogCommandUnit,dom.propDoorMode,dom.propDoorUpperContact,dom.propDoorLowerContact,dom.propMotionSpeed,dom.propDirection,dom.propPosition,dom.propSpawnAtEntry,dom.propDisappearAtExit,dom.propRetractSensorPos,dom.propExtendSensorPos,dom.propRetractSensorSignal,dom.propExtendSensorSignal,dom.propConveyorSensor1Signal,dom.propConveyorSensor2Signal,dom.propConveyorSensor3Signal,dom.propTankLevel,dom.propLowThreshold,dom.propHighThreshold,dom.propLowContactType,dom.propHighContactType,dom.propFillSpeed,dom.propDrainSpeed,dom.propTankMode,dom.propSelectorType,dom.propSelectorPosition,dom.propX,dom.propY,dom.propW,dom.propH,dom.propColor,dom.propContactType,dom.propButtonAction].forEach(function(c){if(!c)return;const eventName=c.tagName==='SELECT'||c.type==='checkbox'?'change':(c.type==='number'?'change':'input');c.addEventListener(eventName,updateSelectedFromForm);if(c.type==='number')c.addEventListener('keydown',function(ev){if(ev.key==='Enter'){ev.preventDefault();c.blur();}});});
     dom.propSelectorType.addEventListener('change',function(){const el=selected();if(!el||el.type!=='selector')return;el.selectorType=this.value==='3'?'3':'2';if(el.selectorType==='2'&&el.selectorPosition>1)el.selectorPosition=0;refreshSelectorPositionOptions(el);updateSelectedFromForm({target:this});});
     dom.propSizePreset.addEventListener('change',function(){const el=selected();if(!el||el.pinned||this.value==='custom')return;applySizePreset(el,this.value);const lim=sizeLimits(el);el.w=clamp(el.w,lim.minW,lim.maxW);el.h=clamp(el.h,lim.minH,lim.maxH);persist();renderCanvas();renderProperties();});
     dom.deleteSelected.addEventListener('click',function(){deleteSelectedHmiElement();});
