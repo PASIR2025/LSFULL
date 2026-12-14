@@ -5,6 +5,22 @@ window.HmiNetwork = (() => {
     ['inlet','Válvula de entrada',['valve','analog-valve']],
     ['outlet','Válvula de salida',['valve','analog-valve']]
   ];
+  // Only infer links on first import. A deliberate disconnection must survive reload.
+  function migrate(tank,elements){
+    if(tank.liquidPorts)return;
+    const links={};
+    for(const [tag,keys] of [[tank.tag3,['supply','inlet']],[tank.tag4,['outlet']]]){
+      if(!tag || /[,;|]/.test(tag))continue;
+      const candidates=elements.filter(e=>e.tag===tag && e.id &&
+        !(tank.type==='tank' && e.type.startsWith('analog-')) &&
+        ports.some(([key,,types])=>keys.includes(key)&&types.includes(e.type)));
+      if(candidates.length!==1)continue;
+      const device=candidates[0];
+      const [key]=ports.find(([k,,types])=>keys.includes(k)&&types.includes(device.type));
+      links[key]=device.id;
+    }
+    tank.liquidPorts=links;
+  }
   const field = key => document.getElementById('flow-'+key);
   function edit(tank, elements, dom) {
     const panel = document.getElementById('flowPorts');
@@ -22,15 +38,15 @@ window.HmiNetwork = (() => {
       select.replaceChildren(new Option('Sin conectar',''));
       for (const [i,el] of elements.entries()) {
         if (tank.type==='tank' && el.type.startsWith('analog-'))continue;
-        if (types.includes(el.type)) select.add(new Option(el.label+' · '+(el.tag||'sin señal')+' · #'+(i+1),el.id));
+        if (types.includes(el.type)) select.add(new Option((el.type.startsWith('analog-')?'Proporcional · ':'')+el.label+' · '+(el.tag||'sin señal')+' · #'+(i+1),el.id));
       }
       if (links[key]) {
         select.value = links[key];
         if (!select.value) select.add(new Option('Equipo eliminado · sin flujo',links[key],true,true));
       }
     }
-    dom.propTag3Wrap.hidden = !!(links.supply || links.inlet);
-    dom.propTag4Wrap.hidden = !!links.outlet;
+    dom.propTag3Wrap.hidden = tank.analogMode!=='process' || !!(links.supply || links.inlet);
+    dom.propTag4Wrap.hidden = tank.analogMode!=='process' || !!links.outlet;
   }
   function save(tank) {
     if (field('supply')) tank.liquidPorts = Object.fromEntries(ports.map(([k])=>[k,field(k).value]));
@@ -105,5 +121,5 @@ window.HmiNetwork = (() => {
       if (line.motion) line.motion.playbackRate=rate;
     }
   }
-  return {edit,save,routes,flow,draw,position,animate};
+  return {migrate,edit,save,routes,flow,draw,position,animate};
 })();

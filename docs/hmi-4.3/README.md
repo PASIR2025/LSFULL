@@ -37,3 +37,13 @@ En Stop arrastra el cuerpo del equipo para moverlo. En móvil, un toque abre Pro
 La biblioteca ofrece un solo Tanque vertical. El modo Digital usa las entradas y salidas discretas, el límite de dos tanques de Free y una escala de 0 a 100 %. En Pro se puede elegir Analógico y luego Vinculado o Proceso simulado. Los proyectos anteriores mantienen sus tanques originales.
 
 En Conexiones de líquido selecciona una bomba de entrada entre las que ya colocaste. Cada tanque acepta una bomba a la vez. Para una segunda bomba independiente usa un segundo tanque. El modo Vinculado sigue una señal externa y oculta estas conexiones.
+
+## 4.3.3 · Conexiones y electroniveles
+
+[Ver el tanque con sensores internos y conexiones](electroniveles.png)
+
+Selecciona el tanque y abre Conexiones de líquido. En Analógico puedes combinar una bomba convencional o con variador, una válvula de entrada y una de descarga. Seleccionar un equipo activa Proceso simulado. Para volver a seguir una variable externa, selecciona Vinculado en Origen del nivel. El transmisor opcional devuelve el nivel en unidades de ingeniería a una entrada AI del simulador local.
+
+En Electroniveles internos escribe una entrada libre en Bajo y otra en Alto. Configura las alturas en porcentaje y los contactos NO o NC. El punto verde indica líquido a la altura del sensor y el dígito indica el estado lógico calculado. Para un contacto NC el punto verde coincide con un 0. En modo físico o con E/S conectada las señales simuladas no se envían al hardware.
+
+Al abrir proyectos clásicos se convierten los tanques en memoria. Las señales originales se conservan como mandos directos si no hay un único equipo compatible. Guarda una copia para conservar la conversión sin cambiar el archivo original.

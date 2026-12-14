@@ -78,7 +78,45 @@ with sync_playwright() as p:
   assert (tank()['x']==start)==pinned
   assert pg.locator('.hmi-selection-frame').count()==1
  pg.evaluate('window.isFull=true;SimuPLCHMIPlan.refresh()')
+ saved=pg.evaluate('SimuPLCHMI.getProject()')
+ # Legacy files: map sensor slots, physical dimensions and only unique drives.
+ pg.evaluate('SimuPLCHMI.applyTankTemplate()')
+ digital=tank()
+ assert digital['lowInput']=='I2' and digital['highInput']=='I6'
+ assert digital['lowSensorContactType']=='nc'
+ assert digital['w']==330 and digital['h']==425
+ assert set(digital['liquidPorts'])=={'supply','outlet'}
+ assert pg.locator('[data-probe="low"] [data-bit]').text_content()=='1'
+ assert pg.locator('[data-probe="high"] [data-bit]').text_content()=='0'
+ pg.evaluate("""SimuPLCHMI.loadProject({type:'simuplc-hmi-v1',elements:[
+ {id:'vintage',type:'tank',tag:'I2',tag2:'I1',level:90,lowSensorContactType:'nc',tag3:'Q1',tag4:'Q2',x:40,y:75,w:265,h:400},
+ {id:'a',type:'pump',tag:'Q1'},{id:'b',type:'pump',tag:'Q1'},{id:'c',type:'valve',tag:'Q2'}]})""")
+ assert tank()['liquidPorts']=={'outlet':'c'} and tank()['tag3']=='Q1'
+ assert tank()['lowInput']=='I2' and tank()['highInput']=='I1'
+ assert pg.locator('[data-probe="low"] [data-bit]').text_content()=='0'
+ assert pg.locator('[data-probe="high"] [data-bit]').text_content()=='1'
+ pg.evaluate("SimuPLCHMI.loadProject(SimuPLCHMI.getProject())")
+ assert tank()['w']==265 and tank()['h']==400 and tank()['lowInput']=='I2'
+ pg.evaluate('SimuPLCHMI.applyPidLevelTemplate()')
+ assert tank()['transmitter']=='AI1' and tank()['liquidPorts']['supply']
+ pg.evaluate("""()=>{
+   clearAll();createNode('analog_input',160,160);nodes[0].name='AI1';
+   testTank.tick();
+ }""")
+ assert abs(pg.evaluate('nodes[0].analogValue')-tank()['analogValue'])<.001
+ pg.evaluate("""SimuPLCHMI.loadProject({type:'simuplc-hmi-v1',elements:[
+ {id:'analog',type:'analog-tank',analogMode:'process',analogValue:35,analogMin:10,analogMax:110,tag:'AI2',tag3:'AO1',tag4:'AO2',x:30,y:50,w:310,h:410},
+ {id:'drive',type:'analog-pump',tag:'AO1',commandScaleMode:'percent'},
+ {id:'gate',type:'analog-valve',tag:'AO2',commandScaleMode:'percent'}]})""")
+ assert tank()['liquidPorts']=={'supply':'drive','outlet':'gate'}
+ assert tank()['level']==25 and tank()['transmitter']=='AI2'
+ pg.evaluate("SimuPLCHMI.newProject()")
+ pg.evaluate('data=>SimuPLCHMI.loadProject(data)',saved)
+ area=pg.locator('#hmiCanvas [data-vessel]').bounding_box()
+ pg.mouse.click(area['x']+area['width']/2,area['y']+area['height']/2)
  change('vesselKind','analog-tank')
+ assert tank()['analogMode']=='process'
+ change('vesselSource','read')
  assert tank()['analogMode']=='read'
  change('hmiPropAnalogMin',10)
  change('hmiPropAnalogMax',90)
@@ -92,7 +130,7 @@ with sync_playwright() as p:
  change('hmiPropW',300)
  change('hmiPropX',220)
  change('hmiPropLabel','TK-101')
- change('hmiPropAnalogMode','process')
+ change('vesselSource','process')
  change('hmiPropAnalogValue',58)
  change('hmiPropFillSpeed',20)
  change('hmiPropDrainSpeed',12)
@@ -113,6 +151,11 @@ with sync_playwright() as p:
  for key in ['liquid','percentVisible','analogMode','analogMin','analogMax','analogValue','lowInput','highInput','fillSpeed','drainSpeed','label','tag3','tag4']:
   assert before[key]==tank()[key],key
  pg.evaluate('testTank.devices()')
+ change('vesselSource','read')
+ assert pg.locator('#flow-inlet').is_visible()
+ change('flow-inlet','v')
+ assert tank()['analogMode']=='process'
+
  for key,value in [('supply','p'),('inlet','v'),('outlet','d')]:
   change('flow-'+key,value)
  assert tank()['liquidPorts']==dict(supply='p',inlet='v',outlet='d')

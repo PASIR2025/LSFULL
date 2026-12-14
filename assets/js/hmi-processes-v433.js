@@ -11,7 +11,7 @@ window.HmiProcesses = (() => {
     el.tag=analog ? settings.tag||'AI1' : '';
     el.analogMin=analog ? settings.min??0 : 0;
     el.analogMax=analog ? settings.max??100 : 100;
-    el.analogMode=analog ? settings.mode||'read' : 'process';
+    el.analogMode=analog ? settings.mode||'process' : 'process';
     el.analogValue=el.analogMin+(el.analogMax-el.analogMin)*el.level/100;
     configure(el);
   }
@@ -22,7 +22,7 @@ window.HmiProcesses = (() => {
       el.analogValue=el.level;
     }
     el.liquid = color(el);
-    el.analogMode = el.analogMode === 'process' ? 'process' : 'read';
+    if(!['read','physical','manual','process'].includes(el.analogMode))el.analogMode='process';
     if (el.analogMax <= el.analogMin) el.analogMax = el.analogMin + 1;
     el.analogValue = Math.max(el.analogMin, Math.min(el.analogMax, el.analogValue));
     for (const key of ['lowInput','highInput']) {
@@ -36,15 +36,17 @@ window.HmiProcesses = (() => {
     const active = vertical(el), simulated = active && el.analogMode === 'process';
     const panel = document.getElementById('vesselPanel');
     panel.hidden = !active;
-    dom.tankOptions.hidden = el.type !== 'tank' && !simulated;
+    dom.tankOptions.hidden = el.type !== 'tank' && !active;
+    for(const control of [dom.propFillSpeed,dom.propDrainSpeed])control.parentElement.hidden=active&&!simulated;
     for (const field of [dom.propTankMode.parentElement, dom.propTankLevel.parentElement,
                          ...dom.tankOptions.querySelectorAll('.hmi-property-help')]) field.hidden = active;
     for (const opt of dom.propAnalogMode.options) {
       if (!opt.dataset.original) opt.dataset.original = opt.text;
-      const title = {read:'Vinculado',process:'Proceso simulado'}[opt.value];
+      const title = {read:'Vinculado · solo lectura',process:'Proceso simulado',physical:'Sensor físico',manual:'Valor manual'}[opt.value];
       opt.hidden = opt.disabled = active && !title;
       opt.text = active && title || opt.dataset.original;
     }
+    dom.propAnalogMode.parentElement.hidden=active;
     if (!active) return;
     const digital=el.type==='tank';
     document.getElementById('vesselKind').value=el.type;
@@ -55,21 +57,50 @@ window.HmiProcesses = (() => {
       dom.propTag3Wrap.firstChild.nodeValue='Llenado digital ';
       dom.propTag4Wrap.firstChild.nodeValue='Vaciado digital ';
     }
-    dom.propTag.parentElement.hidden = simulated;
+    dom.propTag.parentElement.hidden = digital || simulated || el.analogMode==='manual';
+    document.getElementById('vesselSourceRow').hidden=digital;
+    document.getElementById('vesselSource').value=el.analogMode;
+    document.getElementById('transmitterRow').hidden=digital||!['process','manual'].includes(el.analogMode);
+    document.getElementById('vesselTransmitter').value=el.transmitter||'';
+    document.getElementById('flowInfo').hidden=simulated;
+    document.getElementById('sensorManual').hidden=!digital;
+    document.getElementById('holdLevel').checked=el.tankMode==='manual';
     dom.propTag3Wrap.hidden = dom.propTag4Wrap.hidden = !simulated;
-    document.getElementById('vesselSensors').hidden = !simulated;
+    document.getElementById('vesselSensors').hidden = false;
     document.getElementById('vesselPercent').checked = el.percentVisible !== false;
     for (const key of ['liquid','lowInput','highInput']) document.getElementById('vessel-'+key).value = el[key];
   }
   function save(el) {
+    el.transmitter=document.getElementById('vesselTransmitter').value.trim().toUpperCase();
+    if(el.type==='tank')el.tankMode=document.getElementById('holdLevel').checked?'manual':'auto';
     if(el.type==='tank')el.level=Math.max(0,Math.min(100,Number(document.getElementById('digitalLevel').value)));
     el.percentVisible = document.getElementById('vesselPercent').checked;
     for (const key of ['liquid','lowInput','highInput']) el[key] = document.getElementById('vessel-'+key).value;
     configure(el);
   }
 
+  function indicators(el) {
+    return ['high','low'].map(key=>{
+      const tag=el[key+'Input'];
+      if(!tag)return '';
+      const y=249-1.86*el[key+'Threshold'];
+      const high=key==='high';
+      const x=high?205:35;
+      const left=high?128:46;
+      const nc=el[key+'SensorContactType']==='nc';
+      return `<g data-probe="${key}" transform="translate(0 ${y})">
+        <title>${high?'Alto':'Bajo'} · ${tag} · ${el[key+'Threshold']} % · ${nc?'NC':'NO'}</title>
+        <rect x="${left}" y="-12" width="66" height="24" rx="5" fill="#081b2e" stroke="#b8cbda"/>
+        <text x="${left+33}" y="5" font-size="${tag.length>4?11:15}" font-family="Arial" font-weight="bold" text-anchor="middle" fill="white">${tag} <tspan data-bit="" fill="#94a3b8">0</tspan></text>
+        <circle cx="${x}" r="10" fill="#192e40" stroke="#e3edf5" stroke-width="2"/>
+        <circle data-lamp="" cx="${x}" r="6" fill="#64748b"/>
+      </g>`;
+    }).join('');
+  }
   function svg(el, pct) {
     const id = 'vessel' + ++sequence;
+    const occupied=['low','high'].filter(k=>el[k+'Input']).map(k=>249-1.86*el[k+'Threshold']);
+    const center=[156,115,197,84,228].find(y=>occupied.every(mark=>Math.abs(y-mark)>30))||156;
     const gradient = (name, stops, vertical=false) =>
       `<linearGradient id="${id+name}" ${vertical?'x2="0" y2="1"':''}>${stops.map(([x,c])=>`<stop offset="${x}%" stop-color="${c}"/>`).join('')}</linearGradient>`;
     const steel = `url(#${id}s)`, rim = `url(#${id}r)`;
@@ -99,10 +130,24 @@ window.HmiProcesses = (() => {
       <rect x="46" y="63" width="148" height="186" fill="url(#${id}g)"/>
       ${Array.from({length:19},(_,i)=>`<path d="M194 ${72.3+i*9.3}h-${i%5===4?22:10}" stroke="#effaff" stroke-width="1.6"/>`).join('')}
     </g>
-    ${el.percentVisible===false?'':`<rect x="78" y="139" width="84" height="34" rx="6" fill="#071928d9" stroke="#cee7f488"/><text data-percent="" x="120" y="163" text-anchor="middle" fill="white" font-family="Arial" font-weight="bold" font-size="21">${Math.round(pct)} %</text>`}
+    ${el.percentVisible===false?'':`<g transform="translate(0 ${center-156})"><rect x="78" y="139" width="84" height="34" rx="6" fill="#071928d9" stroke="#cee7f488"/><text data-percent="" x="120" y="163" text-anchor="middle" fill="white" font-family="Arial" font-weight="bold" font-size="21">${Math.round(pct)} %</text></g>`}
+    ${el.type==='analog-tank'&&el.analogMode==='process'?`<text class="hmi-tank-flow" x="120" y="281" text-anchor="middle" fill="#081b2e" style="font:700 14px Arial;paint-order:stroke;stroke:#deeff6;stroke-width:3px"></text>`:''}
+    ${indicators(el)}
     </svg>`;
   }
-  function paint(node,pct) {
+  function paint(node,pct,signals) {
+    for(const key of ['low','high']){
+      const probe=node.querySelector('[data-probe="'+key+'"]');
+      if(!probe)continue;
+      const bit=Number(signals[key]), wet=signals[key+'Detected'];
+      const state=String(bit)+wet;
+      if(probe.dataset.state===state)continue;
+      probe.dataset.state=state;
+      probe.querySelector('[data-lamp]').setAttribute('fill',wet?'#36f6a2':'#64748b');
+      const digit=probe.querySelector('[data-bit]');
+      digit.textContent=bit;
+      digit.setAttribute('fill',bit?'#36f6a2':'#cbd5e1');
+    }
     const water = node.querySelector('[data-water]');
     if (!water || water.dataset.level === String(pct)) return;
     water.dataset.level = pct;
