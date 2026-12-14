@@ -3970,9 +3970,12 @@ body.mode-control #editorSelectBtn{display:none!important}
 <div id="vesselSensors">
 <div id="flowPorts"><div class="hmi-property-help"><b>Conexiones de líquido</b><br>Selecciona una bomba o válvula del lienzo. Cada conexión sustituye el mando directo de ese lado.<div id="flowInfo">Al elegir un equipo se activará el proceso simulado.</div></div></div>
 <div class="hmi-property-help"><b>Electroniveles internos</b><br>El punto verde indica que el líquido alcanzó el sensor. El número 0 o 1 muestra el contacto NO/NC. Usa entradas distintas y libres. Las señales virtuales solo se envían al simulador local sin hardware conectado.</div>
-<div class="hmi-property-row">
-<label>Bajo<input id="vessel-lowInput" placeholder="I2"/></label>
-<label>Alto<input id="vessel-highInput" placeholder="I1"/></label>
+<div id="probeFields">
+<label>Nivel bajo<input type="text" id="vessel-lowInput" placeholder="I2" maxlength="32" autocomplete="off"/></label>
+<select id="pick-lowInput" aria-label="Elegir entrada de nivel bajo"></select>
+<label>Nivel alto<input type="text" id="vessel-highInput" placeholder="I1" maxlength="32" autocomplete="off"/></label>
+<select id="pick-highInput" aria-label="Elegir entrada de nivel alto"></select>
+<small id="probeStatus" role="status"></small>
 </div></div></div>
 <div class="hmi-special-properties hmi-tank-properties" hidden="" id="hmiTankOptions">
 <div class="hmi-property-help"><b>Sensores digitales del tanque:</b> puedes usar un electronivel de <b>nivel bajo</b> y otro de <b>nivel alto</b>. Cada sensor tiene su propia variable y puede trabajar como contacto NO o NC. Si dejas una variable vacía, ese sensor no se muestra ni genera señal.</div>
@@ -19061,7 +19064,12 @@ body.mode-hmi #hmiHost{top:0!important}
 .hmi-analog-tank-info{font:900 10px Consolas;color:#cffafe;background:#083344;border-radius:999px;padding:4px 9px}
 @media(max-width:900px){#hmiCanvas .hmi-analog-screen strong{font-size:clamp(18px,7vw,34px)}.hmi-analog-range{height:30px}}
 </style>
-<script src="./assets/js/hmi-processes-v433.js"></script>
+<style>
+#hmiHost #probeFields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:end;gap:8px}
+#hmiHost #probeFields :is(select,input,label){min-width:0;width:100%;margin:0}
+#hmiHost #probeStatus{grid-column:1/-1;font-size:12px;line-height:1.35;color:inherit}
+</style>
+<script src="./assets/js/hmi-processes-v434.js"></script>
 <script src="./assets/js/hmi-network-v433.js"></script>
 <script id="simuplc-hmi-v1-script">
 (function(){
@@ -20081,6 +20089,86 @@ body.mode-hmi #hmiHost{top:0!important}
     return true;
   }
   function refreshSelectorPositionOptions(el){if(!dom.propSelectorPosition||!el)return;const three=String(el.selectorType)==='3';dom.propSelectorPosition.innerHTML=three?'<option value="1">1 — posición izquierda</option><option value="0">0 — centro</option><option value="2">2 — posición derecha</option>':'<option value="0">0 — apagado</option><option value="1">1 — encendido</option>';dom.propSelectorPosition.value=String(clamp(el.selectorPosition,0,three?2:1));}
+  const probeKeys=['lowInput','highInput'];
+  function availableProbeTags(){
+    if(project.source==='control')return Object.keys(controlHmiState().inputs);
+    if(project.source==='ladder'){
+      let snapshot=ladderState;
+      try{snapshot=document.getElementById('ladderFrame').contentWindow.SimuPLCHmiLadderRuntime?.getState()||snapshot;}catch(_){}
+      return Object.keys(snapshot.inputs||{}).filter(tag=>/^I\d+(?:\.\d+)?$/i.test(tag));
+    }
+    return (nodes||[]).filter(n=>n?.type==='input').map(n=>n.name);
+  }
+  function refreshProbeChoices(){
+    const el=selected();
+    if(!el||!HmiProcesses.vertical(el))return;
+    const tags=Array.from(new Set(availableProbeTags().map(HmiProcesses.contactTag).filter(Boolean)))
+      .sort((a,b)=>a.localeCompare(b,'es',{numeric:true}));
+    for(const key of probeKeys){
+      const select=document.getElementById('pick-'+key);
+      const input=document.getElementById('vessel-'+key);
+      input.placeholder=project.source==='control'?(key==='lowInput'?'SQ1':'FC'):(key==='lowInput'?'I2':'I1');
+      const signature=JSON.stringify(tags);
+      if(select.dataset.signature===signature)continue;
+      select.dataset.signature=signature;
+      select.replaceChildren(new Option(tags.length?'Elegir…':'Sin entradas',''),...tags.map(t=>new Option(t,t)));
+      select.disabled=!tags.length||hmiProjectLocked();
+    }
+  }
+  function probeNotice(el,swapped=false){
+    const used=probeKeys.map(key=>el[key]).filter(Boolean);
+    const busy=used.filter(tag=>project.elements.some(peer=>peer!==el&&
+      (['pushbutton','estop','sensor','selector','photo-sensor','limit-sensor','universal-sensor'].includes(peer.type)&&peer.tag===tag||
+       HmiProcesses.vertical(peer)&&(peer.lowInput===tag||peer.highInput===tag))));
+    document.getElementById('probeStatus').textContent=(swapped?'Entradas intercambiadas. ':'')+
+      (busy.length?'Entrada compartida con otro elemento: '+busy.join(', ')+'. Usa otra para evitar conflictos.':'Elige una entrada o escribe su nombre. Se guarda automáticamente.');
+  }
+  function saveProbe(field,final){
+    const el=selected();
+    if(!el||!HmiProcesses.vertical(el)||hmiProjectLocked())return;
+    const key=field.id.slice(7);
+    const other=key==='lowInput'?'highInput':'lowInput';
+    const raw=field.value.trim();
+    const value=HmiProcesses.contactTag(raw);
+    if(raw&&!value){
+      document.getElementById('probeStatus').textContent='Nombre no válido. Usa letras, números, punto, espacio, guion o guion bajo.';
+      if(final)field.value=el[key];
+      return;
+    }
+    const swap=!!value&&value===el[other];
+    // Wait for the complete name before swapping (I1 can be the start of I10).
+    if(swap&&!final)return;
+    if(swap){
+      el[other]=field.dataset.original??el[key];
+      document.getElementById('vessel-'+other).value=el[other];
+    }
+    el[key]=value;
+    if(final){field.value=value;field.dataset.original=value;}
+    probeNotice(el,swap);
+    persist();
+    renderCanvas();
+  }
+  function bindProbes(){
+    for(const key of probeKeys){
+      const field=document.getElementById('vessel-'+key);
+      field.addEventListener('focus',()=>{field.dataset.original=field.value;});
+      field.addEventListener('input',ev=>{if(!ev.isComposing)saveProbe(field,false);});
+      field.addEventListener('change',ev=>{ev.stopPropagation();saveProbe(field,true);});
+      field.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();field.blur();}});
+      const select=document.getElementById('pick-'+key);
+      select.addEventListener('change',ev=>{
+        ev.stopPropagation();
+        if(!select.value)return;
+        field.dataset.original=field.value;
+        field.value=select.value;
+        select.value='';
+        saveProbe(field,true);
+      });
+    }
+    window.addEventListener('simuplc-control-hmi-state',()=>{
+      if(project?.source==='control'&&project.mode==='design')refreshProbeChoices();
+    });
+  }
   function layoutControls(el){
     const pinned=!!el.pinned;
     document.getElementById('hmiPinned').checked=pinned;
@@ -20119,6 +20207,10 @@ body.mode-hmi #hmiHost{top:0!important}
     else if(el.type==='counter-display'){dom.propTag.parentElement.hidden=false;dom.propTag.parentElement.firstChild.nodeValue='Bloque contador ';}
     layoutControls(el);
     HmiProcesses.properties(el,dom);
+    if(HmiProcesses.vertical(el)){
+      refreshProbeChoices();probeNotice(el);
+      if(project.source==='control')controlHmiRequest();
+    }
     if(HmiProcesses.vertical(el))HmiNetwork.edit(el,project.elements,dom);
     setTimeout(()=>{if(!drag)fitCanvas();},0);
   }
@@ -20719,7 +20811,7 @@ body.mode-hmi #hmiHost{top:0!important}
   function bind(){
     dom.designBtn.addEventListener('click',function(){stopAllSimulations();project.mode='design';retractCylindersForDesign();resetBoxesForDesign();selectedId=null;renderCanvas();renderMode();persist();});
     dom.operateBtn.addEventListener('click',function(){if(project.mode==='operate'){stopAllSimulations();project.mode='design';retractCylindersForDesign();resetBoxesForDesign();selectedId=null;renderCanvas();renderMode();persist();return;}if(hmiProjectLocked()){hmiShowUpgrade(hmiValidateFreeProject(project).message);return;}designView={owner:project,x:dom.viewport.scrollLeft,y:dom.viewport.scrollTop};project.mode='operate';selectedId=null;renderCanvas();renderMode();startAllSimulations();});
-    dom.source.addEventListener('change',function(){stopAllSimulations();project.source=this.value==='control'?'control':(this.value==='ladder'?'ladder':'fbd');try{localStorage.setItem('simuplc_hmi_last_program_v2',project.source);}catch(_){}persist();requestRuntime(true);});
+    dom.source.addEventListener('change',function(){stopAllSimulations();project.source=this.value==='control'?'control':(this.value==='ladder'?'ladder':'fbd');try{localStorage.setItem('simuplc_hmi_last_program_v2',project.source);}catch(_){}persist();renderProperties();requestRuntime(true);});
     dom.apply.addEventListener('click',function(){stopAllSimulations();applyTemplate(dom.template.value);});if(dom.stop)dom.stop.addEventListener('click',pauseSimulation);
     if(dom.toggleUiBtn)dom.toggleUiBtn.addEventListener('click',toggleUiCollapsed);if(dom.floatToggleUiBtn)dom.floatToggleUiBtn.addEventListener('click',toggleUiCollapsed);
     dom.navLadder.addEventListener('click',function(){document.getElementById('modeLadderBtn').click();});dom.navFbd.addEventListener('click',function(){document.getElementById('modeFBDBtn').click();});if(dom.navControl)dom.navControl.addEventListener('click',function(){document.getElementById('modeControlBtn').click();});dom.navHmi.addEventListener('click',function(){});
@@ -20730,6 +20822,7 @@ body.mode-hmi #hmiHost{top:0!important}
       const el=selected();if(!el||hmiProjectLocked())return;
       el.pinned=this.checked;persist();renderCanvas();renderProperties();
     });
+    bindProbes();
     document.getElementById('vesselPanel').addEventListener('change',function(ev){
       const el=selected();if(!el||!HmiProcesses.vertical(el)||hmiProjectLocked())return;
       const field=ev.target;
@@ -20739,16 +20832,9 @@ body.mode-hmi #hmiHost{top:0!important}
         dom.propAnalogMode.value='process';
         document.getElementById('holdLevel').checked=false;
       }
-      if(field.id==='vessel-lowInput'||field.id==='vessel-highInput'||field.id==='vesselTransmitter'){
-        const tx=field.id==='vesselTransmitter';
-        const value=field.value.trim().toUpperCase();
-        const other=field.id==='vessel-lowInput'?el.highInput:el.lowInput;
-        const valid=tx?/^AI\d+(\.\d+)?$/.test(value):/^I\d+(\.\d+)?$/.test(value)&&value!==other;
-        if(value&&!valid){
-          field.setCustomValidity(tx?'Usa una entrada analógica como AI1.':'Usa entradas distintas, por ejemplo I1 e I2.');
-          field.reportValidity();field.value=el[tx?'transmitter':field.id.slice(7)]||'';return;
-        }
-        field.setCustomValidity('');
+      if(field.id==='vesselTransmitter'&&field.value.trim()&&!/^AI\d+(\.\d+)?$/i.test(field.value.trim())){
+        field.setCustomValidity('Usa una entrada analógica como AI1.');
+        field.reportValidity();field.value=el.transmitter||'';return;
       }
       if(field.id!=='vesselKind'){updateSelectedFromForm(ev);return;}
       const next=ev.target.value;

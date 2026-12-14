@@ -47,3 +47,11 @@ Selecciona el tanque y abre Conexiones de líquido. En Analógico puedes combina
 En Electroniveles internos escribe una entrada libre en Bajo y otra en Alto. Configura las alturas en porcentaje y los contactos NO o NC. El punto verde indica líquido a la altura del sensor y el dígito indica el estado lógico calculado. Para un contacto NC el punto verde coincide con un 0. En modo físico o con E/S conectada las señales simuladas no se envían al hardware.
 
 Al abrir proyectos clásicos se convierten los tanques en memoria. Las señales originales se conservan como mandos directos si no hay un único equipo compatible. Guarda una copia para conservar la conversión sin cambiar el archivo original.
+
+## 4.3.4 · Selección de electroniveles por fuente
+
+En Stop selecciona la fuente y el tanque. En Electroniveles internos usa Elegir junto a Nivel bajo y Nivel alto o escribe la etiqueta exacta del elemento. La lista muestra entradas FBD, direcciones I de Ladder o contactos accionables de Circuito de control. Las etiquetas escritas se guardan en mayúsculas. Si eliges la entrada del otro nivel se intercambian al confirmar. El campo vacío desasigna el sensor.
+
+[Ejemplo con SQ1 y FC](entradas-control.png)
+
+La asignación pertenece al tanque y se conserva al cambiar de fuente. El nuevo editor debe tener las entradas correspondientes. Evita compartir direcciones con pulsadores. La prueba tools/tests/hmi-electroniveles.py usa los tres editores en Chromium y comprueba el guardado y la recuperación del proyecto completo.

@@ -15,6 +15,11 @@ window.HmiProcesses = (() => {
     el.analogValue=el.analogMin+(el.analogMax-el.analogMin)*el.level/100;
     configure(el);
   }
+  // These are also used as map keys and rendered as SVG text.
+  function contactTag(value){
+    const tag=String(value??'').trim().toUpperCase();
+    return /^[\p{L}_][\p{L}\p{N}_. -]{0,31}$/u.test(tag)?tag:'';
+  }
   function configure(el) {
     if(el.type==='tank'){
       el.tag=el.tag2='';
@@ -26,8 +31,7 @@ window.HmiProcesses = (() => {
     if (el.analogMax <= el.analogMin) el.analogMax = el.analogMin + 1;
     el.analogValue = Math.max(el.analogMin, Math.min(el.analogMax, el.analogValue));
     for (const key of ['lowInput','highInput']) {
-      const tag = String(el[key] || '').trim().toUpperCase();
-      el[key] = /^I\d+(\.\d+)?$/.test(tag) ? tag : '';
+      el[key] = contactTag(el[key]);
     }
     if (el.highInput === el.lowInput) el.highInput = '';
   }
@@ -91,7 +95,7 @@ window.HmiProcesses = (() => {
       return `<g data-probe="${key}" transform="translate(0 ${y})">
         <title>${high?'Alto':'Bajo'} · ${tag} · ${el[key+'Threshold']} % · ${nc?'NC':'NO'}</title>
         <rect x="${left}" y="-12" width="66" height="24" rx="5" fill="#081b2e" stroke="#b8cbda"/>
-        <text x="${left+33}" y="5" font-size="${tag.length>4?11:15}" font-family="Arial" font-weight="bold" text-anchor="middle" fill="white">${tag} <tspan data-bit="" fill="#94a3b8">0</tspan></text>
+        <text x="${left+33}" y="5" ${tag.length>6?'textLength="58" lengthAdjust="spacingAndGlyphs"':''} font-size="${tag.length>4?11:15}" font-family="Arial" font-weight="bold" text-anchor="middle" fill="white">${tag} <tspan data-bit="" fill="#94a3b8">0</tspan></text>
         <circle cx="${x}" r="10" fill="#192e40" stroke="#e3edf5" stroke-width="2"/>
         <circle data-lamp="" cx="${x}" r="6" fill="#64748b"/>
       </g>`;
@@ -155,5 +159,5 @@ window.HmiProcesses = (() => {
     const readout = node.querySelector('[data-percent]');
     if (readout) readout.textContent = Math.round(pct)+' %';
   }
-  return {vertical, changeKind, configure, properties, save, svg, paint};
+  return {contactTag, vertical, changeKind, configure, properties, save, svg, paint};
 })();
