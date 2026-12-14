@@ -46,7 +46,7 @@ with sync_playwright() as p:
  pg.set_content(html,wait_until='load',timeout=120000)
  pg.wait_for_timeout(1300)
  pg.evaluate("""()=>{
- window.isFull=true;
+ window.isFull=false;
  document.getElementById('modeHMIBtn').click();
  SimuPLCHMI.newProject();
  document.querySelector('[data-hmi-add="vertical-tank"]').click();
@@ -61,6 +61,24 @@ with sync_playwright() as p:
   }""",[key,value])
  def tank():
   return pg.evaluate('testTank.read()')
+ assert tank()['type']=='tank'
+ assert pg.locator('#vesselKind option[value="analog-tank"]').evaluate("o=>o.disabled")
+ assert pg.locator('[data-hmi-add="tank"],[data-hmi-add="analog-tank"]').count()==0
+ change('digitalLevel',36)
+ assert tank()['analogValue']==36
+ area=pg.locator('#hmiCanvas [data-vessel]').bounding_box()
+ x,y=area['x']+area['width']/2,area['y']+area['height']/2
+ for pinned in [True,False]:
+  pg.locator('#hmiPinned').set_checked(pinned)
+  start=tank()['x']
+  pg.mouse.move(x,y)
+  pg.mouse.down()
+  pg.mouse.move(x+45,y,steps=4)
+  pg.mouse.up()
+  assert (tank()['x']==start)==pinned
+  assert pg.locator('.hmi-selection-frame').count()==1
+ pg.evaluate('window.isFull=true;SimuPLCHMIPlan.refresh()')
+ change('vesselKind','analog-tank')
  assert tank()['analogMode']=='read'
  change('hmiPropAnalogMin',10)
  change('hmiPropAnalogMax',90)

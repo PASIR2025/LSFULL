@@ -20,8 +20,9 @@ window.HmiNetwork = (() => {
       }
       const select = field(key);
       select.replaceChildren(new Option('Sin conectar',''));
-      for (const el of elements) {
-        if (types.includes(el.type)) select.add(new Option(el.label+' · '+(el.tag||'sin señal'),el.id));
+      for (const [i,el] of elements.entries()) {
+        if (tank.type==='tank' && el.type.startsWith('analog-'))continue;
+        if (types.includes(el.type)) select.add(new Option(el.label+' · '+(el.tag||'sin señal')+' · #'+(i+1),el.id));
       }
       if (links[key]) {
         select.value = links[key];
@@ -39,7 +40,7 @@ window.HmiNetwork = (() => {
   function routes(tank,elements) {
     const links = tank.liquidPorts || {};
     const paths = [];
-    const device = k => elements.find(e=>e.id===links[k] && ports.find(p=>p[0]===k)[2].includes(e.type));
+    const device = k => elements.find(e=>e.id===links[k] && !(tank.type==='tank' && e.type.startsWith('analog-')) && ports.find(p=>p[0]===k)[2].includes(e.type));
     if (links.supply || links.inlet) {
       const chain = [];
       if (links.supply) chain.push(device('supply'));

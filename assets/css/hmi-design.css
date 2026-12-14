@@ -42,7 +42,7 @@
 #hmiHost #hmiCurrentType{color:var(--accent);font-size:16px}
 #hmiHost .hmi-section summary{border-top:1px solid var(--edge);padding:13px 0;cursor:pointer;font:bold 14px system-ui}
 #hmiHost #hmiViewport{background:#101821!important}
-#hmiHost #hmiCanvas .hmi-object.selected{outline:2px dashed var(--accent)!important;outline-offset:5px!important}
+#hmiHost #hmiCanvas .hmi-object.selected{outline:none!important}
 @media(min-width:901px){
  #hmiHost:not(.hmi-kiosk) .hmi-app-shell:not(.operation-mode) .hmi-editor-layout{
  display:grid!important;grid-template-columns:216px minmax(0,1fr) 292px!important;grid-template-rows:minmax(0,1fr)!important}
@@ -225,3 +225,10 @@
  width:clamp(37cqmin,90cqmin - 70px,56cqmin)!important;
  height:clamp(37cqmin,90cqmin - 70px,56cqmin)!important
 }
+
+#hmiHost #hmiCanvas [data-vessel]{pointer-events:auto!important;touch-action:none}
+#hmiHost #hmiCanvas .hmi-pinned .hmi-selection-frame{border-color:#f6b443}
+#hmiHost #hmiCanvas .hmi-pinned .hmi-selection-frame .hmi-resize-handle{display:none!important}
+#hmiHost #hmiCanvas .hmi-pinned > *{cursor:default}
+#hmiHost #hmiPinned{width:18px;height:18px;vertical-align:middle}
+#hmiHost #hmiPropertyForm label.hmi-pin-control{display:flex;flex-direction:row;align-items:center;gap:8px;cursor:pointer}

@@ -1,9 +1,26 @@
 // HMI 4.3 — industrial variants retain the editor's native element types.
 window.HmiProcesses = (() => {
   let sequence = 0;
-  const vertical = el => el.type === 'analog-tank' && el.vessel === 'vertical';
+  const vertical = el => ['tank','analog-tank'].includes(el.type) && el.vessel === 'vertical';
   const color = el => /^#[0-9a-f]{6}$/i.test(el.liquid) ? el.liquid : '#0399dc';
+  function changeKind(el,next) {
+    const analog = next === 'analog-tank';
+    if(!analog) el.analogSettings={tag:el.tag,min:el.analogMin,max:el.analogMax,mode:el.analogMode};
+    const settings=el.analogSettings || {};
+    el.type=next;
+    el.tag=analog ? settings.tag||'AI1' : '';
+    el.analogMin=analog ? settings.min??0 : 0;
+    el.analogMax=analog ? settings.max??100 : 100;
+    el.analogMode=analog ? settings.mode||'read' : 'process';
+    el.analogValue=el.analogMin+(el.analogMax-el.analogMin)*el.level/100;
+    configure(el);
+  }
   function configure(el) {
+    if(el.type==='tank'){
+      el.tag=el.tag2='';
+      el.analogMin=0;el.analogMax=100;el.analogMode='process';
+      el.analogValue=el.level;
+    }
     el.liquid = color(el);
     el.analogMode = el.analogMode === 'process' ? 'process' : 'read';
     if (el.analogMax <= el.analogMin) el.analogMax = el.analogMin + 1;
@@ -29,6 +46,15 @@ window.HmiProcesses = (() => {
       opt.text = active && title || opt.dataset.original;
     }
     if (!active) return;
+    const digital=el.type==='tank';
+    document.getElementById('vesselKind').value=el.type;
+    document.getElementById('digitalLevelRow').hidden=!digital;
+    document.getElementById('digitalLevel').value=el.level;
+    dom.propTag2Wrap.hidden=true;
+    if(digital){
+      dom.propTag3Wrap.firstChild.nodeValue='Llenado digital ';
+      dom.propTag4Wrap.firstChild.nodeValue='Vaciado digital ';
+    }
     dom.propTag.parentElement.hidden = simulated;
     dom.propTag3Wrap.hidden = dom.propTag4Wrap.hidden = !simulated;
     document.getElementById('vesselSensors').hidden = !simulated;
@@ -36,6 +62,7 @@ window.HmiProcesses = (() => {
     for (const key of ['liquid','lowInput','highInput']) document.getElementById('vessel-'+key).value = el[key];
   }
   function save(el) {
+    if(el.type==='tank')el.level=Math.max(0,Math.min(100,Number(document.getElementById('digitalLevel').value)));
     el.percentVisible = document.getElementById('vesselPercent').checked;
     for (const key of ['liquid','lowInput','highInput']) el[key] = document.getElementById('vessel-'+key).value;
     configure(el);
@@ -46,7 +73,7 @@ window.HmiProcesses = (() => {
     const gradient = (name, stops, vertical=false) =>
       `<linearGradient id="${id+name}" ${vertical?'x2="0" y2="1"':''}>${stops.map(([x,c])=>`<stop offset="${x}%" stop-color="${c}"/>`).join('')}</linearGradient>`;
     const steel = `url(#${id}s)`, rim = `url(#${id}r)`;
-    return `<svg data-vessel="" viewBox="0 0 240 330" style="position:absolute;inset:0;width:100%;height:89%;pointer-events:none" aria-label="Tanque vertical">
+    return `<svg data-vessel="" viewBox="0 0 240 330" style="position:absolute;inset:0;width:100%;height:89%;pointer-events:auto" aria-label="Tanque vertical">
     <defs>
       ${gradient('s',[[0,'#364753'],[7,'#91a4af'],[23,'#f7fcff'],[36,'#c3cfd5'],[69,'#71818b'],[84,'#384955'],[95,'#adbdc5'],[100,'#475862']])}
       ${gradient('r',[[0,'#fff'],[25,'#b3c5cf'],[65,'#455661'],[90,'#263744'],[100,'#9cabba']],true)}
@@ -83,5 +110,5 @@ window.HmiProcesses = (() => {
     const readout = node.querySelector('[data-percent]');
     if (readout) readout.textContent = Math.round(pct)+' %';
   }
-  return {vertical, configure, properties, save, svg, paint};
+  return {vertical, changeKind, configure, properties, save, svg, paint};
 })();

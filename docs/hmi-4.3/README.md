@@ -29,3 +29,11 @@ Coloca primero una bomba y las válvulas que necesites. Pon el tanque vertical e
 La bomba representa una fuente con suministro disponible. Si solo hay una válvula de entrada, se presupone alimentación aguas arriba. El caudal de entrada es la velocidad configurada multiplicada por el mando de bomba y la apertura de válvula. La descarga es independiente. Un equipo eliminado bloquea su ruta hasta que se reasigne. Las líneas indican mando de flujo, incluso en los límites de nivel.
 
 Esta primera versión usa una ruta de entrada y otra de salida por tanque. No reparte caudal entre depósitos ni calcula presiones. La neumática necesitará puertos propios para alimentación, trabajo y escape, y un modelo de válvula direccional. No se deben interpretar estas líneas como mangueras neumáticas.
+
+## Editor 4.3.2 · Rama de desarrollo y laboratorio
+
+En Stop arrastra el cuerpo del equipo para moverlo. En móvil, un toque abre Propiedades. Activa Fijar posición y tamaño para inmovilizarlo y desactívalo para volver a editar. El único marco de selección cambia a ámbar cuando está fijo. Las copias nacen desbloqueadas. Tamaño rápido → Estándar recupera la escala inicial de cada familia.
+
+La biblioteca ofrece un solo Tanque vertical. El modo Digital usa las entradas y salidas discretas, el límite de dos tanques de Free y una escala de 0 a 100 %. En Pro se puede elegir Analógico y luego Vinculado o Proceso simulado. Los proyectos anteriores mantienen sus tanques originales.
+
+En Conexiones de líquido selecciona una bomba de entrada entre las que ya colocaste. Cada tanque acepta una bomba a la vez. Para una segunda bomba independiente usa un segundo tanque. El modo Vinculado sigue una señal externa y oculta estas conexiones.

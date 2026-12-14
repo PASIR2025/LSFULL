@@ -337,6 +337,7 @@ void hmiSendState(){hmiTransportSend(hmiBuildState());hmiLastStateMs=millis();hm
 
 
   function blockPhysicalOnlyControls(event){
+    if(!document.querySelector('#hmiHost .hmi-app-shell.operation-mode'))return;
     if(getMode()!=='physical')return;
     const target=event.target&&event.target.closest?event.target.closest('#hmiCanvas .hmi-object'):null;if(!target)return;
     const type=target.dataset.type;
