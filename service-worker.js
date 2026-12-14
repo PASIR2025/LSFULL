@@ -1,8 +1,8 @@
-/* SimuPLC LSFULL HMI 4.4 · Procesos industriales. */
+/* SimuPLC LSFULL HMI 4.5 · Procesos industriales. */
 const CACHE_NAME = 'lsfull-storage-v1';
 const EDITOR_SHELL = [
   './assets/js/hmi-processes-v435.js',
-  './assets/js/hmi-network-v440.js','./assets/js/hmi-valve-v440.js',
+  './assets/js/hmi-network-v440.js','./assets/js/hmi-valve-v440.js','./assets/js/hmi-pump-v450.js',
   './assets/css/hmi-design.css?v=432','./assets/js/hmi-design.js?v=412b',
   './assets/js/fbd/fbd-wiring-service.js','./assets/js/fbd/fbd-simulation-view.js',
   './assets/js/fbd/fbd-labels.js','./assets/js/fbd/fbd-groups.js',

@@ -190,7 +190,7 @@ window.HmiNetwork = (() => {
     for(const el of elements){
       const node=nodes.get(el.id);
       if(!node||!(pump(el)||valve(el)||vessel(el)))continue;
-      const target=node.querySelector('[data-vessel],.valve-section,.hmi-pump-outlet');
+      const target=node.querySelector('[data-vessel],.valve-section,[data-pump-port]');
       if(!target)continue;
       const ends=[];
       lookup.set(el,ends);
@@ -274,8 +274,8 @@ window.HmiNetwork = (() => {
     let x,y;
     if(pump(el)){
       const r=target.getBoundingClientRect();
-      x=r.left+r.width*(1+dx)/2;
-      y=r.top+r.height*(1+dy)/2;
+      x=r.left+r.width/2;
+      y=r.top+r.height/2;
     }else{
       const matrix=target.getScreenCTM();
       if(!matrix)return;
@@ -322,7 +322,9 @@ window.HmiNetwork = (() => {
   }
   function position(){
     if(!points.length)return;
-    const rect=ui.canvas.getBoundingClientRect(),scale=rect.width/ui.canvas.offsetWidth;
+    const layer=lines[0]?.strokes[0].ownerSVGElement||points[0].dot?.ownerSVGElement;
+    if(!layer)return;
+    const rect=layer.getBoundingClientRect(),scale=rect.width/ui.canvas.clientWidth;
     if(!scale)return;
     for(const p of points)locate(p,rect,scale);
     for(const {a,b,start,end,strokes} of lines){

@@ -20,6 +20,11 @@ with sync_playwright() as p:
  html=MOCK+inline((ROOT/'index.html').read_text(encoding='utf-8'));html=re.sub(r'(<iframe[^>]+id=["\']ladderFrame["\'][^>]+)src=["\'][^"\']+["\']',r'\1src="about:blank"',html,flags=re.I)
  # Instrument the existing closure only in this isolated browser fixture.
  html=html.replace('window.SimuPLCHMI={getProject:',"""window.testTank={
+   drive(run,pct){
+     const t=this.read();t.analogValue=50;
+     currentState=()=>({outputs:{Q3:run},analogOutputs:{AO1:100,AO2:pct}});
+     this.tick();updateRuntimeUi();return t.analogValue;
+   },
    devicesSelect(){selectedId=this.read().id;renderProperties()},
    devices(){
      const t=this.read();
@@ -197,6 +202,21 @@ with sync_playwright() as p:
  assert 54.99<=pg.evaluate('testTank.trial(true,100,false)')<=56.01
  assert 46.39<=pg.evaluate('testTank.trial(false,0,true)')<=47.01
  assert pg.locator('[data-id=d] .hmi-valve-state').text_content()=='ABIERTA'
+ pg.evaluate("""()=>{
+   const copy=JSON.parse(JSON.stringify(savedHMI));
+   Object.assign(copy.elements.find(e=>e.id==='p'),{type:'analog-pump',tag:'AO2',tag2:'Q3',commandScaleMode:'percent'});
+   SimuPLCHMI.loadProject(copy);
+ }""")
+ pg.locator('[data-id=p] .pump-section').click(timeout=3000)
+ assert pg.locator('#driveHz').is_visible()
+ assert pg.locator('#hmiPropTag2').is_visible()
+ change('driveHz','60')
+ pg.evaluate('SimuPLCHMI.loadProject(JSON.parse(JSON.stringify(SimuPLCHMI.getProject())))')
+ for run,pct,hz in [(False,100,'0.0'),(True,0,'0.0'),(True,50,'30.0'),(True,100,'60.0')]:
+  level=pg.evaluate("args=>testTank.drive(...args)",[run,pct])
+  assert pg.locator('[data-hz]').text_content()==hz+' Hz',(run,pct,level)
+  assert abs(level-50-(pct*.05 if run else 0))<1.1,level
+ pg.screenshot(path='/tmp/drive.png')
  pg.evaluate('savedHMI.elements=savedHMI.elements.filter(e=>e.id!=="p");SimuPLCHMI.loadProject(savedHMI)')
  assert pg.evaluate('testTank.trial(true,100,false)')==50
  pg.evaluate('testTank.read().liquidPorts={};testTank.read().analogValue=58')
