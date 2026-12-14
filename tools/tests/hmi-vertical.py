@@ -20,6 +20,7 @@ with sync_playwright() as p:
  html=MOCK+inline((ROOT/'index.html').read_text(encoding='utf-8'));html=re.sub(r'(<iframe[^>]+id=["\']ladderFrame["\'][^>]+)src=["\'][^"\']+["\']',r'\1src="about:blank"',html,flags=re.I)
  # Instrument the existing closure only in this isolated browser fixture.
  html=html.replace('window.SimuPLCHMI={getProject:',"""window.testTank={
+   devicesSelect(){selectedId=this.read().id;renderProperties()},
    devices(){
      const t=this.read();
      selectedId=t.id;t.x=530;t.y=120;t.w=260;t.h=360;
@@ -33,7 +34,7 @@ with sync_playwright() as p:
    trial(pressure,open,drain){
      const t=this.read();t.analogValue=50;
      currentState=()=>({outputs:{Q1:true,Q3:pressure,Q4:drain},analogOutputs:{AO1:open}});
-     this.tick();return t.analogValue;
+     this.tick();updateRuntimeUi();return t.analogValue;
    },
    link(value){analogRuntime(this.read(),document.querySelector("#hmiCanvas .hmi-object-analog-tank"),{analogInputs:{AI1:value}})},
    simulate(){virtualContacts.clear();currentState=()=>({outputs:{Q1:true,Q2:false}});clearAll();project.source='fbd';
@@ -156,6 +157,29 @@ with sync_playwright() as p:
  change('flow-inlet','v')
  assert tank()['analogMode']=='process'
 
+ # Replace dropdown links with a pump-first graphical connection.
+ pg.evaluate("testTank.read().liquidPorts={};SimuPLCHMI.loadProject(SimuPLCHMI.getProject())")
+ pg.locator('#hmiPipes').click(timeout=3000)
+ def port(index):
+  pg.locator('#hmiCanvas circle[data-pipe-edit]').nth(index).click(timeout=2500)
+ # Tank in/out, pump out, inlet valve in/out, discharge valve in/out.
+ for i in (2,3,4,0,1,5):port(i)
+ assert tank()['liquidPorts']==dict(supply='p',inlet='v',outlet='d'),tank()['liquidPorts']
+ def tube():
+  path=pg.locator('[data-pipe-edit=route]').first
+  return path.evaluate("""p=>{
+    const q=p.getPointAtLength(p.getTotalLength()*.5).matrixTransform(p.getScreenCTM());
+    return [q.x,q.y]}""")
+ x,y=tube()
+ pg.mouse.move(x,y);pg.mouse.down();pg.mouse.move(x+26,y+24,steps=5);pg.mouse.up()
+ pg.evaluate('SimuPLCHMI.loadProject(JSON.parse(JSON.stringify(SimuPLCHMI.getProject())))')
+ assert pg.evaluate("SimuPLCHMI.getProject().elements.find(e=>e.id==='p').pipeBend.to")== 'v'
+ pg.mouse.click(*tube())
+ pg.locator('#pipeTools button').nth(1).click(timeout=2500)
+ assert not tank()['liquidPorts'].get('supply')
+ port(2);port(3)
+ pg.locator('#hmiPipes').click()
+ pg.evaluate('testTank.devicesSelect()')
  for key,value in [('supply','p'),('inlet','v'),('outlet','d')]:
   change('flow-'+key,value)
  assert tank()['liquidPorts']==dict(supply='p',inlet='v',outlet='d')
@@ -165,9 +189,14 @@ with sync_playwright() as p:
  assert tank()['liquidPorts']['supply']=='p'
  assert pg.evaluate('testTank.trial(false,100,false)')==50
  assert pg.evaluate('testTank.trial(true,0,false)')==50
+ assert pg.locator('[data-id=v] .valve-section').get_attribute('data-rate')=='0'
+ assert pg.locator('#hmiCanvas path[stroke-dasharray="14 10"]').evaluate_all('paths=>paths.length===3&&paths.every(p=>p.style.opacity==="0")')
  assert 52.49<=pg.evaluate('testTank.trial(true,50,false)')<=53.01
+ assert pg.locator('[data-id=v] .valve-section').get_attribute('data-rate')=='0.5'
+ assert pg.locator('#hmiCanvas path[stroke-dasharray="14 10"]').evaluate_all('paths=>paths.map(p=>p.style.opacity)')==['1','1','0']
  assert 54.99<=pg.evaluate('testTank.trial(true,100,false)')<=56.01
  assert 46.39<=pg.evaluate('testTank.trial(false,0,true)')<=47.01
+ assert pg.locator('[data-id=d] .hmi-valve-state').text_content()=='ABIERTA'
  pg.evaluate('savedHMI.elements=savedHMI.elements.filter(e=>e.id!=="p");SimuPLCHMI.loadProject(savedHMI)')
  assert pg.evaluate('testTank.trial(true,100,false)')==50
  pg.evaluate('testTank.read().liquidPorts={};testTank.read().analogValue=58')
