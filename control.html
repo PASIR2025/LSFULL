@@ -3307,7 +3307,7 @@ SVG['Condensador 3Φ estrella.svg']='data:image/svg+xml;base64,//48AD8AeABtAGwAI
   }
   let hmiPublishTimer=0,hmiPublishForce=false;
   function publishHmiControlStateNow(force=false){
-    if(!runtime.hmiControl&&!force)return;const st=hmiControlSnapshot(),sig=JSON.stringify({i:st.inputs,o:st.outputs,s:st.states,ai:st.analogInputs,ao:st.analogOutputs,ar:st.analogRuntime,on:st.simulationOn});if(!force&&sig===runtime.lastHmiState)return;runtime.lastHmiState=sig;postParent({type:'SIMUPLC_CONTROL_HMI_STATE',state:st});
+    if(!runtime.hmiControl&&!force)return;const st=hmiControlSnapshot(),sig=JSON.stringify({i:st.inputs,o:st.outputs,s:st.states,ai:st.analogInputs,ao:st.analogOutputs,ar:st.analogRuntime,am:st.analogMeta,on:st.simulationOn});if(!force&&sig===runtime.lastHmiState)return;runtime.lastHmiState=sig;postParent({type:'SIMUPLC_CONTROL_HMI_STATE',state:st});
   }
   function flushHmiControlState(){hmiPublishTimer=0;const force=hmiPublishForce;hmiPublishForce=false;publishHmiControlStateNow(force);}
   function publishHmiControlState(force=false,immediate=false){
