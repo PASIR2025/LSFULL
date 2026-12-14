@@ -19,3 +19,13 @@ Ejecutar desde la raíz con Chromium y Playwright disponibles.
 - run-all.sh se detuvo en static-checks.mjs. Al ejecutar cada prueba del script y las cuatro anteriores de HMI individualmente, pasaron analog-catalog.mjs, fbd-simulation-engine.mjs y ladder-auto-junctions.py. Fallaron 17 de 20.
 - El análisis estático y 13 pruebas de navegador registraron un error de sintaxis en el bloque de document.write que ya existe en 8b0bfe7. El control PWA señala que falta hmi.html. analog-library-visual.py y fbd-analog-mobile.py agotaron el tiempo de espera. No se ha aislado la causa de todos los fallos.
 - Pendiente de validación en Android real, con un programa Ladder y con hardware físico.
+
+## Prueba de conexiones de líquido
+
+[Probar en LSFULL](https://pasir2025.github.io/LSFULL/hmi43.html) · [Ejemplo conectado](conexiones.png)
+
+Coloca primero una bomba y las válvulas que necesites. Pon el tanque vertical en Proceso simulado. En Conexiones de líquido selecciona los equipos por nombre y señal. Las líneas se trazan automáticamente. Para desconectar, selecciona Sin conectar. Al quitar todas las conexiones de un lado se recupera el mando directo guardado.
+
+La bomba representa una fuente con suministro disponible. Si solo hay una válvula de entrada, se presupone alimentación aguas arriba. El caudal de entrada es la velocidad configurada multiplicada por el mando de bomba y la apertura de válvula. La descarga es independiente. Un equipo eliminado bloquea su ruta hasta que se reasigne. Las líneas indican mando de flujo, incluso en los límites de nivel.
+
+Esta primera versión usa una ruta de entrada y otra de salida por tanque. No reparte caudal entre depósitos ni calcula presiones. La neumática necesitará puertos propios para alimentación, trabajo y escape, y un modelo de válvula direccional. No se deben interpretar estas líneas como mangueras neumáticas.

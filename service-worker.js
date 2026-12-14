@@ -2,6 +2,7 @@
 const CACHE_NAME = 'lsfull-storage-v1';
 const EDITOR_SHELL = [
   './assets/js/hmi-processes-v430.js',
+  './assets/js/hmi-network-v431.js',
   './assets/css/hmi-design.css?v=420','./assets/js/hmi-design.js?v=412b',
   './assets/js/fbd/fbd-wiring-service.js','./assets/js/fbd/fbd-simulation-view.js',
   './assets/js/fbd/fbd-labels.js','./assets/js/fbd/fbd-groups.js',

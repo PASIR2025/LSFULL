@@ -3961,6 +3961,7 @@ body.mode-control #editorSelectBtn{display:none!important}
 <label>Color del líquido<input id="vessel-liquid" type="color"/></label>
 <label><input type="checkbox" id="vesselPercent"/> Mostrar porcentaje</label>
 <div id="vesselSensors">
+<div id="flowPorts"><div class="hmi-property-help"><b>Conexiones de líquido</b><br>Inserta los equipos y selecciónalos aquí. Cada conexión sustituye el mando directo de ese lado.</div></div>
 <div class="hmi-property-help">Velocidades en unidades por segundo. Cada sensor se activa al alcanzar su altura. Entradas virtuales opcionales, sin conexión física. Usa entradas I distintas.</div>
 <div class="hmi-property-row">
 <label>Bajo<input id="vessel-lowInput" placeholder="I1"/></label>
@@ -19054,6 +19055,7 @@ body.mode-hmi #hmiHost{top:0!important}
 @media(max-width:900px){#hmiCanvas .hmi-analog-screen strong{font-size:clamp(18px,7vw,34px)}.hmi-analog-range{height:30px}}
 </style>
 <script src="./assets/js/hmi-processes-v430.js"></script>
+<script src="./assets/js/hmi-network-v431.js"></script>
 <script id="simuplc-hmi-v1-script">
 (function(){
   'use strict';
@@ -19645,6 +19647,14 @@ body.mode-hmi #hmiHost{top:0!important}
     });
   }
   function syncTankSensors(force){if(!project)return;project.elements.filter(e=>e.type==='tank'&&e.processEnabled).forEach(function(el){const sig=tankSignals(el);if(el.tag)setProcessInput(el.tag,!!sig.low,force);if(el.tag2)setProcessInput(el.tag2,!!sig.high,force);});}
+  function equipmentRate(el,state){
+    if(!el.tag)return 0;
+    if(el.type==='pump'&&stateHasAnalogTag(el.tag,state))
+      return analogPercent(resolveAnalogTag(el.tag,state,0),el.analogMin,el.analogMax)/100;
+    if(el.type.startsWith('analog-'))
+      return commandPercentFor(el.tag,state,el,resolveAnalogTag(el.tag,state,0)).percent/100;
+    return Number(el.invert?!resolveTag(el.tag,state):resolveTag(el.tag,state));
+  }
   function processTankSimulation(){
     const extNow=externalConnected()?currentState():null;
     const processRunning=!hardStopped&&!simulationPaused&&(simulationRunning||!!(extNow&&extNow.external&&extNow.simulationOn));
@@ -19659,7 +19669,15 @@ body.mode-hmi #hmiHost{top:0!important}
       if(el.type==='analog-tank'&&el.processEnabled!==false){
         if(el.analogMode==='process'){
           const fillValue=el.tag3?resolveAnalogTag(el.tag3,state,0):0,drainValue=el.tag4?resolveAnalogTag(el.tag4,state,0):0;
-          const fillPct=commandPercentFor(el.tag3,state,el,fillValue).percent/100,drainPct=commandPercentFor(el.tag4,state,el,drainValue).percent/100;
+          let fillPct=commandPercentFor(el.tag3,state,el,fillValue).percent/100,drainPct=commandPercentFor(el.tag4,state,el,drainValue).percent/100;
+          if(HmiProcesses.vertical(el)){
+            if(!el.tag3)fillPct=0;
+            if(!el.tag4)drainPct=0;
+            for(const path of HmiNetwork.routes(el,project.elements)){
+              const rate=HmiNetwork.flow(path,device=>equipmentRate(device,state));
+              if(path.side==='fill')fillPct=rate;else drainPct=rate;
+            }
+          }
           el.analogValue=clamp(el.analogValue+(el.fillSpeed*fillPct-el.drainSpeed*drainPct)*dt,Math.min(el.analogMin,el.analogMax),Math.max(el.analogMin,el.analogMax));
           el.level=analogPercent(el.analogValue,el.analogMin,el.analogMax);if(!HmiProcesses.vertical(el)&&el.tag)setProcessAnalogInput(el.tag,el.analogValue,false);changed=true;
         }else if(el.analogMode==='manual'){
@@ -19964,6 +19982,7 @@ body.mode-hmi #hmiHost{top:0!important}
 
   function renderCanvas(){
     if(!dom.canvas)return;dom.canvas.innerHTML='';
+    HmiNetwork.draw(dom.canvas,project.elements);
     project.elements.forEach(function(el){
       if(el&&el.hidden)return;
       const node=document.createElement('div');node.className=classFor(el)+(project.mode==='operate'?' operation-movable':'');node.dataset.id=el.id;node.dataset.type=el.type;
@@ -20035,6 +20054,7 @@ body.mode-hmi #hmiHost{top:0!important}
     else if(el.type==='photo-sensor'||el.type==='limit-sensor'||el.type==='universal-sensor'){dom.propTag.parentElement.hidden=false;dom.propTag.parentElement.firstChild.nodeValue='Entrada sensor ';}
     else if(el.type==='counter-display'){dom.propTag.parentElement.hidden=false;dom.propTag.parentElement.firstChild.nodeValue='Bloque contador ';}
     HmiProcesses.properties(el,dom);
+    if(HmiProcesses.vertical(el)&&el.analogMode==='process')HmiNetwork.edit(el,project.elements,dom);
     setTimeout(fitCanvas,0);
   }
   function updateSelectedFromForm(ev){
@@ -20047,6 +20067,7 @@ body.mode-hmi #hmiHost{top:0!important}
       el.lowSensorContactType=dom.propLowContactType.value;
       el.highSensorContactType=dom.propHighContactType.value;
       HmiProcesses.save(el);
+      if(ev?.target?.closest('#flowPorts'))HmiNetwork.save(el);
       el.level=analogPercent(el.analogValue,el.analogMin,el.analogMax);
     }
     el.x=clamp(propertyNumber(dom.propX,el.x),0,CANVAS_W-60);el.y=clamp(propertyNumber(dom.propY,el.y),24,CANVAS_H-40);
@@ -20344,8 +20365,8 @@ body.mode-hmi #hmiHost{top:0!important}
     }
     if(drag.kind==='momentary-hold'){return;}
     if(drag.kind==='operate-pending'){const dist=Math.hypot(ev.clientX-drag.startClientX,ev.clientY-drag.startClientY);if(dist>7){drag.kind='operate-move';drag.moved=true;const n=dom.canvas.querySelector('[data-id="'+el.id+'"]');if(n)n.classList.add('operation-dragging');}else return;}
-    if(drag.kind==='operate-move'){el.x=Math.round(clamp(p.x-drag.dx,0,CANVAS_W-el.w)/5)*5;el.y=Math.round(clamp(p.y-drag.dy,24,CANVAS_H-el.h)/5)*5;const node=dom.canvas.querySelector('[data-id="'+el.id+'"]');if(node){node.style.left=el.x+'px';node.style.top=el.y+'px';}return;}
-    if(drag.kind==='move'){positionObject(el,p.x-drag.dx,p.y-drag.dy);const node=dom.canvas.querySelector('[data-id="'+el.id+'"]');if(node){node.style.left=el.x+'px';node.style.top=el.y+'px';}dom.propX.value=el.x;dom.propY.value=el.y;return;}
+    if(drag.kind==='operate-move'){el.x=Math.round(clamp(p.x-drag.dx,0,CANVAS_W-el.w)/5)*5;el.y=Math.round(clamp(p.y-drag.dy,24,CANVAS_H-el.h)/5)*5;const node=dom.canvas.querySelector('[data-id="'+el.id+'"]');if(node){node.style.left=el.x+'px';node.style.top=el.y+'px';}HmiNetwork.position();return;}
+    if(drag.kind==='move'){positionObject(el,p.x-drag.dx,p.y-drag.dy);const node=dom.canvas.querySelector('[data-id="'+el.id+'"]');if(node){node.style.left=el.x+'px';node.style.top=el.y+'px';}dom.propX.value=el.x;dom.propY.value=el.y;HmiNetwork.position();return;}
     if(drag.kind==='resize'){
       let anchorX,anchorY,rawW,rawH,newX=drag.x,newY=drag.y;const c=drag.corner;
       if(c==='se'){anchorX=drag.x;anchorY=drag.y;rawW=p.x-anchorX;rawH=p.y-anchorY;}
@@ -20355,7 +20376,7 @@ body.mode-hmi #hmiHost{top:0!important}
       const lim=sizeLimits(el);rawW=Math.max(lim.minW,Math.min(lim.maxW,rawW));rawH=Math.max(lim.minH,Math.min(lim.maxH,rawH));
       if(drag.fixed){const dw=Math.abs(rawW/drag.w-1),dh=Math.abs(rawH/drag.h-1);if(dw>=dh)rawH=rawW/drag.aspect;else rawW=rawH*drag.aspect;rawW=clamp(rawW,lim.minW,lim.maxW);rawH=clamp(rawH,lim.minH,lim.maxH);}
       if(c==='sw'||c==='nw')newX=anchorX-rawW;if(c==='ne'||c==='nw')newY=anchorY-rawH;newX=clamp(newX,0,CANVAS_W-rawW);newY=clamp(newY,24,CANVAS_H-rawH);
-      el.x=Math.round(newX);el.y=Math.round(newY);el.w=Math.round(rawW);el.h=Math.round(rawH);const node=dom.canvas.querySelector('[data-id="'+el.id+'"]');if(node){node.style.left=el.x+'px';node.style.top=el.y+'px';node.style.width=el.w+'px';node.style.height=el.h+'px';}dom.propX.value=el.x;dom.propY.value=el.y;dom.propW.value=el.w;dom.propH.value=el.h;
+      el.x=Math.round(newX);el.y=Math.round(newY);el.w=Math.round(rawW);el.h=Math.round(rawH);const node=dom.canvas.querySelector('[data-id="'+el.id+'"]');if(node){node.style.left=el.x+'px';node.style.top=el.y+'px';node.style.width=el.w+'px';node.style.height=el.h+'px';}dom.propX.value=el.x;dom.propY.value=el.y;dom.propW.value=el.w;dom.propH.value=el.h;HmiNetwork.position();
     }
   }
   function onCanvasPointerEnd(ev){
@@ -20532,6 +20553,7 @@ body.mode-hmi #hmiHost{top:0!important}
   function solenoidRuntime(el,node,state){const a=resolveAnyTag(el.tag,state),b=resolveAnyTag(el.tag2,state);node.classList.toggle('a-on',a);node.classList.toggle('b-on',b);node.classList.toggle('fault',a&&b);const st=node.querySelector('.hmi-solenoid-state');if(st)st.textContent=a&&b?'FALLA A+B':(a?'BOBINA A':(b?'BOBINA B':'CENTRO'));}
   function updateRuntimeUi(){
     if(!project||!dom.canvas)return;const liveState=currentState();const externalRunning=!hardStopped&&!!(liveState&&liveState.external&&liveState.simulationOn);const runtimeEnabled=!hardStopped&&(simulationRunning||externalRunning);const state=runtimeEnabled?liveState:{inputs:{},physicalInputs:{},hmiInputs:{},outputs:{},analogInputs:{},analogOutputs:{},analogRuntime:{},analogMeta:{},hmiAnalogInputs:{},physicalAnalogInputs:{},countValues:{},counters:{},simulationOn:false,external:false,runtimeEnabled:false};const running=runtimeEnabled&&!!state.simulationOn;dom.badge.className='hmi-connection-badge '+(running?'online':'offline');dom.badge.innerHTML='<span></span> '+(simulationPaused?'Simulación en pausa':(running?(externalRunning?'Arduino en ejecución':'Simulación activa'):'Simulación detenida'));
+    HmiNetwork.animate(runtimeEnabled&&!simulationPaused?device=>equipmentRate(device,state):null);
     project.elements.forEach(function(el){const node=dom.canvas.querySelector('[data-id="'+el.id+'"]');if(!node)return;
       node.style.transform=rotationStyle(el);if(['analog-sensor','analog-setpoint','analog-display','analog-bar','analog-gauge','analog-motor','analog-pump','analog-valve','analog-tank'].includes(el.type)){analogRuntime(el,node,state);return;}if(el.type==='motor'){motorRuntime(el,node,state);return;}if(el.type==='tank'){tankRuntime(el,node,state);return;}if(el.type==='vertical-door'){verticalDoorRuntime(el,node,state);return;}if(el.type==='cylinder'||el.type==='cylinder-v'){cylinderRuntime(el,node,state);return;}if(el.type==='conveyor'){conveyorRuntime(el,node,state);return;}if(el.type==='solenoid'){solenoidRuntime(el,node,state);return;}if(el.type==='counter-display'){const info=resolveCounterValue(el.tag,state);const val=node.querySelector('[data-counter-value]');const tg=node.querySelector('[data-counter-tag]');if(val)val.textContent=String(Math.max(0,Math.round(Number(info.value)||0)));if(tg)tg.textContent=info.tag||'SIN ETIQUETA';node.classList.toggle('on',runtimeEnabled&&((Number(info.value)||0)>0));return;}if(el.type==='box'){node.style.left=el.x+'px';node.style.top=el.y+'px';return;}if(el.type==='selector'){const controlMode=currentControlMode();let one=false,two=false,pos=0;if(controlMode==='hmi'){const localSel=selectorInputValues(el);one=!!localSel.one;two=!!localSel.two;pos=String(el.selectorType)==='3'?(one?1:(two?2:0)):(one?1:0);}else{const source=controlMode==='physical'?(state.physicalInputs||{}):(state.inputs||{}),t1=cleanTag(el.tag),t2=cleanTag(el.tag2);one=t1&&Object.prototype.hasOwnProperty.call(source,t1)?!!source[t1]:false;two=t2&&Object.prototype.hasOwnProperty.call(source,t2)?!!source[t2]:false;pos=String(el.selectorType)==='3'?(one?1:(two?2:0)):(one?1:0);}const angle=String(el.selectorType)==='3'?(pos===1?-55:(pos===2?55:0)):(pos===1?55:-55);node.style.setProperty('--selector-angle',angle+'deg');node.classList.toggle('active',pos!==0);const knob=node.querySelector('.hmi-selector-knob');if(knob)knob.style.setProperty('--selector-angle',angle+'deg');const ps=node.querySelector('.hmi-selector-position');if(ps)ps.textContent=(controlMode==='physical'?'FÍSICO ':'POS ')+pos;return;}
       if(el.type==='pump'&&stateHasAnalogTag(el.tag,state)){

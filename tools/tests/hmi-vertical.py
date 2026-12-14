@@ -20,8 +20,23 @@ with sync_playwright() as p:
  html=MOCK+inline((ROOT/'index.html').read_text(encoding='utf-8'));html=re.sub(r'(<iframe[^>]+id=["\']ladderFrame["\'][^>]+)src=["\'][^"\']+["\']',r'\1src="about:blank"',html,flags=re.I)
  # Instrument the existing closure only in this isolated browser fixture.
  html=html.replace('window.SimuPLCHMI={getProject:',"""window.testTank={
+   devices(){
+     const t=this.read();
+     selectedId=t.id;t.x=530;t.y=120;t.w=260;t.h=360;
+     for(const [id,type,tag,x,y,label] of [
+       ['p','pump','Q3',30,210,'P-01'],['v','analog-valve','AO1',290,100,'V-01'],
+       ['d','valve','Q4',915,360,'V-02']]){
+       project.elements.push(normalizeElement({id,type,tag,x,y,label,w:190,h:175,commandScaleMode:'percent'}));
+     }
+     renderCanvas();renderProperties();
+   },
+   trial(pressure,open,drain){
+     const t=this.read();t.analogValue=50;
+     currentState=()=>({outputs:{Q1:true,Q3:pressure,Q4:drain},analogOutputs:{AO1:open}});
+     this.tick();return t.analogValue;
+   },
    link(value){analogRuntime(this.read(),document.querySelector("#hmiCanvas .hmi-object-analog-tank"),{analogInputs:{AI1:value}})},
-   simulate(){currentState=()=>({outputs:{Q1:true,Q2:false}});clearAll();project.source='fbd';
+   simulate(){virtualContacts.clear();currentState=()=>({outputs:{Q1:true,Q2:false}});clearAll();project.source='fbd';
      createNode('input',100,100);createNode('input',100,200);
      nodes.forEach((n,i)=>n.name='I'+(i+1));
      window.contacts=()=>Object.fromEntries(nodes.map(n=>[n.name,!!n.value]))},
@@ -79,6 +94,22 @@ with sync_playwright() as p:
  pg.evaluate('SimuPLCHMI.loadProject(JSON.parse(JSON.stringify(SimuPLCHMI.getProject())))')
  for key in ['liquid','percentVisible','analogMode','analogMin','analogMax','analogValue','lowInput','highInput','fillSpeed','drainSpeed','label','tag3','tag4']:
   assert before[key]==tank()[key],key
+ pg.evaluate('testTank.devices()')
+ for key,value in [('supply','p'),('inlet','v'),('outlet','d')]:
+  change('flow-'+key,value)
+ assert tank()['liquidPorts']==dict(supply='p',inlet='v',outlet='d')
+ pg.wait_for_timeout(350)
+ pg.screenshot(path='/tmp/connected.png')
+ pg.evaluate('window.savedHMI=SimuPLCHMI.getProject();SimuPLCHMI.loadProject(JSON.parse(JSON.stringify(savedHMI)))')
+ assert tank()['liquidPorts']['supply']=='p'
+ assert pg.evaluate('testTank.trial(false,100,false)')==50
+ assert pg.evaluate('testTank.trial(true,0,false)')==50
+ assert 52.49<=pg.evaluate('testTank.trial(true,50,false)')<=53.01
+ assert 54.99<=pg.evaluate('testTank.trial(true,100,false)')<=56.01
+ assert 46.39<=pg.evaluate('testTank.trial(false,0,true)')<=47.01
+ pg.evaluate('savedHMI.elements=savedHMI.elements.filter(e=>e.id!=="p");SimuPLCHMI.loadProject(savedHMI)')
+ assert pg.evaluate('testTank.trial(true,100,false)')==50
+ pg.evaluate('testTank.read().liquidPorts={};testTank.read().analogValue=58')
  pg.set_viewport_size({'width':412,'height':846})
  pg.wait_for_timeout(400)
  pg.screenshot(path='/tmp/mobile.png')
