@@ -19065,11 +19065,17 @@ body.mode-hmi #hmiHost{top:0!important}
 @media(max-width:900px){#hmiCanvas .hmi-analog-screen strong{font-size:clamp(18px,7vw,34px)}.hmi-analog-range{height:30px}}
 </style>
 <style>
+@media(min-width:561px){
+  body.mode-hmi:not(.full-mode) #hmiHost #hmiZoomControls{left:calc(50% - 155px)!important}
+}
+@media(max-width:560px){
+  body.mode-hmi:not(.full-mode) #hmiHost #hmiZoomControls{bottom:calc(65px + env(safe-area-inset-bottom,0px))!important}
+}
 #hmiHost #probeFields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:end;gap:8px}
 #hmiHost #probeFields :is(select,input,label){min-width:0;width:100%;margin:0}
 #hmiHost #probeStatus{grid-column:1/-1;font-size:12px;line-height:1.35;color:inherit}
 </style>
-<script src="./assets/js/hmi-processes-v434.js"></script>
+<script src="./assets/js/hmi-processes-v435.js"></script>
 <script src="./assets/js/hmi-network-v433.js"></script>
 <script id="simuplc-hmi-v1-script">
 (function(){
@@ -20430,7 +20436,12 @@ body.mode-hmi #hmiHost{top:0!important}
     persist();
   }
   function fitCanvas(){
-    if(!dom.viewport||!dom.stage)return;const vw=Math.max(280,dom.viewport.clientWidth-22),vh=Math.max(240,dom.viewport.clientHeight-22);let fit;
+    if(!dom.viewport||!dom.stage)return;
+    // Scrollbars change clientWidth/Height during zoom. Fit against the stable
+    // border box, allowing for the viewport border and the existing margins.
+    const vw=Math.max(280,dom.viewport.offsetWidth-24);
+    const vh=Math.max(240,dom.viewport.offsetHeight-24);
+    let fit;
     fit=Math.max(.01,Math.min(vw/CANVAS_W,(vh-38)/CANVAS_H,1));
     const zoom=clamp(currentZoom(),.45,Math.max(2.5,2/fit)),scale=fit*zoom;dom.stage.style.width=(CANVAS_W*scale)+'px';dom.stage.style.height=(CANVAS_H*scale)+'px';dom.canvas.style.transform='scale('+scale+')';dom.canvas.style.transformOrigin='top left';dom.stage.dataset.scale=String(scale);dom.stage.dataset.fitScale=String(fit);const zv=document.getElementById('hmiZoomValue');if(zv)zv.textContent=Math.round(zoom*100)+'%';
   }
@@ -20893,7 +20904,7 @@ body.mode-hmi #hmiHost{top:0!important}
         const saved=JSON.parse(localStorage.getItem(viewKey));
         if(saved&&saved.id===viewId())dom.viewport.scrollTo(saved.x,saved.y);
       }catch(_){}
-    }).observe(dom.viewport);
+    }).observe(dom.viewport,{box:"border-box"});
     function setUserZoom(next,clientX,clientY){
       const r=dom.viewport.getBoundingClientRect();
       const x=clientX??r.left+r.width/2,y=clientY??r.top+r.height/2;

@@ -14,7 +14,8 @@ class Handler(SimpleHTTPRequestHandler):
 root = Path(__file__).resolve().parents[2]
 with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=root)) as server, sync_playwright() as pw:
     Thread(target=server.serve_forever, daemon=True).start()
-    browser = pw.chromium.launch(executable_path='/usr/bin/chromium', args=['--no-sandbox'])
+    browser = pw.chromium.launch(executable_path='/usr/bin/chromium', ignore_default_args=['--hide-scrollbars'],
+                                args=['--no-sandbox','--disable-features=OverlayScrollbar'])
     page = browser.new_page(viewport={'width': 1400, 'height': 900})
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
@@ -29,6 +30,28 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=root)) as 
         {id:'t',type:'tank',tag:'I1',tag2:'I2',level:45,x:350,y:140,w:265,h:380}
       ]});
     }""")
+    # At this aspect ratio the third wheel step introduces a vertical scrollbar.
+    page.set_viewport_size({'width':1280,'height':757})
+    viewport=page.locator('#hmiViewport')
+    viewport.hover()
+    for step in range(4):
+        before=page.locator('#hmiCanvasStage').get_attribute('data-scale')
+        page.mouse.wheel(0,-110)
+        page.wait_for_function('old=>hmiCanvasStage.dataset.scale!==old',arg=before)
+        samples=page.evaluate('''async()=>{
+          const frames=[];
+          for(let i=0;i<10;i++){
+            await new Promise(requestAnimationFrame);
+            frames.push([hmiCanvasStage.dataset.scale,hmiViewport.clientWidth,hmiViewport.clientHeight].join('/'));
+          }
+          return [...new Set(frames)];
+        }''')
+        assert len(samples)==1,(step,samples)
+    lamps=page.locator('[data-lamp]').evaluate_all('els=>els.map(e=>e.getBoundingClientRect().x)')
+    assert len(lamps)==2 and abs(lamps[0]-lamps[1])<1
+    assert lamps[0]>page.locator('[data-percent]').bounding_box()['x']
+    page.click('#hmiZoomControls [data-hmi-zoom="fit"]')
+    page.set_viewport_size({'width':1400,'height':900})
     page.locator('[data-vessel]').click()
 
     def verify(low, high):

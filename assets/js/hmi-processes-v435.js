@@ -83,28 +83,42 @@ window.HmiProcesses = (() => {
     configure(el);
   }
 
-  function indicators(el) {
+  function probePositions(el) {
+    const positions={high:249-1.86*el.highThreshold,low:249-1.86*el.lowThreshold};
+    // Keep close labels separate without changing the detection thresholds.
+    if(el.highInput && el.lowInput && positions.low-positions.high<22){
+      const middle=Math.max(74,Math.min(238,(positions.high+positions.low)/2));
+      positions.high=middle-11;
+      positions.low=middle+11;
+    }
+    return positions;
+  }
+  function indicators(el,positions) {
     return ['high','low'].map(key=>{
       const tag=el[key+'Input'];
       if(!tag)return '';
-      const y=249-1.86*el[key+'Threshold'];
+      const y=positions[key];
+      const actual=249-1.86*el[key+'Threshold'];
       const high=key==='high';
-      const x=high?205:35;
-      const left=high?128:46;
+      const x=205;
+      const left=126;
       const nc=el[key+'SensorContactType']==='nc';
       return `<g data-probe="${key}" transform="translate(0 ${y})">
         <title>${high?'Alto':'Bajo'} · ${tag} · ${el[key+'Threshold']} % · ${nc?'NC':'NO'}</title>
+        ${actual===y?'':`<path d="M194 ${actual-y}L205 0" stroke="#e3edf5" stroke-width="2"/>`}
+        <g transform="translate(205 0) scale(.8) translate(-205 0)">
         <rect x="${left}" y="-12" width="66" height="24" rx="5" fill="#081b2e" stroke="#b8cbda"/>
         <text x="${left+33}" y="5" ${tag.length>6?'textLength="58" lengthAdjust="spacingAndGlyphs"':''} font-size="${tag.length>4?11:15}" font-family="Arial" font-weight="bold" text-anchor="middle" fill="white">${tag} <tspan data-bit="" fill="#94a3b8">0</tspan></text>
         <circle cx="${x}" r="10" fill="#192e40" stroke="#e3edf5" stroke-width="2"/>
-        <circle data-lamp="" cx="${x}" r="6" fill="#64748b"/>
+        <circle data-lamp="" cx="${x}" r="6" fill="#64748b"/></g>
       </g>`;
     }).join('');
   }
   function svg(el, pct) {
     const id = 'vessel' + ++sequence;
-    const occupied=['low','high'].filter(k=>el[k+'Input']).map(k=>249-1.86*el[k+'Threshold']);
-    const center=[156,115,197,84,228].find(y=>occupied.every(mark=>Math.abs(y-mark)>30))||156;
+    const positions=probePositions(el);
+    const occupied=['low','high'].filter(k=>el[k+'Input']).map(k=>positions[k]);
+    const center=[156,115,197,84,228].find(y=>occupied.every(mark=>Math.abs(y-mark)>26))||156;
     const gradient = (name, stops, vertical=false) =>
       `<linearGradient id="${id+name}" ${vertical?'x2="0" y2="1"':''}>${stops.map(([x,c])=>`<stop offset="${x}%" stop-color="${c}"/>`).join('')}</linearGradient>`;
     const steel = `url(#${id}s)`, rim = `url(#${id}r)`;
@@ -134,9 +148,9 @@ window.HmiProcesses = (() => {
       <rect x="46" y="63" width="148" height="186" fill="url(#${id}g)"/>
       ${Array.from({length:19},(_,i)=>`<path d="M194 ${72.3+i*9.3}h-${i%5===4?22:10}" stroke="#effaff" stroke-width="1.6"/>`).join('')}
     </g>
-    ${el.percentVisible===false?'':`<g transform="translate(0 ${center-156})"><rect x="78" y="139" width="84" height="34" rx="6" fill="#071928d9" stroke="#cee7f488"/><text data-percent="" x="120" y="163" text-anchor="middle" fill="white" font-family="Arial" font-weight="bold" font-size="21">${Math.round(pct)} %</text></g>`}
+    ${el.percentVisible===false?'':`<g transform="translate(0 ${center-156})"><rect x="84" y="142" width="72" height="28" rx="5" fill="#071928d9" stroke="#cee7f488"/><text data-percent="" x="120" y="162" text-anchor="middle" fill="white" font-family="Arial" font-weight="bold" font-size="18">${Math.round(pct)} %</text></g>`}
     ${el.type==='analog-tank'&&el.analogMode==='process'?`<text class="hmi-tank-flow" x="120" y="281" text-anchor="middle" fill="#081b2e" style="font:700 14px Arial;paint-order:stroke;stroke:#deeff6;stroke-width:3px"></text>`:''}
-    ${indicators(el)}
+    ${indicators(el,positions)}
     </svg>`;
   }
   function paint(node,pct,signals) {
