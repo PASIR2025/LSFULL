@@ -1,7 +1,7 @@
-/* SimuPLC LSFULL HMI 4.1.2 · Pantallas y procesos. */
+/* SimuPLC LSFULL HMI 4.2 · Mandos y señalización. */
 const CACHE_NAME = 'lsfull-storage-v1';
 const EDITOR_SHELL = [
-  './assets/css/hmi-design.css?v=412b','./assets/js/hmi-design.js?v=412b',
+  './assets/css/hmi-design.css?v=420','./assets/js/hmi-design.js?v=412b',
   './assets/js/fbd/fbd-wiring-service.js','./assets/js/fbd/fbd-simulation-view.js',
   './assets/js/fbd/fbd-labels.js','./assets/js/fbd/fbd-groups.js',
   './assets/css/edit-tools.css','./assets/js/shared/edit-history.js',

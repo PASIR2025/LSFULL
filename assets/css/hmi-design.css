@@ -150,3 +150,78 @@
 #hmiHost #hmiMore[aria-expanded=true]{background:#164b42!important;color:var(--accent)!important}
 #hmiHost #hmiTools{max-height:calc(100vh - 80px);max-height:calc(100dvh - 80px);overscroll-behavior:contain;touch-action:pan-y}
 #hmiHost #hmiTools > button{display:block!important}
+
+/* HMI 4.2 — keep the original object bounds, labels and PLC interaction targets. */
+#hmiCanvas :is(.hmi-object-pushbutton,.hmi-object-selector,.hmi-object-pilot){
+ container-type:size;
+ --metal:conic-gradient(#b0bac1,#f7fcff 12%,#657481 25%,#cbd6dd 35%,white 43%,#7a8b98 60%,#eaf0f6 74%,#697782 88%,#b0bac1);
+ --paint:#04a866;--light:#00e788;
+}
+#hmiCanvas .hmi-object.red{--paint:#df3542;--light:#ff3544}
+#hmiCanvas .hmi-object.amber{--paint:#ea9106;--light:#ffa218}
+#hmiCanvas .hmi-object.blue{--paint:#1472d2;--light:#399cff}
+#hmiCanvas .hmi-object.gray{--paint:#697884;--light:#e5edf9}
+#hmiCanvas .hmi-object.black{--paint:#151c24;--light:#98aabc}
+#hmiHost #hmiCanvas :is(.hmi-object-pushbutton .hmi-pushbutton-face,.hmi-selector-unit,.hmi-pilot-lamp){
+ position:relative;flex:none!important;box-sizing:border-box;
+ width:70cqmin!important;height:70cqmin!important;
+ border:2px solid #0a1119!important;border-radius:50%!important;
+ background:var(--metal)!important;box-shadow:0 3px 0 #080f16,0 6px 8px #0006,inset 0 0 0 1px #ffffff65!important;
+ transform:none!important;animation:none!important;filter:none!important;will-change:auto;
+}
+#hmiHost #hmiCanvas :is(.hmi-object-pushbutton .hmi-pushbutton-face,.hmi-selector-unit,.hmi-pilot-lamp)::before{
+ content:"";position:absolute;inset:7%;background:#0c141b;border-radius:50%;
+ box-shadow:0 1px 1px #fffa,0 -1px 1px #000b;pointer-events:none
+}
+#hmiCanvas .hmi-object-pushbutton .hmi-pushbutton-face::after{
+ content:"";position:absolute;inset:13%;border-radius:50%;pointer-events:none;
+ background:var(--symbol,linear-gradient(transparent,transparent)),linear-gradient(150deg,#ffffff40,transparent 42%,#0002),var(--paint);
+ box-shadow:inset 0 3px 3px #fff8,inset 0 -4px 3px #0004,0 3px 0 #0005;
+ transform:translateY(-4%);transition:transform 85ms ease-out
+}
+#hmiCanvas .hmi-object-pushbutton.green{--symbol:linear-gradient(white,white) center/4% 29% no-repeat}
+#hmiCanvas .hmi-object-pushbutton.red{--symbol:radial-gradient(circle,transparent 15%,white 16% 20%,transparent 21%)}
+#hmiCanvas .hmi-object-pushbutton.pressed .hmi-pushbutton-face::after{
+ transform:translateY(3%) scale(.95);box-shadow:inset 0 6px 10px #0009,0 1px 1px #fff5
+}
+#hmiCanvas .hmi-pilot-lamp::after{
+ content:"";position:absolute;inset:11%;border-radius:50%;pointer-events:none;
+ background:repeating-radial-gradient(#ffffff10 0 1px,transparent 1px 4px),radial-gradient(ellipse at 35% 18%,#ffffff38,transparent 28%),linear-gradient(#0008,#000a),var(--paint);
+ box-shadow:inset 0 0 9px #0009
+}
+#hmiCanvas .hmi-object-pilot.on .hmi-pilot-lamp::after{
+ background:repeating-radial-gradient(#fff3 0 1px,transparent 1px 4px),radial-gradient(#fffde7,transparent 72%),var(--light);
+ box-shadow:0 0 13cqmin var(--light),inset 0 0 6px white
+}
+#hmiHost #hmiCanvas .hmi-selector-unit{width:56cqmin!important;height:56cqmin!important;margin-top:9cqmin}
+#hmiHost #hmiCanvas .hmi-selector-unit::before{background:radial-gradient(#414d58,#111a22 68%)}
+#hmiCanvas .hmi-selector-knob{
+ width:29%;height:77%;border:0;border-radius:20%;transform-origin:center;
+ transform:translate(-50%,-50%) rotate(var(--selector-angle,0deg));
+ background:linear-gradient(90deg,#0b0f13,#53616c 14%,#28313a 25%,#141d24 80%,#060d14);
+ box-shadow:0 3px 6px #000b,inset 0 1px 2px #fff6;transition:transform .12s
+}
+#hmiCanvas .hmi-selector-knob::before{content:"";position:absolute;left:43%;top:6%;width:14%;height:37%;background:#f1fbff;border-radius:3px}
+#hmiCanvas .hmi-selector-mark{top:12%;font:bold clamp(10px,8cqmin,20px) monospace;transform:translate(-50%,-50%)}
+#hmiCanvas .hmi-selector-mark.left{left:-5%}
+#hmiCanvas .hmi-selector-mark.right{left:105%;right:auto}
+#hmiCanvas .hmi-selector-mark.center{top:-16%}
+#hmiCanvas .hmi-selector-unit:has(.hmi-selector-knob[style*="-55deg"]) .left,
+#hmiCanvas .hmi-selector-unit:has(.hmi-selector-knob[style*=": 55deg"]) .right,
+#hmiCanvas .hmi-selector-unit:has(.hmi-selector-knob[style*=": 0deg"]) .center{color:#68fbd4}
+@media(prefers-reduced-motion:reduce){
+ #hmiCanvas .hmi-selector-knob,#hmiCanvas .hmi-object-pushbutton .hmi-pushbutton-face::after{transition:none}
+}
+#hmiHost #hmiCanvas :is(.hmi-object-pushbutton,.hmi-object-selector,.hmi-object-pilot){gap:3px!important}
+#hmiHost #hmiCanvas :is(.hmi-object-pushbutton,.hmi-object-selector,.hmi-object-pilot) .hmi-object-label{
+ flex:none;font-size:clamp(10px,7cqmin,16px);line-height:1.15;margin-top:3px
+}
+#hmiHost #hmiCanvas .hmi-object-pushbutton .hmi-pushbutton-face,
+#hmiHost #hmiCanvas .hmi-object-pilot .hmi-pilot-lamp{
+ width:clamp(40cqmin,100cqmin - 68px,70cqmin)!important;
+ height:clamp(40cqmin,100cqmin - 68px,70cqmin)!important
+}
+#hmiHost #hmiCanvas .hmi-object-selector .hmi-selector-unit{
+ width:clamp(37cqmin,90cqmin - 70px,56cqmin)!important;
+ height:clamp(37cqmin,90cqmin - 70px,56cqmin)!important
+}
