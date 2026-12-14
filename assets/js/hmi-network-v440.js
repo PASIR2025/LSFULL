@@ -3,7 +3,8 @@ window.HmiNetwork = (() => {
   const ports = [
     ['supply','Bomba de entrada',['pump','analog-pump']],
     ['inlet','Válvula de entrada',['valve','analog-valve']],
-    ['outlet','Válvula de salida',['valve','analog-valve']]
+    ['outlet','Válvula de salida',['valve','analog-valve']],
+    ['discharge','Bomba de vaciado',['pump','analog-pump']]
   ];
   // Only infer links on first import. A deliberate disconnection must survive reload.
   function migrate(tank,elements){
@@ -38,6 +39,7 @@ window.HmiNetwork = (() => {
       select.replaceChildren(new Option('Sin conectar',''));
       for (const [i,el] of elements.entries()) {
         if (tank.type==='tank' && el.type.startsWith('analog-'))continue;
+        if(key==='discharge'&&links.supply===el.id||key==='supply'&&links.discharge===el.id)continue;
         if (types.includes(el.type)) select.add(new Option((el.type.startsWith('analog-')?'Proporcional · ':'')+el.label+' · '+(el.tag||'sin señal')+' · #'+(i+1),el.id));
       }
       if (links[key]) {
@@ -46,11 +48,12 @@ window.HmiNetwork = (() => {
       }
     }
     dom.propTag3Wrap.hidden = tank.analogMode!=='process' || !!(links.supply || links.inlet);
-    dom.propTag4Wrap.hidden = tank.analogMode!=='process' || !!links.outlet;
+    dom.propTag4Wrap.hidden = tank.analogMode!=='process' || !!(links.outlet||links.discharge);
   }
   function save(tank,elements) {
     if(!field('supply'))return;
     const links=Object.fromEntries(ports.map(([k])=>[k,field(k).value]));
+    if(!links.discharge)delete links.discharge;
     const inlet=elements.find(e=>e.id===links.inlet);
     if(inlet?.feedPumpId){
       const source=elements.find(e=>e.id===inlet.feedPumpId);
@@ -73,7 +76,12 @@ window.HmiNetwork = (() => {
       if (links.inlet) chain.push(device('inlet'));
       paths.push({side:'fill',chain});
     }
-    if (links.outlet) paths.push({side:'drain',chain:[device('outlet')]});
+    if(links.outlet||links.discharge){
+      const chain=[];
+      if(links.outlet)chain.push(device('outlet'));
+      if(links.discharge)chain.push(device('discharge'));
+      paths.push({side:'drain',chain});
+    }
     return paths;
   }
   function flow(path,read) {
@@ -120,7 +128,10 @@ window.HmiNetwork = (() => {
       if(!tank)delete b.feedPumpId;
       else{
         const links=tank.liquidPorts;
-        if(path.side==='drain')delete links.outlet;
+        if(path.side==='drain'){
+          if(pump(b))delete links.discharge;
+          else {delete links.outlet;delete links.discharge;}
+        }
         else{
           if(valve(a)){
             if(links.supply)a.feedPumpId=links.supply;
@@ -150,6 +161,17 @@ window.HmiNetwork = (() => {
     pending=null;
     position();
     const tanks=elements.filter(vessel);
+    if(pump(b)){
+      const source=vessel(a)?a:tanks.find(t=>t.liquidPorts?.outlet===a.id);
+      if(!source)return status('Conecta primero el tanque a la válvula de salida.');
+      if(source.type==='tank'&&b.type==='analog-pump')return status('Selecciona tanque analógico para una bomba con variador.');
+      const links=source.liquidPorts ||= {};
+      if(links.discharge||links.supply===b.id||tanks.some(t=>t.liquidPorts?.discharge===b.id))
+        return status('Boca ocupada. Desconecta la bomba primero.');
+      links.discharge=b.id;
+      commit();
+      return;
+    }
     const feeds=tanks.find(t=>t.liquidPorts?.inlet===b.id);
     const tank=vessel(b)?b:vessel(a)?a:feeds;
     const error=()=>status('Conexión incompatible. Usa bomba → válvula → tanque → válvula.');
@@ -166,7 +188,7 @@ window.HmiNetwork = (() => {
     else{
       const links=tank.liquidPorts ||= {};
       const key=pump(a)?'supply':valve(a)?'inlet':'outlet';
-      if(links[key]||(key==='inlet'&&links.supply&&upstream)||
+      if((key==='supply'&&links.discharge===a.id)||links[key]||(key==='inlet'&&links.supply&&upstream)||
         (key==='outlet'&&tanks.some(t=>t.liquidPorts?.inlet===b.id)))return occupied();
       links[key]=key==='outlet'?b.id:a.id;
       if(key==='inlet'&&upstream){links.supply=upstream.id;delete a.feedPumpId;}
@@ -192,15 +214,24 @@ window.HmiNetwork = (() => {
       if(!node||!(pump(el)||valve(el)||vessel(el)))continue;
       const target=node.querySelector('[data-vessel],.valve-section,[data-pump-port]');
       if(!target)continue;
+      // Face the suction flange toward a discharge line on the left.
+      const source=pump(el)?elements.find(t=>vessel(t)&&t.liquidPorts?.discharge===el.id):null;
+      const upstream=source&&(elements.find(e=>e.id===source.liquidPorts.outlet)||source);
+      const mirror=!!(pump(el)&&upstream&&!el.rotation&&upstream.x+upstream.w/2<el.x+el.w/2);
+      if(mirror){
+        target.parentNode.setAttribute('transform','translate(270 0) scale(-1 1)');
+        node.querySelector('[data-hz]')?.setAttribute('transform','translate(130 0) scale(-1 1)');
+      }
       const ends=[];
       lookup.set(el,ends);
-      for(const out of pump(el)?[true]:[false,true]){
-        const point={el,out,target};
+      for(const out of pump(el)?[true,false]:[false,true]){
+        const point={el,out,mirror,target:pump(el)&&!out?node.querySelector('[data-pump-inlet]'):target};
         ends[+out]=point;
         points.push(point);
         if(!editing)continue;
         const dot=point.dot=svg('circle');
         dot.dataset.pipeEdit=out?'out':'in';
+        dot.dataset.equipment=el.id;
         dot.setAttribute('fill',out?'#ff952c':'#0088df');
         dot.setAttribute('stroke','white');
         dot.style.cssText='pointer-events:all;touch-action:none;cursor:pointer';
@@ -264,12 +295,16 @@ window.HmiNetwork = (() => {
       if(b.feedPumpId)add(elements.find(a=>pump(a)&&a.id===b.feedPumpId),b,null,null);
     }
     if(lines.length)canvas.prepend(layer);
-    if(editing)canvas.append(overlay);
+    if(editing){
+      for(const p of points)if(pump(p.el)&&!p.out)overlay.append(p.dot);
+      canvas.append(overlay);
+    }
   }
   function locate(p,rect,scale){
     const {el,out,target,dot}=p;
     const sign=out?1:-1;
     let dx=valve(el)?sign:0,dy=valve(el)?0:pump(el)?-1:sign;
+    if(pump(el)&&!out){dx=p.mirror?-1:1;dy=0;}
     for(let angle=((el.rotation||0)%360+360)%360;angle>=90;angle-=90)[dx,dy]=[-dy,dx];
     let x,y;
     if(pump(el)){

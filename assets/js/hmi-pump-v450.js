@@ -20,7 +20,7 @@ window.HmiPump=(()=>{
         <rect x="119" y="42" width="13" height="80" rx="5"/>
         <rect x="174" y="9" width="28" height="52"/>
         <rect data-pump-port="" x="162" y="3" width="52" height="11" rx="3"/>
-        <path d="M231 69h30v26h-30Z"/><rect x="257" y="60" width="10" height="44" rx="2"/>
+        <path d="M231 69h30v26h-30Z"/><rect data-pump-inlet="" x="257" y="60" width="10" height="44" rx="2"/>
         <circle cx="188" cy="82" r="51" fill="${fill('cast')}"/>
         <circle cx="188" cy="82" r="43"/><circle cx="188" cy="82" r="34" fill="#082436"/>
         ${Array.from({length:8},(_,i)=>`<circle transform="rotate(${45*i} 188 82)" cx="188" cy="35" r="3.2" stroke-width="1"/>`).join('')}
