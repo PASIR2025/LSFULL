@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+import re
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+ROOT=Path(__file__).resolve().parents[2]
+MOCK="""<script>(function(){var d=new Map();var s={getItem:k=>d.has(String(k))?d.get(String(k)):null,setItem:(k,v)=>d.set(String(k),String(v)),removeItem:k=>d.delete(String(k)),clear:()=>d.clear()};Object.defineProperty(window,'localStorage',{value:s,configurable:true});})();</script>"""
+def inline(html):
+ def sr(m):
+  p=ROOT/m.group(1).split('?',1)[0].replace('./','')
+  return '<script>'+p.read_text(encoding='utf-8')+'</script>' if p.exists() else m.group(0)
+ def cr(m):
+  p=ROOT/m.group(1).split('?',1)[0].replace('./','')
+  return '<style>'+p.read_text(encoding='utf-8')+'</style>' if p.exists() else m.group(0)
+ html=re.sub(r'<script[^>]+src=["\']([^"\']+)["\'][^>]*>\s*</script>',sr,html,flags=re.I)
+ html=re.sub(r'<link[^>]+href=["\']([^"\']+\.css(?:\?[^"\']*)?)["\'][^>]*>',cr,html,flags=re.I)
+ return html
+with sync_playwright() as p:
+ b=p.chromium.launch(headless=True,executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+ pg=b.new_page(viewport={'width':1400,'height':900});errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
+ html=MOCK+inline((ROOT/'index.html').read_text(encoding='utf-8'));html=re.sub(r'(<iframe[^>]+id=["\']ladderFrame["\'][^>]+)src=["\'][^"\']+["\']',r'\1src="about:blank"',html,flags=re.I)
+ # Instrument the existing closure only in this isolated browser fixture.
+ html=html.replace('window.SimuPLCHMI={getProject:',"""window.testTank={
+   link(value){analogRuntime(this.read(),document.querySelector("#hmiCanvas .hmi-object-analog-tank"),{analogInputs:{AI1:value}})},
+   simulate(){currentState=()=>({outputs:{Q1:true,Q2:false}});clearAll();project.source='fbd';
+     createNode('input',100,100);createNode('input',100,200);
+     nodes.forEach((n,i)=>n.name='I'+(i+1));
+     window.contacts=()=>Object.fromEntries(nodes.map(n=>[n.name,!!n.value]))},
+   tick(){simulationRunning=true;hardStopped=false;project.mode='operate';lastProcessTick=performance.now()-250;processTankSimulation();},
+   read(){return project.elements.find(HmiProcesses.vertical)}
+ };window.SimuPLCHMI={getProject:""")
+ pg.set_content(html,wait_until='load',timeout=120000)
+ pg.wait_for_timeout(1300)
+ pg.evaluate("""()=>{
+ window.isFull=true;
+ document.getElementById('modeHMIBtn').click();
+ SimuPLCHMI.newProject();
+ document.querySelector('[data-hmi-add="vertical-tank"]').click();
+ }""")
+ box=pg.locator("#hmiCanvas").bounding_box()
+ pg.mouse.click(box["x"]+box["width"]*.4,box["y"]+box["height"]*.4)
+ def change(key,value):
+  pg.evaluate("""([id,value])=>{
+   const c=document.getElementById(id);
+   if(c.type==='checkbox')c.checked=value;else c.value=value;
+   c.dispatchEvent(new Event(c.type==='text'&&!id.startsWith('vessel-')?'input':'change',{bubbles:true}));
+  }""",[key,value])
+ def tank():
+  return pg.evaluate('testTank.read()')
+ assert tank()['analogMode']=='read'
+ change('hmiPropAnalogMin',10)
+ change('hmiPropAnalogMax',90)
+ for raw,expected in [(0,0),(50,50),(110,100)]:
+  pg.evaluate('v=>testTank.link(v)',raw)
+  assert pg.locator('[data-percent]').first.text_content()==f'{expected} %'
+ change('vesselPercent',False)
+ assert pg.locator('[data-percent]').count()==0
+ change('vesselPercent',True)
+ change('vessel-liquid','#04adab')
+ change('hmiPropW',300)
+ change('hmiPropX',220)
+ change('hmiPropLabel','TK-101')
+ change('hmiPropAnalogMode','process')
+ change('hmiPropAnalogValue',58)
+ change('hmiPropFillSpeed',20)
+ change('hmiPropDrainSpeed',12)
+ change('hmiPropTag3','Q1')
+ change('hmiPropTag4','Q2')
+ change('vessel-lowInput','I1')
+ change('vessel-highInput','I2')
+ assert tank()['liquid']=='#04adab' and tank()['x']==220 and tank()['w']==300
+ assert tank()['label']=='TK-101' and tank()['analogMode']=='process'
+ pg.wait_for_timeout(450)
+ pg.screenshot(path='/tmp/scene.png')
+ pg.evaluate('document.getElementById("hmiDuplicateBtn").click()')
+ assert pg.locator('#hmiCanvas [data-vessel]').count()==2
+ pg.evaluate('document.getElementById("hmiDeleteSelectedBtn").click()')
+ assert pg.locator('#hmiCanvas [data-vessel]').count()==1
+ before=tank()
+ pg.evaluate('SimuPLCHMI.loadProject(JSON.parse(JSON.stringify(SimuPLCHMI.getProject())))')
+ for key in ['liquid','percentVisible','analogMode','analogMin','analogMax','analogValue','lowInput','highInput','fillSpeed','drainSpeed','label','tag3','tag4']:
+  assert before[key]==tank()[key],key
+ pg.set_viewport_size({'width':412,'height':846})
+ pg.wait_for_timeout(400)
+ pg.screenshot(path='/tmp/mobile.png')
+ pg.evaluate('testTank.simulate();testTank.tick()')
+ assert 62.9<=tank()['analogValue']<=64,tank()['analogValue']
+ assert pg.evaluate('contacts()')=={'I1':True,'I2':False}
+ pg.evaluate('testTank.read().tag3="Q2";testTank.read().tag4="Q1";testTank.tick()')
+ assert 59<=tank()['analogValue']<=61
+ pg.evaluate('testTank.read().analogValue=90;testTank.tick()')
+ assert pg.evaluate('contacts()')=={'I1':True,'I2':True}
+ pg.evaluate('testTank.read().analogValue=10;testTank.tick()')
+ assert pg.evaluate('contacts()')=={'I1':False,'I2':False}
+ pg.evaluate("""()=>{
+   window.sent=[];
+   window.SimuPLCExternalIO={isConnected:()=>true,getState:()=>({}),
+      sendInput:(...args)=>sent.push(args),sendAnalogInput:(...args)=>sent.push(args)};
+   testTank.read().analogValue=90;
+   testTank.tick();
+ }""")
+ assert pg.evaluate('contacts()')=={'I1':False,'I2':False}
+ assert pg.evaluate('sent')==[]
+ assert all("Failed to execute 'write' on 'Document': Invalid or unexpected token"==e for e in errs),errs
+ print('OK HMI 4.3',errs)
+ b.close()

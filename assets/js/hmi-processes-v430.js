@@ -1,0 +1,87 @@
+// HMI 4.3 — industrial variants retain the editor's native element types.
+window.HmiProcesses = (() => {
+  let sequence = 0;
+  const vertical = el => el.type === 'analog-tank' && el.vessel === 'vertical';
+  const color = el => /^#[0-9a-f]{6}$/i.test(el.liquid) ? el.liquid : '#0399dc';
+  function configure(el) {
+    el.liquid = color(el);
+    el.analogMode = el.analogMode === 'process' ? 'process' : 'read';
+    if (el.analogMax <= el.analogMin) el.analogMax = el.analogMin + 1;
+    el.analogValue = Math.max(el.analogMin, Math.min(el.analogMax, el.analogValue));
+    for (const key of ['lowInput','highInput']) {
+      const tag = String(el[key] || '').trim().toUpperCase();
+      el[key] = /^I\d+(\.\d+)?$/.test(tag) ? tag : '';
+    }
+    if (el.highInput === el.lowInput) el.highInput = '';
+  }
+
+  function properties(el, dom) {
+    const active = vertical(el), simulated = active && el.analogMode === 'process';
+    const panel = document.getElementById('vesselPanel');
+    panel.hidden = !active;
+    dom.tankOptions.hidden = el.type !== 'tank' && !simulated;
+    for (const field of [dom.propTankMode.parentElement, dom.propTankLevel.parentElement,
+                         ...dom.tankOptions.querySelectorAll('.hmi-property-help')]) field.hidden = active;
+    for (const opt of dom.propAnalogMode.options) {
+      if (!opt.dataset.original) opt.dataset.original = opt.text;
+      const title = {read:'Vinculado',process:'Proceso simulado'}[opt.value];
+      opt.hidden = opt.disabled = active && !title;
+      opt.text = active && title || opt.dataset.original;
+    }
+    if (!active) return;
+    dom.propTag.parentElement.hidden = simulated;
+    dom.propTag3Wrap.hidden = dom.propTag4Wrap.hidden = !simulated;
+    document.getElementById('vesselSensors').hidden = !simulated;
+    document.getElementById('vesselPercent').checked = el.percentVisible !== false;
+    for (const key of ['liquid','lowInput','highInput']) document.getElementById('vessel-'+key).value = el[key];
+  }
+  function save(el) {
+    el.percentVisible = document.getElementById('vesselPercent').checked;
+    for (const key of ['liquid','lowInput','highInput']) el[key] = document.getElementById('vessel-'+key).value;
+    configure(el);
+  }
+
+  function svg(el, pct) {
+    const id = 'vessel' + ++sequence;
+    const gradient = (name, stops, vertical=false) =>
+      `<linearGradient id="${id+name}" ${vertical?'x2="0" y2="1"':''}>${stops.map(([x,c])=>`<stop offset="${x}%" stop-color="${c}"/>`).join('')}</linearGradient>`;
+    const steel = `url(#${id}s)`, rim = `url(#${id}r)`;
+    return `<svg data-vessel="" viewBox="0 0 240 330" style="position:absolute;inset:0;width:100%;height:89%;pointer-events:none" aria-label="Tanque vertical">
+    <defs>
+      ${gradient('s',[[0,'#364753'],[7,'#91a4af'],[23,'#f7fcff'],[36,'#c3cfd5'],[69,'#71818b'],[84,'#384955'],[95,'#adbdc5'],[100,'#475862']])}
+      ${gradient('r',[[0,'#fff'],[25,'#b3c5cf'],[65,'#455661'],[90,'#263744'],[100,'#9cabba']],true)}
+      ${gradient('g',[[0,'#081a29bb'],[12,'#ffffff15'],[18,'#ffffff55'],[32,'#ffffff04'],[78,'#00132922'],[100,'#001729aa']])}
+      <clipPath id="${id}c"><rect x="46" y="63" width="148" height="186" rx="12"/></clipPath>
+    </defs>
+    <ellipse cx="120" cy="311" rx="103" ry="10" fill="#172c4133"/>
+    <g fill="${steel}" stroke="#344957">
+      ${[45,171].map(x=>`<rect x="${x}" y="266" width="24" height="42"/><rect x="${x-7}" y="306" width="38" height="6" rx="2"/>`).join('')}
+      <path d="M100 40V10H140V40M106 277V309H134V277"/>
+      <rect x="91" y="6" width="58" height="9" rx="2"/>
+      <path d="M23 57C23 9 217 9 217 57V255C217 305 23 305 23 255Z"/>
+      <path d="M35 43Q93 13 186 35" stroke="white" stroke-width="3" fill="none" opacity=".6"/>
+      ${[49,255].map(y=>`<rect x="19" y="${y}" width="202" height="10" rx="3" fill="${rim}"/>${[29,59,90,120,150,181,211].map(x=>`<circle cx="${x}" cy="${y+5}" r="3" fill="${steel}"/>`).join('')}`).join('')}
+      <rect x="42" y="60" width="156" height="192" rx="15" fill="${rim}"/>
+    </g>
+    <g clip-path="url(#${id}c)">
+      <rect x="46" y="63" width="148" height="186" fill="#183142"/>
+      <g data-water="" style="transform:translateY(${186*(1-pct/100)}px);transition:transform .22s linear">
+        <rect x="46" y="63" width="148" height="188" fill="${color(el)}"/>
+        <ellipse cx="120" cy="63" rx="74" ry="5" fill="white" opacity=".35"/>
+      </g>
+      <rect x="46" y="63" width="148" height="186" fill="url(#${id}g)"/>
+      ${Array.from({length:19},(_,i)=>`<path d="M194 ${72.3+i*9.3}h-${i%5===4?22:10}" stroke="#effaff" stroke-width="1.6"/>`).join('')}
+    </g>
+    ${el.percentVisible===false?'':`<rect x="78" y="139" width="84" height="34" rx="6" fill="#071928d9" stroke="#cee7f488"/><text data-percent="" x="120" y="163" text-anchor="middle" fill="white" font-family="Arial" font-weight="bold" font-size="21">${Math.round(pct)} %</text>`}
+    </svg>`;
+  }
+  function paint(node,pct) {
+    const water = node.querySelector('[data-water]');
+    if (!water || water.dataset.level === String(pct)) return;
+    water.dataset.level = pct;
+    water.style.transform = `translateY(${186*(1-pct/100)}px)`;
+    const readout = node.querySelector('[data-percent]');
+    if (readout) readout.textContent = Math.round(pct)+' %';
+  }
+  return {vertical, configure, properties, save, svg, paint};
+})();

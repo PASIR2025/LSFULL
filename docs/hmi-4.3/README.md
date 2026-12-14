@@ -1,0 +1,21 @@
+# HMI 4.3 · Tanque vertical
+
+En HMI Pro, abre **Procesos industriales → Tanque vertical** y toca la superficie para colocarlo. Arrastra el equipo para moverlo y usa las esquinas para cambiar sus dimensiones. El SVG mantiene sus proporciones. En Propiedades, cambia nombre, color y porcentaje.
+
+1. **Vinculado**. Asigna AI1, mínimo 10 y máximo 90. Con valores de 10, 50 y 90 verás 0 %, 50 % y 100 %. Los valores externos se limitan visualmente al intervalo.
+2. **Proceso simulado**. Usa un rango de 0 a 100 y valor inicial 50. Asigna Q1 al llenado y Q2 al vaciado, con velocidades de 20 y 12 unidades por segundo. También puedes usar un mando analógico con su escala correspondiente. Pulsa Play y conmuta las salidas del programa. Con ambas salidas digitales activas el nivel sube 8 puntos por segundo.
+3. Para probar sensores sin hardware, reserva I1 e I2 en FBD. Configura alturas del 25 % y 85 % y contactos normalmente abiertos. Cada entrada se activa al alcanzar o superar su altura. Usa etiquetas distintas para cada sensor de la planta, también después de duplicar. Deja los campos vacíos para omitirlos. Las entradas quedan inhibidas en modo físico o con E/S externa conectada.
+4. Detén la simulación, guarda el proyecto, vuelve a abrirlo y revisa las propiedades.
+
+La variante conserva el tipo analog-tank con vessel vertical. El nivel simulado es interno y no escribe en AI. Los equipos previos conservan sus rutas de funcionamiento. El módulo hmi-processes-v430.js contiene la configuración y la vista. La integración usa el reloj, las escalas y el cálculo de contactos existentes en index.html.
+
+[Escritorio](escritorio.png) · [Vista móvil en Chromium](movil.png)
+
+## Verificación
+
+Ejecutar desde la raíz con Chromium y Playwright disponibles.
+
+- python3 tools/tests/hmi-vertical.py pasó en Chromium. La prueba inyecta valores analógicos, mandos y tiempo de ciclo controlado, comprueba entradas FBD, simula una conexión externa y verifica la recuperación del proyecto HMI. Permite únicamente el error conocido de document.write.
+- run-all.sh se detuvo en static-checks.mjs. Al ejecutar cada prueba del script y las cuatro anteriores de HMI individualmente, pasaron analog-catalog.mjs, fbd-simulation-engine.mjs y ladder-auto-junctions.py. Fallaron 17 de 20.
+- El análisis estático y 13 pruebas de navegador registraron un error de sintaxis en el bloque de document.write que ya existe en 8b0bfe7. El control PWA señala que falta hmi.html. analog-library-visual.py y fbd-analog-mobile.py agotaron el tiempo de espera. No se ha aislado la causa de todos los fallos.
+- Pendiente de validación en Android real, con un programa Ladder y con hardware físico.
