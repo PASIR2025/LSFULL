@@ -4,7 +4,9 @@ window.HmiNetwork = (() => {
     ['supply','Bomba de entrada',['pump','analog-pump']],
     ['inlet','Válvula de entrada',['valve','analog-valve']],
     ['outlet','Válvula de salida',['valve','analog-valve']],
-    ['discharge','Bomba de vaciado',['pump','analog-pump']]
+    ['discharge','Bomba de vaciado',['pump','analog-pump']],
+    ['supply2','Entrada en paralelo',['pump','analog-pump']],
+    ['discharge2','Vaciado en paralelo',['pump','analog-pump']]
   ];
   // Only infer links on first import. A deliberate disconnection must survive reload.
   function migrate(tank,elements){
@@ -39,7 +41,11 @@ window.HmiNetwork = (() => {
       select.replaceChildren(new Option('Sin conectar',''));
       for (const [i,el] of elements.entries()) {
         if (tank.type==='tank' && el.type.startsWith('analog-'))continue;
-        if(key==='discharge'&&links.supply===el.id||key==='supply'&&links.discharge===el.id)continue;
+        if(types.includes('pump')){
+          const side=key.replace('2','');
+          if(Object.entries(links).some(([k,id])=>k!==key&&id===el.id))continue;
+          if(elements.some(t=>t!==tank&&[t.liquidPorts?.[side],t.liquidPorts?.[side+'2']].includes(el.id)))continue;
+        }
         if (types.includes(el.type)) select.add(new Option((el.type.startsWith('analog-')?'Proporcional · ':'')+el.label+' · '+(el.tag||'sin señal')+' · #'+(i+1),el.id));
       }
       if (links[key]) {
@@ -47,13 +53,13 @@ window.HmiNetwork = (() => {
         if (!select.value) select.add(new Option('Equipo eliminado · sin flujo',links[key],true,true));
       }
     }
-    dom.propTag3Wrap.hidden = tank.analogMode!=='process' || !!(links.supply || links.inlet);
-    dom.propTag4Wrap.hidden = tank.analogMode!=='process' || !!(links.outlet||links.discharge);
+    dom.propTag3Wrap.hidden = tank.analogMode!=='process' || !!(links.supply || links.supply2 || links.inlet);
+    dom.propTag4Wrap.hidden = tank.analogMode!=='process' || !!(links.outlet||links.discharge||links.discharge2);
   }
   function save(tank,elements) {
     if(!field('supply'))return;
     const links=Object.fromEntries(ports.map(([k])=>[k,field(k).value]));
-    if(!links.discharge)delete links.discharge;
+    for(const k of ['discharge','supply2','discharge2'])if(!links[k])delete links[k];
     const inlet=elements.find(e=>e.id===links.inlet);
     if(inlet?.feedPumpId){
       const source=elements.find(e=>e.id===inlet.feedPumpId);
@@ -70,17 +76,14 @@ window.HmiNetwork = (() => {
     const links = tank.liquidPorts || {};
     const paths = [];
     const device = k => elements.find(e=>e.id===links[k] && !(tank.type==='tank' && e.type.startsWith('analog-')) && ports.find(p=>p[0]===k)[2].includes(e.type));
-    if (links.supply || links.inlet) {
-      const chain = [];
-      if (links.supply) chain.push(device('supply'));
-      if (links.inlet) chain.push(device('inlet'));
-      paths.push({side:'fill',chain});
-    }
-    if(links.outlet||links.discharge){
-      const chain=[];
-      if(links.outlet)chain.push(device('outlet'));
-      if(links.discharge)chain.push(device('discharge'));
-      paths.push({side:'drain',chain});
+    for(const [side,key,gate] of [['fill','supply','inlet'],['drain','discharge','outlet']]){
+      const keys=[key,key+'2'].filter(k=>links[k]);
+      if(!keys.length&&links[gate])keys.push(null);
+      for(const k of keys){
+        const chain=k?[device(k)]:[];
+        if(links[gate])chain[side==='fill'?'push':'unshift'](device(gate));
+        paths.push({side,key:k,chain});
+      }
     }
     return paths;
   }
@@ -129,15 +132,15 @@ window.HmiNetwork = (() => {
       else{
         const links=tank.liquidPorts;
         if(path.side==='drain'){
-          if(pump(b))delete links.discharge;
-          else {delete links.outlet;delete links.discharge;}
+          if(pump(b))delete links[path.key];
+          else {delete links.outlet;delete links.discharge;delete links.discharge2;}
         }
         else{
           if(valve(a)){
             if(links.supply)a.feedPumpId=links.supply;
-            delete links.inlet;
+            delete links.inlet;delete links.supply2;
           }
-          delete links.supply;
+          delete links[valve(a)?'supply':path.key];
         }
       }
     }
@@ -166,9 +169,9 @@ window.HmiNetwork = (() => {
       if(!source)return status('Conecta primero el tanque a la válvula de salida.');
       if(source.type==='tank'&&b.type==='analog-pump')return status('Selecciona tanque analógico para una bomba con variador.');
       const links=source.liquidPorts ||= {};
-      if(links.discharge||links.supply===b.id||tanks.some(t=>t.liquidPorts?.discharge===b.id))
+      if((links.discharge&&links.discharge2)||Object.values(links).includes(b.id)||tanks.some(t=>t.liquidPorts?.discharge===b.id||t.liquidPorts?.discharge2===b.id))
         return status('Boca ocupada. Desconecta la bomba primero.');
-      links.discharge=b.id;
+      links[links.discharge?'discharge2':'discharge']=b.id;
       commit();
       return;
     }
@@ -183,12 +186,12 @@ window.HmiNetwork = (() => {
     const occupied=()=>status('Boca ocupada. Toca la tubería y elige Desconectar.');
     if(valve(b)&&(b.feedPumpId||tanks.some(t=>t.liquidPorts?.outlet===b.id)))return occupied();
     if(valve(a)&&tanks.some(t=>[t.liquidPorts?.inlet,t.liquidPorts?.outlet].includes(a.id)))return occupied();
-    if(pump(a)&&elements.some(e=>e.feedPumpId===a.id||e.liquidPorts?.supply===a.id))return occupied();
+    if(pump(a)&&elements.some(e=>e.feedPumpId===a.id||e.liquidPorts?.supply===a.id||e.liquidPorts?.supply2===a.id))return occupied();
     if(!tank)b.feedPumpId=a.id;
     else{
       const links=tank.liquidPorts ||= {};
-      const key=pump(a)?'supply':valve(a)?'inlet':'outlet';
-      if((key==='supply'&&links.discharge===a.id)||links[key]||(key==='inlet'&&links.supply&&upstream)||
+      const key=pump(a)?(links.supply?'supply2':'supply'):valve(a)?'inlet':'outlet';
+      if((pump(a)&&Object.values(links).includes(a.id))||links[key]||(key==='inlet'&&links.supply&&upstream)||
         (key==='outlet'&&tanks.some(t=>t.liquidPorts?.inlet===b.id)))return occupied();
       links[key]=key==='outlet'?b.id:a.id;
       if(key==='inlet'&&upstream){links.supply=upstream.id;delete a.feedPumpId;}
@@ -215,7 +218,7 @@ window.HmiNetwork = (() => {
       const target=node.querySelector('[data-vessel],.valve-section,[data-pump-port]');
       if(!target)continue;
       // Face the suction flange toward a discharge line on the left.
-      const source=pump(el)?elements.find(t=>vessel(t)&&t.liquidPorts?.discharge===el.id):null;
+      const source=pump(el)?elements.find(t=>vessel(t)&&[t.liquidPorts?.discharge,t.liquidPorts?.discharge2].includes(el.id)):null;
       const upstream=source&&(elements.find(e=>e.id===source.liquidPorts.outlet)||source);
       const mirror=!!(pump(el)&&upstream&&!el.rotation&&upstream.x+upstream.w/2<el.x+el.w/2);
       if(mirror){
@@ -240,6 +243,7 @@ window.HmiNetwork = (() => {
       }
     }
     function add(a,b,tank,path){
+      if(lines.some(l=>l.a===a&&l.b===b))return;
       const start=lookup.get(a)?.[1],end=lookup.get(b)?.[0];
       if(!start||!end)return;
       const group=svg('g');
@@ -293,6 +297,22 @@ window.HmiNetwork = (() => {
     }
     for(const b of elements.filter(valve)){
       if(b.feedPumpId)add(elements.find(a=>pump(a)&&a.id===b.feedPumpId),b,null,null);
+    }
+    // Split a shared suction or delivery port into two independently animated branches.
+    for(const port of points){
+      const branches=lines.filter(l=>l.path&&(port.out?l.start:l.end)===port);
+      if(branches.length!==2)continue;
+      const [one,two]=branches;
+      const group=svg('g');
+      group.setAttribute('fill','none');
+      const strokes=one.strokes.slice(0,4).map(stroke=>stroke.cloneNode(false));
+      const dot=svg('circle');
+      dot.setAttribute('r','8');dot.setAttribute('fill','#bed4df');dot.setAttribute('stroke','#385368');
+      dot.setAttribute('stroke-width','3');
+      group.append(...strokes,dot);
+      layer.append(group);
+      const tee={port,branches,strokes,dot};
+      one.tee=two.tee=tee;
     }
     if(lines.length)canvas.prepend(layer);
     if(editing){
@@ -362,20 +382,50 @@ window.HmiNetwork = (() => {
     const rect=layer.getBoundingClientRect(),scale=rect.width/ui.canvas.clientWidth;
     if(!scale)return;
     for(const p of points)locate(p,rect,scale);
-    for(const {a,b,start,end,strokes} of lines){
+    for(const item of lines){
+      const {a,b,start,end,strokes,tee}=item;
       const bend=a.pipeBend;
-      const d=route(start,end,bend?.to===b.id&&Number.isFinite(bend.x)&&Number.isFinite(bend.y)?bend:null);
+      let first=start,last=end;
+      if(tee){
+        const {port,branches,dot}=tee;
+        const [u,v]=branches.map(l=>port.out?l.end:l.start);
+        const xAxis=port.out?'x':'y',yAxis=port.out?'y':'x';
+        const mid=(u[yAxis]+v[yAxis])/2;
+        const sign=port[xAxis]<(u[xAxis]+v[xAxis])/2?1:-1;
+        const near=sign>0?Math.min(u[xAxis],v[xAxis]):Math.max(u[xAxis],v[xAxis]);
+        const junction={[xAxis]:port[xAxis]+(near-port[xAxis])*.6,[yAxis]:mid};
+        const vector=(axis,d)=>axis==='x'?{dx:d,dy:0}:{dx:0,dy:d};
+        const hub={...junction,...vector(xAxis,-sign)};
+        const leg={...junction,...vector(yAxis,((port.out?end:start)[yAxis]<mid?-1:1))};
+        if(port.out)first=leg;else last=leg;
+        if(branches[0]===item){
+          const trunk=port.out?route(port,hub):route(hub,port);
+          for(const stroke of tee.strokes)stroke.setAttribute('d',trunk);
+          dot.setAttribute('cx',junction.x);dot.setAttribute('cy',junction.y);
+        }
+      }
+      const d=route(first,last,bend?.to===b.id&&Number.isFinite(bend.x)&&Number.isFinite(bend.y)?bend:null);
       for(const line of strokes)line.setAttribute('d',d);
       if(strokes[4])strokes[4].setAttribute('stroke-width',Math.max(18,22/scale));
     }
   }
-  function animate(read){
-    for(const {path,strokes} of lines){
-      const line=strokes[3],rate=read&&path?flow(path,read):0;
-      line.style.opacity=rate>0?1:0;
-      if(rate>0&&!line.motion&&line.animate)
-        line.motion=line.animate([{strokeDashoffset:'0'},{strokeDashoffset:'-24'}],{duration:450,iterations:Infinity});
-      if(line.motion)line.motion.playbackRate=rate;
+  function colorFlow(strokes,rate,dry){
+    const line=strokes[3];
+    strokes[2].setAttribute('stroke',dry?'#ff8534':'#d9e6ef');
+    line.style.opacity=rate>0?1:0;
+    if(rate>0&&!line.motion&&line.animate)
+      line.motion=line.animate([{strokeDashoffset:'0'},{strokeDashoffset:'-24'}],{duration:450,iterations:Infinity});
+    if(line.motion)line.motion.playbackRate=rate;
+  }
+  function animate(read,plan){
+    for(const item of lines){
+      const {path,strokes,tank,a,b,tee}=item;
+      const machine=pump(a)?a:pump(b)?b:null;
+      const summary=plan?.tanks.get(tank);
+      const rate=!read||!path?0:machine?plan.rates.get(machine)||0:summary?.[path.side]||0;
+      const dry=path?.side==='drain'&&(machine?plan?.dry.has(machine):summary?.dry);
+      colorFlow(strokes,rate,dry);
+      if(tee&&tee.branches[0]===item)colorFlow(tee.strokes,read?summary?.[path.side]||0:0,path.side==='drain'&&summary?.dry);
     }
   }
   return {migrate,edit,save,routes,flow,draw,position,animate,bind};

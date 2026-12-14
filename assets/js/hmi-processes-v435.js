@@ -148,9 +148,10 @@ window.HmiProcesses = (() => {
       <rect x="46" y="63" width="148" height="186" fill="url(#${id}g)"/>
       ${Array.from({length:19},(_,i)=>`<path d="M194 ${72.3+i*9.3}h-${i%5===4?22:10}" stroke="#effaff" stroke-width="1.6"/>`).join('')}
     </g>
-    ${el.percentVisible===false?'':`<g transform="translate(0 ${center-156})"><rect x="84" y="142" width="72" height="28" rx="5" fill="#071928d9" stroke="#cee7f488"/><text data-percent="" x="120" y="162" text-anchor="middle" fill="white" font-family="Arial" font-weight="bold" font-size="18">${Math.round(pct)} %</text></g>`}
+    ${el.percentVisible===false||el.levelUnits==='litres'?'':`<g transform="translate(0 ${center-156})"><rect x="84" y="142" width="72" height="28" rx="5" fill="#071928d9" stroke="#cee7f488"/><text data-percent="" x="120" y="162" text-anchor="middle" fill="white" font-family="Arial" font-weight="bold" font-size="18">${Math.round(pct)} %</text></g>`}
     ${el.type==='analog-tank'&&el.analogMode==='process'?`<text class="hmi-tank-flow" x="120" y="281" text-anchor="middle" fill="#081b2e" style="font:700 14px Arial;paint-order:stroke;stroke:#deeff6;stroke-width:3px"></text>`:''}
     ${indicators(el,positions)}
+    ${el.percentVisible===false||!['both','litres'].includes(el.levelUnits)?'':`<g transform="translate(120 ${el.levelUnits==='both'?193:155})"><rect x="-46" y="-13" width="92" height="26" rx="5" fill="#081e32" stroke="#80daeb"/><text data-litres="" y="5" fill="#ceffff" text-anchor="middle" font-size="14" font-weight="bold"></text></g>`}
     </svg>`;
   }
   function paint(node,pct,signals) {

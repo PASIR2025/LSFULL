@@ -3928,7 +3928,22 @@ body.mode-control #editorSelectBtn{display:none!important}
 <option value="digital">Digital</option><option value="analog">Variador de frecuencia · Pro</option><option value="power">Motor del circuito de potencia</option></select></label>
 <label hidden>Motor de potencia<select id="powerMotor"></select></label>
 <label hidden>Sentido de bombeo<select id="pumpForward"><option value="forward">Horario</option><option value="reverse">Antihorario</option></select></label>
-<label hidden>Control del motor<select id="starterKind">
+<div hidden id="pumpHydraulics">
+<label>Caudal nominal (L/min)<input id="flowLpm" type="number" min="0" step="any" placeholder="Automático según el tanque"/></label>
+<div class="hmi-property-help">Sin tanque de origen, la alimentación es ilimitada. Sin caudal nominal se conserva la velocidad configurada en el tanque.</div>
+</div>
+<div hidden id="tankVolume">
+<label>Capacidad (L)<input id="capacityL" type="number" min="0.01" step="any"/></label>
+<label>Lectura de nivel<select id="levelUnits"><option value="percent">Porcentaje</option><option value="litres">Litros</option><option value="both">Porcentaje y litros</option></select></label>
+<label><input type="checkbox" id="overflow"/> Permitir desbordamiento</label>
+</div>
+<div hidden id="motorGear">
+<label>Configuración mecánica<select id="mechanical"><option value="free">Motor independiente</option><option value="coupled">Acoplamiento lateral</option><option value="gear">Motorreductor</option></select></label>
+<label>Relación 1 a<input id="gearRatio" type="number" min="1" step="any"/></label>
+<label>Velocidad nominal (rpm)<input id="nominalRpm" type="number" min="1"/></label>
+</div>
+<label hidden>Acoplamiento de la banda<select id="mount"><option value="free">Independiente</option><option value="left">Motorreductor izquierdo</option><option value="right">Motorreductor derecho</option></select></label>
+<label hidden>Arranque<select id="starterKind">
 <option value="direct">Marcha directa</option><option value="reverse">Inversión de giro</option><option value="star">Estrella–triángulo</option></select></label>
 <label hidden>Motor de la banda<select id="beltMotor"></select></label>
 <div id="boxDock" hidden>
@@ -3988,7 +4003,7 @@ body.mode-control #editorSelectBtn{display:none!important}
 <label id="sensorManual"><input type="checkbox" id="holdLevel"> Mantener nivel manual</label>
 <label id="digitalLevelRow">Nivel inicial (%)<input id="digitalLevel" type="number" min="0" max="100" step="1"></label>
 <label>Color del líquido<input id="vessel-liquid" type="color"/></label>
-<label><input type="checkbox" id="vesselPercent"/> Mostrar porcentaje</label>
+<label><input type="checkbox" id="vesselPercent"/> Mostrar lectura de nivel</label>
 <div id="vesselSensors">
 <div id="flowPorts"><div class="hmi-property-help"><b>Conexiones de líquido</b><br>Selecciona una bomba o válvula del lienzo. Cada conexión sustituye el mando directo de ese lado.<div id="flowInfo">Al elegir un equipo se activará el proceso simulado.</div></div></div>
 <div class="hmi-property-help"><b>Electroniveles internos</b><br>El punto verde indica que el líquido alcanzó el sensor. El número 0 o 1 muestra el contacto NO/NC. Usa entradas distintas y libres. Las señales virtuales solo se envían al simulador local sin hardware conectado.</div>
@@ -19098,9 +19113,14 @@ body.mode-hmi #hmiHost{top:0!important}
 <script src="./assets/js/hmi-processes-v435.js"></script>
 <script src="./assets/js/hmi-network-v440.js"></script>
 <link rel="stylesheet" href="./assets/css/hmi-conveyor-v460.css">
+<script src="./assets/js/hmi-liquid-v467.js"></script>
+<script src="./assets/js/hmi-gear-v467.js"></script>
 <script src="./assets/js/hmi-motor-v462.js"></script>
 <style>
 #hmiHost #hmiCanvas .hmi-object[data-type$="motor"]{background:none!important;box-shadow:none!important;border:none!important;overflow:visible!important;padding:0!important}
+#hmiHost :is(#tankVolume,#motorGear,#pumpHydraulics)[hidden]{display:none!important}
+#hmiHost #hmiCanvas .pump-fault .hmi-pump-state{background:#ab2227!important;color:white!important}
+#hmiHost #hmiCanvas .dry-run :is(.hmi-pump-state,.hmi-analog-power){background:#ac4700!important;color:white!important;font-weight:800}
 #hmiHost #hmiCanvas .wrong-rotation .hmi-pump-state{background:#a64200!important;color:white!important}
 #hmiHost #hmiCanvas .motor-section{position:absolute;inset:0;width:100%;height:69%;filter:drop-shadow(0 5px 4px #08172699);pointer-events:auto!important}
 #hmiHost #hmiCanvas [data-type$="motor"]>:is(.hmi-object-label,.hmi-motor-state,.hmi-object-tags){position:absolute!important;top:70%!important;bottom:auto!important;left:50%!important;transform:translateX(-50%)!important;white-space:nowrap}
@@ -19770,8 +19790,14 @@ body.mode-hmi #hmiHost{top:0!important}
     const label=(reverse?'↺ ':'↻ ')+(phase==='star'?'ESTRELLA':phase==='delta'?'TRIÁNGULO':reverse?'IZQUIERDA':'DERECHA');
     return {rate:reverse?-speed:speed,label,phase};
   }
+  function pumpShaft(el,state){
+    const actual=powerState(el,state);
+    if(actual)return actual;
+    if(el.starterKind==='star'||el.starterKind==='reverse')return motorState(el,state);
+    return null;
+  }
   function equipmentRate(el,state){
-    if(!el.tag||state?.runtimeEnabled===false)return 0;
+    if(state?.runtimeEnabled===false||(!el.tag&&!(el.type==='pump'&&el.starterKind==='reverse')))return 0;
     if(el.type==='analog-pump'||el.type==='analog-motor'){
       if(el.tag2&&!resolveTag(el.tag2,state))return 0;
       const key=cleanTag(el.tag);
@@ -19780,7 +19806,7 @@ body.mode-hmi #hmiHost{top:0!important}
       return commandPercentFor(key,state,el,raw).percent/100;
     }
     if(el.type==='pump'){
-      const shaft=powerState(el,state);
+      const shaft=pumpShaft(el,state);
       if(shaft)return Math.max(0,shaft.rate*(el.pumpForward==='reverse'?-1:1));
     }
     if(el.type==='pump'&&!el.driveSignals&&stateHasAnalogTag(el.tag,state))
@@ -19790,6 +19816,13 @@ body.mode-hmi #hmiHost{top:0!important}
     return Number(el.invert?!resolveTag(el.tag,state):resolveTag(el.tag,state));
   }
   const flowDisplay=new WeakMap();
+  function liquidPlan(state,dt){
+    return HmiLiquid.plan(project.elements,dt,device=>equipmentRate(device,state),(t,side)=>{
+      const tag=side==='fill'?t.tag3:t.tag4;
+      if(!tag)return 0;
+      return t.type==='tank'?Number(resolveAnyTag(tag,state)):commandPercentFor(tag,state,t,resolveAnalogTag(tag,state,0)).percent/100;
+    });
+  }
   function processTankSimulation(){
     const extNow=externalConnected()?currentState():null;
     const processRunning=!hardStopped&&!simulationPaused&&(simulationRunning||!!(extNow&&extNow.external&&extNow.simulationOn));
@@ -19798,6 +19831,8 @@ body.mode-hmi #hmiHost{top:0!important}
     if(!lastProcessTick){lastProcessTick=now;syncTankSensors(true);syncPositionSensors(true);return;}
     const dt=Math.min(.3,Math.max(0,(now-lastProcessTick)/1000));lastProcessTick=now;
     const state=currentState();let changed=false;
+    const balance=liquidPlan(state,dt);
+    HmiLiquid.apply(balance);
     project.elements.forEach(function(el){
       if(!el)return;
       if((el.type==='analog-sensor'||el.type==='analog-setpoint')&&el.tag&&el.analogMode!=='read'&&el.analogMode!=='physical')setProcessAnalogInput(el.tag,el.analogValue,false);
@@ -19806,25 +19841,15 @@ body.mode-hmi #hmiHost{top:0!important}
         if(el.analogMode==='process'){
           const fillValue=el.tag3?resolveAnalogTag(el.tag3,state,0):0,drainValue=el.tag4?resolveAnalogTag(el.tag4,state,0):0;
           let fillPct=commandPercentFor(el.tag3,state,el,fillValue).percent/100,drainPct=commandPercentFor(el.tag4,state,el,drainValue).percent/100;
-          if(HmiProcesses.vertical(el)){
-            if(el.type==='tank'){
-              fillPct=el.tag3&&resolveAnyTag(el.tag3,state)?1:0;
-              drainPct=el.tag4&&resolveAnyTag(el.tag4,state)?1:0;
-            }
-            if(!el.tag3)fillPct=0;
-            if(!el.tag4)drainPct=0;
-            for(const path of HmiNetwork.routes(el,project.elements)){
-              const rate=HmiNetwork.flow(path,device=>equipmentRate(device,state));
-              if(path.side==='fill')fillPct=rate;else drainPct=rate;
-            }
-          }
+          const vessel=balance.tanks.get(el);
+          if(vessel){fillPct=vessel.fill;drainPct=vessel.drain;}
           if(el.type==='analog-tank'){
             const display=[];
             if(fillPct>0)display.push('↑ '+(fillPct*100).toFixed(1)+'%');
             if(drainPct>0)display.push('↓ '+(drainPct*100).toFixed(1)+'%');
             flowDisplay.set(el,display.join('  '));
           }
-          el.analogValue=clamp(el.analogValue+(el.fillSpeed*fillPct-el.drainSpeed*drainPct)*dt,Math.min(el.analogMin,el.analogMax),Math.max(el.analogMin,el.analogMax));
+          if(!vessel)el.analogValue=clamp(el.analogValue+(el.fillSpeed*fillPct-el.drainSpeed*drainPct)*dt,Math.min(el.analogMin,el.analogMax),Math.max(el.analogMin,el.analogMax));
           el.level=analogPercent(el.analogValue,el.analogMin,el.analogMax);if(!HmiProcesses.vertical(el)&&el.tag)setProcessAnalogInput(el.tag,el.analogValue,false);changed=true;
         }else if(el.analogMode==='manual'){
           el.level=analogPercent(el.analogValue,el.analogMin,el.analogMax);if(!HmiProcesses.vertical(el)&&el.tag)setProcessAnalogInput(el.tag,el.analogValue,false);changed=true;
@@ -20081,6 +20106,7 @@ body.mode-hmi #hmiHost{top:0!important}
   }
   function syncTransport(){
     if(project?.mode!=='design')return;
+    HmiGear.attach(project.elements,CANVAS_W,CANVAS_H);
     for(const box of project.elements){
       if(box.type!=='box'||!box.homeBeltId||box.pinned)continue;
       const belt=conveyorById(box.homeBeltId);
@@ -20129,8 +20155,8 @@ body.mode-hmi #hmiHost{top:0!important}
     if(el.type==='estop')return '<div class="hmi-contact-badge">NC · SEGURIDAD</div><div class="hmi-pushbutton-face"></div><div class="hmi-object-label">'+safeLabel+'</div>'+variableMarkup([{tag:el.tag,slot:'tag',el:el}])+'';
     if(el.type==='pilot')return '<div class="hmi-pilot-lamp"></div><div class="hmi-object-label">'+safeLabel+'</div>'+variableMarkup([{tag:el.tag,slot:'tag',el:el}])+'';
     if(el.type==='counter-display')return '<div class="hmi-counter-card"><div class="hmi-counter-caption">CONTADOR</div><div class="hmi-counter-value" data-counter-value>0</div><div class="hmi-counter-tag" data-counter-tag>'+(safeTag||'SIN ETIQUETA')+'</div><div class="hmi-counter-foot">BLOQUE CONTADOR</div></div><div class="hmi-object-label">'+safeLabel+'</div>';
-    if(isMotor(el))return HmiMotor.markup(el.type==='analog-motor')+'<div class="hmi-object-label">'+safeLabel+'</div><div class="hmi-motor-state" '+(el.type==='analog-motor'?'data-analog-power':'')+'>DETENIDO</div>'+variableMarkup([{tag:el.tag,slot:'tag',el:el},{tag:el.tag2,slot:'tag2',el:el},{tag:el.tag3,slot:'tag3',el:el}]);
-    if(el.type==='pump')return HmiPump.markup(false)+'<div class="hmi-object-label">'+safeLabel+'</div><div class="hmi-pump-state">DETENIDA</div>'+variableMarkup([{tag:el.tag,slot:'tag',el:el}])+'';
+    if(isMotor(el))return (['gear','coupled'].includes(el.mechanical)?HmiGear.markup(el):HmiMotor.markup(el.type==='analog-motor'))+'<div class="hmi-object-label">'+safeLabel+'</div><div class="hmi-motor-state" '+(el.type==='analog-motor'?'data-analog-power':'')+'>DETENIDO</div>'+variableMarkup([{tag:el.tag,slot:'tag',el:el},{tag:el.tag2,slot:'tag2',el:el},{tag:el.tag3,slot:'tag3',el:el}]);
+    if(el.type==='pump')return HmiPump.markup(false)+'<div class="hmi-object-label">'+safeLabel+'</div><div class="hmi-pump-state">DETENIDA</div>'+variableMarkup([{tag:el.tag,slot:'tag',el},{tag:el.tag2,slot:'tag2',el},{tag:el.tag3,slot:'tag3',el}]);
     if(el.type==='valve')return HmiValve.markup(false)+'<div class="hmi-object-label">'+safeLabel+'</div><div class="hmi-valve-state">CERRADA</div>'+variableMarkup([{tag:el.tag,slot:'tag',el:el}])+'';
     if(el.type==='selector'){const pos=Number(el.selectorPosition)||0,angle=el.selectorType==='3'?(pos===1?-55:(pos===2?55:0)):(pos===1?55:-55);const marks=el.selectorType==='3'?'<span class="hmi-selector-mark left">1</span><span class="hmi-selector-mark center">0</span><span class="hmi-selector-mark right">2</span>':'<span class="hmi-selector-mark left">0</span><span class="hmi-selector-mark right">1</span>';return '<div class="hmi-selector-unit" style="--selector-angle:'+angle+'deg">'+marks+'<div class="hmi-selector-knob"></div></div><div class="hmi-object-label">'+safeLabel+'</div><div class="hmi-selector-position">POS '+pos+'</div>'+variableMarkup(el.selectorType==='3'?[{tag:el.tag,slot:'tag',el:el},{tag:el.tag2,slot:'tag2',el:el}]:[{tag:el.tag,slot:'tag',el:el}])+'';}
     if(el.type==='universal-sensor')return '<div class="hmi-universal-body"><div class="hmi-universal-head"></div><div class="hmi-universal-led"></div><div class="hmi-universal-base"></div></div><div class="hmi-object-label">'+safeLabel+'</div>'+variableMarkup([{tag:el.tag,slot:'tag',el:el}])+'<div class="hmi-sensor-source" data-sensor-source>INACTIVO</div>';
@@ -20316,7 +20342,7 @@ body.mode-hmi #hmiHost{top:0!important}
     const electrical=project.source==='control';
     kind.options[2].disabled=!electrical;
     kind.value=drive?'analog':el.powerLink?'power':'digital';
-    starter.parentElement.hidden=el.type!=='motor'||!!el.powerLink;
+    starter.parentElement.hidden=!['motor','pump'].includes(el.type)||!!el.powerLink;
     starter.value=starterMode(el);
     motor.parentElement.hidden=!belt;
     beltField('hmiDimensionFields').hidden=!belt;
@@ -20329,14 +20355,14 @@ body.mode-hmi #hmiHost{top:0!important}
       dom.propTag3Wrap.firstChild.nodeValue=(third||'')+' ';
     };
     if(drive)labels('Consigna analógica (AO / PWM)','Marcha digital (opcional)',isMotor(el)?'Reversa digital (opcional)':'');
-    if(el.type==='motor'){
+    if(el.type==='motor'||el.type==='pump'){
       if(starter.value==='star')labels('Contactor principal','Estrella (Y)','Triángulo (Δ)');
       else if(starter.value==='reverse')labels('Giro a la derecha','Giro a la izquierda');
       else labels('Marcha digital');
     }
     beltField('powerMotor').parentElement.hidden=!el.powerLink;
     const sense=beltField('pumpForward');
-    sense.parentElement.hidden=el.type!=='pump'||!(electrical||el.powerLink);
+    sense.parentElement.hidden=el.type!=='pump'||!(electrical||el.powerLink||el.starterKind==='reverse');
     sense.value=el.pumpForward||'forward';
     if(el.powerLink){
       labels('Referencia de potencia');
@@ -20370,22 +20396,25 @@ body.mode-hmi #hmiHost{top:0!important}
     const {id,value}=ev.target;
     if(id==='powerMotor')el.tag=value;
     else if(id==='pumpForward')el.pumpForward=value;
-    else if(id==='beltMotor')el.motorId=value;
+    else if(id==='beltMotor'){
+      el.motorId=value;
+      el.mount='free';
+    }
     else{
       if(value==='analog'&&!hmiIsPro()){renderProperties();return;}
-      if(value==='analog'&&el.type==='pump'&&project.elements.some(t=>t.type==='tank'&&[t.liquidPorts?.supply,t.liquidPorts?.discharge].includes(el.id))){
+      if(value==='analog'&&el.type==='pump'&&project.elements.some(t=>t.type==='tank'&&[t.liquidPorts?.supply,t.liquidPorts?.discharge,t.liquidPorts?.supply2,t.liquidPorts?.discharge2].includes(el.id))){
         alert('Primero cambia el tanque conectado a modo analógico para conservar el caudal de la bomba.');
         renderProperties();return;
       }
-      const before=isDrive(el)?'analog':el.powerLink?'power':isMotor(el)?starterMode(el):'digital';
-      const next=id==='starterKind'?value:value==='digital'&&isMotor(el)?el.starterKind||'direct':value;
+      const before=isDrive(el)?'analog':el.powerLink?'power':starterMode(el);
+      const next=id==='starterKind'?value:value==='digital'?el.starterKind||'direct':value;
       el.driveSignals ||= {};
       el.driveSignals[before]={tag:el.tag,tag2:el.tag2,tag3:el.tag3,invert:el.invert};
       const motor=isMotor(el);
-      if(motor&&!isDrive(el)&&!el.powerLink)el.starterKind=before;
+      if(!isDrive(el)&&!el.powerLink)el.starterKind=before;
       el.powerLink=next==='power';
       el.type=(next==='analog'?'analog-':'')+(motor?'motor':'pump');
-      if(motor&&next!=='analog'&&!el.powerLink)el.starterKind=next;
+      if(next!=='analog'&&!el.powerLink)el.starterKind=next;
       const defaults={tag:next==='power'?'':next==='analog'?'AO1':['power','analog'].includes(before)?'Q1':el.tag,tag2:'',tag3:'',invert:false};
       Object.assign(el,el.driveSignals[next]||defaults);
     }
@@ -20399,9 +20428,44 @@ body.mode-hmi #hmiHost{top:0!important}
     }
     document.querySelector('#vesselKind option[value="analog-tank"]').disabled=!hmiIsPro();
   }
+  const plantDefaults={capacityL:1000,levelUnits:'percent',flowLpm:'',mechanical:'free',gearRatio:10,nominalRpm:1800,mount:'free'};
+  function changePlant(ev){
+    const el=selected(),field=ev.target,key=field.id;
+    if(!el||hmiProjectLocked())return;
+    if(key==='overflow')el.overflow=field.checked;
+    else if(field.type==='number'){
+      if(key==='flowLpm'&&!Number(field.value))delete el.flowLpm;
+      else if(field.checkValidity()&&field.valueAsNumber>0)el[key]=field.valueAsNumber;
+    }else el[key]=field.value;
+    if(key==='mechanical'&&el.mechanical!=='gear'){
+      for(const belt of project.elements)if(belt.motorId===el.id)belt.mount='free';
+      el.homeMirror=false;
+    }
+    if(key==='mount'){
+      const m=project.elements.find(m=>m.id===el.motorId);
+      if(m&&el.mount!=='free'){
+        if(m.pinned){
+          el.mount='free';
+          alert('Libera el motor antes de acoplarlo a la banda.');
+        }else{
+          for(const other of project.elements)if(other!==el&&other.motorId===m.id)other.mount='free';
+          m.mechanical='gear';
+        }
+      }
+      if(m&&el.mount==='free')m.homeMirror=false;
+    }
+    persist();renderCanvas();renderProperties();
+  }
   function renderProperties(){
     const el=selected();dom.host.classList.toggle('hmi-has-selection',!!el);dom.noSelection.hidden=!!el;dom.propForm.hidden=!el;if(!el){return;}
     editTransport(el);
+    beltField('motorGear').hidden=!isMotor(el);
+    beltField('tankVolume').hidden=!HmiProcesses.vertical(el);
+    beltField('pumpHydraulics').hidden=!['pump','analog-pump'].includes(el.type);
+    beltField('mount').parentElement.hidden=el.type!=='conveyor'||!el.motorId;
+    for(const key of ['gearRatio','nominalRpm'])beltField(key).parentElement.hidden=el.mechanical!=='gear';
+    for(const [key,defaultValue] of Object.entries(plantDefaults))beltField(key).value=el[key]??defaultValue;
+    beltField('overflow').checked=!!el.overflow;
     const hz=document.getElementById('driveHz');
     hz.parentElement.hidden=!isDrive(el);
     hz.value=el.driveHz===60?'60':'50';
@@ -20509,7 +20573,7 @@ body.mode-hmi #hmiHost{top:0!important}
     const defs={pushbutton:{label:'PULSADOR',tag:'I1',w:230,h:150,color:'green',contactType:'no',action:'momentary'},selector:{label:'SELECTOR',tag:'I1',tag2:'I2',selectorType:'2',selectorPosition:0,w:230,h:185,color:'black'},sensor:{label:'ELECTRONIVEL',tag:'I1',w:190,h:150,color:'blue',contactType:'no',action:'maintained',latched:true},'photo-sensor':{label:'SENSOR FOTOELÉCTRICO',tag:'I3',w:150,h:120,color:'blue',contactType:'no',action:'maintained',latched:false},'limit-sensor':{label:'FINAL DE CARRERA',tag:'I4',w:150,h:120,color:'amber',contactType:'no',action:'maintained',latched:false},'universal-sensor':{label:'SENSOR',tag:'I1',w:150,h:86,color:'blue',contactType:'no',action:'maintained',latched:false},estop:{label:'PARO EMERGENCIA',tag:'I5',w:230,h:185,color:'red',contactType:'nc',action:'momentary'},pilot:{label:'PILOTO',tag:'Q1',w:210,h:120,color:'green'},'counter-display':{label:'VISOR DE CONTADOR',tag:'CTU0;B001',w:250,h:150,color:'blue'},motor:{label:'MOTOR',tag:'Q1',w:320,h:270,color:'green'},pump:{label:'BOMBA',tag:'Q1',w:285,h:245,color:'green'},valve:{label:'VÁLVULA',tag:'Q2',w:270,h:210,color:'amber'},cylinder:{label:'CILINDRO DOBLE EFECTO',tag:'Q2',tag2:'Q3',tag3:'I4',tag4:'I5',position:0,speed:72,w:330,h:170,color:'gray'},'cylinder-v':{label:'CILINDRO VERTICAL',tag:'Q2',tag2:'Q3',tag3:'I4',tag4:'I5',position:0,speed:72,w:190,h:330,color:'gray'},solenoid:{label:'ELECTROVÁLVULA 5/2',tag:'Q2',tag2:'Q3',w:270,h:150,color:'amber'},conveyor:{label:'BANDA TRANSPORTADORA',tag:'Q1',speed:105,direction:1,w:520,h:150,color:'blue'},box:{label:'CAJA',tag:'',w:120,h:90,color:'amber'},tank:{label:'TANQUE',tag:'I1',tag2:'I2',tag3:'Q1',tag4:'Q2',level:20,lowThreshold:35,highThreshold:85,lowSensorContactType:'no',highSensorContactType:'no',processSpeed:10,fillSpeed:10,drainSpeed:10,tankMode:'auto',processEnabled:true,sensorMode:'dual',w:360,h:420,color:'blue'},'analog-sensor':{label:'SENSOR ANALÓGICO',tag:'AI1',analogValue:25,analogMin:0,analogMax:100,analogUnit:'%',analogDecimals:1,analogMode:'manual',w:250,h:180,color:'blue'},'analog-setpoint':{label:'CONSIGNA',tag:'AI2',analogValue:50,analogMin:0,analogMax:100,analogUnit:'%',analogDecimals:1,analogMode:'manual',w:250,h:180,color:'amber'},'analog-display':{label:'INDICADOR ANALÓGICO',tag:'AI1',analogMin:0,analogMax:100,analogUnit:'%',analogDecimals:1,analogMode:'read',w:250,h:145,color:'blue'},'analog-bar':{label:'BARRA ANALÓGICA',tag:'AI1',analogMin:0,analogMax:100,analogUnit:'%',analogDecimals:1,analogMode:'read',w:180,h:260,color:'blue'},'analog-gauge':{label:'MEDIDOR ANALÓGICO',tag:'PID1',analogMin:0,analogMax:100,analogUnit:'%',analogDecimals:1,analogMode:'read',w:260,h:190,color:'blue'},'analog-motor':{label:'MOTOR VELOCIDAD VARIABLE',tag:'PWM1',analogMin:0,analogMax:100,analogUnit:'%',analogDecimals:1,analogMode:'read',w:320,h:285,color:'green'},'analog-pump':{label:'BOMBA PROPORCIONAL',tag:'PWM1',analogMin:0,analogMax:100,analogUnit:'%',analogDecimals:1,analogMode:'read',w:285,h:260,color:'green'},'analog-valve':{label:'VÁLVULA PROPORCIONAL',tag:'AO1',analogMin:0,analogMax:100,analogUnit:'%',analogDecimals:1,analogMode:'read',w:270,h:225,color:'amber'},'analog-tank':{label:'TANQUE ANALÓGICO',tag:'AI1',tag3:'PWM1',tag4:'',analogValue:20,analogMin:0,analogMax:100,analogUnit:'%',analogDecimals:1,analogMode:'process',fillSpeed:15,drainSpeed:5,commandMax:100,processEnabled:true,w:360,h:430,color:'blue'},'vertical-door':{label:'PUERTA VERTICAL',tag:'Q1',tag2:'Q2',tag3:'I1',tag4:'I2',doorMode:'digital',doorUpperContactType:'no',doorLowerContactType:'no',position:0,speed:42,w:300,h:390,color:'gray'},text:{label:'Texto de referencia',tag:'',w:300,h:70,color:'blue'},'counter-display':{label:'CONTADOR',tag:'CTU0;B001',w:250,h:150,color:'blue'}};
     const d=defs[type]||defs.text;const plcDef=clone(d);
     if(type==='motor')plcDef.starterKind='direct';
-    if(type==='pump')plcDef.driveSignals={};
+    if(type==='pump')Object.assign(plcDef,{driveSignals:{},starterKind:'direct'});
     if(['pushbutton','selector','estop','pilot','pump','motor','valve'].includes(type))applySizePreset(Object.assign(plcDef,{type}),'md');
     if(verticalTank)Object.assign(plcDef,{vessel:'vertical',label:'TANQUE VERTICAL',tag:'',tag2:'',tag3:'',tag4:'',analogMode:'process',analogValue:50,level:50,w:260,h:360});
     try{if(window.SimuPLCPLCProfile&&window.SimuPLCPLCProfile.transformObject)window.SimuPLCPLCProfile.transformObject(plcDef,window.SimuPLCPLCProfile.getId());}catch(_){}const el=normalizeElement(Object.assign({id:uid(),type:type,x:450,y:260},plcDef));
@@ -20908,7 +20972,7 @@ body.mode-hmi #hmiHost{top:0!important}
     const direction=belt.direction||1;
     if(!belt.motorId)return resolveAnyTag(belt.tag,state)?direction:0;
     const motor=project.elements.find(e=>e.id===belt.motorId&&isMotor(e));
-    return motor?direction*motorState(motor,state).rate:0;
+    return motor?direction*motorState(motor,state).rate/HmiGear.ratio(motor):0;
   }
   function tankRuntime(el,node,state){
     const sig=tankSignals(el),level=clamp(el.level,0,100),filling=el.tag3?resolveAnyTag(el.tag3,state):false,draining=el.tag4?resolveAnyTag(el.tag4,state):false;
@@ -21002,19 +21066,23 @@ body.mode-hmi #hmiHost{top:0!important}
   function solenoidRuntime(el,node,state){const a=resolveAnyTag(el.tag,state),b=resolveAnyTag(el.tag2,state);node.classList.toggle('a-on',a);node.classList.toggle('b-on',b);node.classList.toggle('fault',a&&b);const st=node.querySelector('.hmi-solenoid-state');if(st)st.textContent=a&&b?'FALLA A+B':(a?'BOBINA A':(b?'BOBINA B':'CENTRO'));}
   function updateRuntimeUi(){
     if(!project||!dom.canvas)return;const liveState=currentState();const externalRunning=!hardStopped&&!!(liveState&&liveState.external&&liveState.simulationOn);const runtimeEnabled=!hardStopped&&(simulationRunning||externalRunning);const state=runtimeEnabled?liveState:{inputs:{},physicalInputs:{},hmiInputs:{},outputs:{},analogInputs:{},analogOutputs:{},analogRuntime:{},analogMeta:{},hmiAnalogInputs:{},physicalAnalogInputs:{},countValues:{},counters:{},simulationOn:false,external:false,runtimeEnabled:false};const running=runtimeEnabled&&!!state.simulationOn;dom.badge.className='hmi-connection-badge '+(running?'online':'offline');dom.badge.innerHTML='<span></span> '+(simulationPaused?'Simulación en pausa':(running?(externalRunning?'Arduino en ejecución':'Simulación activa'):'Simulación detenida'));
-    HmiNetwork.animate(runtimeEnabled&&!simulationPaused?device=>equipmentRate(device,state):null);
+    const water=runtimeEnabled?liquidPlan(state,.01):null;
+    HmiNetwork.animate(runtimeEnabled&&!simulationPaused?device=>equipmentRate(device,state):null,water);
     project.elements.forEach(function(el){const node=dom.canvas.querySelector('[data-id="'+el.id+'"]');if(!node)return;
       node.style.transform=rotationStyle(el);
       if(isMotor(el)){
-        HmiMotor.paint(el,node,runtimeEnabled?motorState(el,state):{rate:0,label:'DETENIDO'});
+        if(project.mode==='design'&&el.mechanical==='gear'){node.style.left=el.x+'px';node.style.top=el.y+'px';}
+        const motion=runtimeEnabled?motorState(el,state):{rate:0,label:'DETENIDO'};
+        HmiMotor.paint(el,node,motion);
+        HmiGear.paint(el,node,motion.rate);
         return;
       }
       if(el.type==='pump'||el.type==='analog-pump'){
         const rate=runtimeEnabled?equipmentRate(el,state):0;
-        const shaft=runtimeEnabled&&el.type==='pump'?powerState(el,state):null;
+        const shaft=runtimeEnabled&&el.type==='pump'?pumpShaft(el,state):null;
         const rotation=shaft?shaft.rate:rate;
         HmiPump.paint(node,el,Math.abs(rotation));
-        applyProportionalSpin(node,Math.abs(rotation)*100,'pump');
+        applyProportionalSpin(node,Math.abs(rotation)*(shaft?.phase==='star'?65:100),'pump');
         const impeller=node.querySelector('.hmi-pump-impeller');
         const mirrored=!!impeller.parentNode.parentNode.getAttribute('transform');
         impeller.style.setProperty('animation-direction',(rotation<0)!==mirrored?'reverse':'normal','important');
@@ -21028,9 +21096,19 @@ body.mode-hmi #hmiHost{top:0!important}
           node.style.setProperty('--analog-percent-num',String(100*rate));
         }
         else node.querySelector('.hmi-pump-state').textContent=rotation&&!rate?'GIRO INVERSO · SIN CAUDAL':rate===0?'DETENIDA':rate===1?'FUNCIONANDO':'VELOCIDAD '+(rate*100).toFixed(1)+'%';
+        const dry=!!water?.dry.has(el);
+        node.classList.toggle('dry-run',dry);
+        const badge=power||node.querySelector('.hmi-pump-state');
+        node.classList.toggle('pump-fault',shaft?.phase==='fault');
+        if(dry)badge.textContent='MARCHA EN SECO';
+        else if(shaft?.phase==='fault'||shaft?.phase==='main-only'||(rate&&['star','delta'].includes(shaft?.phase)))badge.textContent=shaft.label;
         return;
       }
       if(el.type==='valve'||el.type==='analog-valve')HmiValve.paint(node,runtimeEnabled?equipmentRate(el,state):0);
+      if(HmiProcesses.vertical(el)){
+        const text=node.querySelector('[data-litres]');
+        if(text)text.textContent=water?.tanks.get(el)?.spill>0?'DESBORDE':Math.round(HmiLiquid.volume(el))+' L';
+      }
       if(HmiProcesses.vertical(el)&&el.type==='tank'){HmiProcesses.paint(node,el.level,tankSignals(el));return;}
       if(['analog-sensor','analog-setpoint','analog-display','analog-bar','analog-gauge','analog-motor','analog-pump','analog-valve','analog-tank'].includes(el.type)){analogRuntime(el,node,state);return;}if(el.type==='tank'){tankRuntime(el,node,state);return;}if(el.type==='vertical-door'){verticalDoorRuntime(el,node,state);return;}if(el.type==='cylinder'||el.type==='cylinder-v'){cylinderRuntime(el,node,state);return;}if(el.type==='conveyor'){conveyorRuntime(el,node,state);return;}if(el.type==='solenoid'){solenoidRuntime(el,node,state);return;}if(el.type==='counter-display'){const info=resolveCounterValue(el.tag,state);const val=node.querySelector('[data-counter-value]');const tg=node.querySelector('[data-counter-tag]');if(val)val.textContent=String(Math.max(0,Math.round(Number(info.value)||0)));if(tg)tg.textContent=info.tag||'SIN ETIQUETA';node.classList.toggle('on',runtimeEnabled&&((Number(info.value)||0)>0));return;}if(el.type==='box'){node.style.left=el.x+'px';node.style.top=el.y+'px';return;}if(el.type==='selector'){const controlMode=currentControlMode();let one=false,two=false,pos=0;if(controlMode==='hmi'){const localSel=selectorInputValues(el);one=!!localSel.one;two=!!localSel.two;pos=String(el.selectorType)==='3'?(one?1:(two?2:0)):(one?1:0);}else{const source=controlMode==='physical'?(state.physicalInputs||{}):(state.inputs||{}),t1=cleanTag(el.tag),t2=cleanTag(el.tag2);one=t1&&Object.prototype.hasOwnProperty.call(source,t1)?!!source[t1]:false;two=t2&&Object.prototype.hasOwnProperty.call(source,t2)?!!source[t2]:false;pos=String(el.selectorType)==='3'?(one?1:(two?2:0)):(one?1:0);}const angle=String(el.selectorType)==='3'?(pos===1?-55:(pos===2?55:0)):(pos===1?55:-55);node.style.setProperty('--selector-angle',angle+'deg');node.classList.toggle('active',pos!==0);const knob=node.querySelector('.hmi-selector-knob');if(knob)knob.style.setProperty('--selector-angle',angle+'deg');const ps=node.querySelector('.hmi-selector-position');if(ps)ps.textContent=(controlMode==='physical'?'FÍSICO ':'POS ')+pos;return;}
       let on=resolveTag(el.tag,state);if(el.invert)on=!on;node.classList.toggle('on',on);
@@ -21092,6 +21170,7 @@ body.mode-hmi #hmiHost{top:0!important}
   function toggleUiCollapsed(){setUiCollapsed(!project.uiCollapsed);}
 
   function bind(){
+    for(const key of [...Object.keys(plantDefaults),'overflow'])beltField(key).addEventListener('change',changePlant);
     for(const key of ['starterKind','driveKind','beltMotor','powerMotor','pumpForward'])beltField(key).addEventListener('change',changeDrive);
     HmiNetwork.bind(dom,()=>project.mode==='design'&&!hmiProjectLocked(),()=>{persist();renderCanvas();renderProperties();});
     dom.designBtn.addEventListener('click',function(){stopAllSimulations();project.mode='design';retractCylindersForDesign();resetBoxesForDesign();selectedId=null;renderCanvas();renderMode();persist();});

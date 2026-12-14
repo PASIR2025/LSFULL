@@ -1,6 +1,7 @@
-/* SimuPLC LSFULL HMI 4.6.2 · Procesos industriales. */
+/* SimuPLC LSFULL HMI 4.6.7 · Procesos industriales. */
 const CACHE_NAME = 'lsfull-storage-v1';
 const EDITOR_SHELL = [
+  './assets/js/hmi-liquid-v467.js','./assets/js/hmi-gear-v467.js',
   './assets/js/hmi-motor-v462.js',
   './assets/css/hmi-conveyor-v460.css',
   './assets/js/hmi-processes-v435.js',
